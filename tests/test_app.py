@@ -52,3 +52,47 @@ def test_invalid_file_shows_an_error_and_leaves_no_database(
     assert len(app.error) == 1
     assert not app.button
     assert not (tmp_path / "private").exists()
+
+
+def test_securities_import_and_purchase_panel(
+    securities_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    account = securities_seed["accounts"][0]
+    securities_seed["accounts"].append(
+        dict(account, id="synthetic-ikze", wrapper="IKZE", name="Konto testowe IKZE")
+    )
+    holding = securities_seed["exchange_positions"][0]
+    securities_seed["exchange_positions"].append(dict(holding, account_id="synthetic-ikze"))
+    operation = securities_seed["broker_operations"][0]
+    securities_seed["broker_operations"].append(
+        dict(
+            operation,
+            account_id="synthetic-ikze",
+            details="Syntetyczny ETF (ZZ0000000011) 3 x 15 USD nr TEST2",
+        )
+    )
+
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.radio[0].set_value("Import papierów wartościowych").run()
+    app.file_uploader[0].upload("synthetic.json", json.dumps(securities_seed).encode()).run()
+    assert not app.exception
+    assert app.subheader[0].value == "Podgląd wyceny na 20.02.2025"
+    assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
+
+    app.button[0].click().run()
+    assert "Wycena zapisana" in app.success[0].value
+    app.sidebar.radio[0].set_value("Papiery wartościowe").run()
+    assert len(app.dataframe[0].value) == 2
+
+    app.session_state["holdings-2025-02-20-Wszystkie"] = {"selection": {"rows": [1]}}
+    app.run()
+    assert not app.exception
+    assert app.subheader[0].value == "Historia zakupów"
+    assert app.dataframe[1].value["Jednostki"].tolist() == ["3"]
+
+    app.radio(key="securities-grouping").set_value("Według instrumentu").run()
+    assert app.dataframe[0].value["Jednostki"].tolist() == ["8"]
+    assert app.dataframe[0].value["Konta"].tolist() == [2]

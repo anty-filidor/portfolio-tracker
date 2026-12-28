@@ -1,13 +1,14 @@
 """Run the local portfolio dashboard."""
 
 import sqlite3
-from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 import streamlit as st
 
 from portfolio_tracker.cash import CashImportError, CashSnapshot, preview_cash_seed
+from portfolio_tracker.formatting import date_label, decimal_text, pln_text
+from portfolio_tracker.securities_ui import browse_securities, import_securities
 from portfolio_tracker.storage import (
     SnapshotConflict,
     list_cash_snapshots,
@@ -18,23 +19,6 @@ from portfolio_tracker.storage import (
 _DATABASE = Path("private/portfolio.sqlite3")
 
 
-def _date_label(day: date) -> str:
-    """Format the valuation date for the Polish interface."""
-    return day.strftime("%d.%m.%Y")
-
-
-def _decimal_text(amount: Decimal | None) -> str:
-    """Show exact decimal text or a marker for missing values."""
-    return "—" if amount is None else format(amount, "f").replace(".", ",")
-
-
-def _pln_text(amount: Decimal | None) -> str:
-    """Display a PLN value to two decimal places."""
-    if amount is None:
-        return "—"
-    return f"{amount:,.2f}".translate(str.maketrans(",.", "\u202f,"))
-
-
 def _show_cash(snapshot: CashSnapshot) -> None:
     """Show balances and their PLN values for a saved or proposed date."""
     positions = snapshot.positions
@@ -43,7 +27,7 @@ def _show_cash(snapshot: CashSnapshot) -> None:
     missing_count = len(positions) - len(known_values)
     if known_values:
         label = "Znana wartość gotówki" if missing_count else "Wartość gotówki"
-        st.metric(label, f"{_pln_text(sum(known_values, Decimal(0)))} PLN")
+        st.metric(label, f"{pln_text(sum(known_values, Decimal(0)))} PLN")
     if missing_count:
         st.warning(f"Liczba pozycji bez wyceny w PLN: {missing_count}.")
     if any(position.estimate is True for position in positions):
@@ -55,9 +39,9 @@ def _show_cash(snapshot: CashSnapshot) -> None:
                 "Konto": position.account_name,
                 "Typ konta": position.wrapper or "—",
                 "Waluta": position.currency,
-                "Saldo": _decimal_text(position.amount),
-                "Kurs do PLN": _decimal_text(position.fx_to_pln),
-                "Wartość w PLN": _pln_text(value),
+                "Saldo": decimal_text(position.amount),
+                "Kurs do PLN": decimal_text(position.fx_to_pln),
+                "Wartość w PLN": pln_text(value),
                 "Szacunek": {True: "Tak", False: "Nie", None: "—"}[position.estimate],
                 "Źródło": position.source,
             }
@@ -76,7 +60,7 @@ def _browse_cash() -> None:
         st.info("Brak zapisanych wycen. Otwórz Import gotówki i wybierz plik JSON.")
         return
 
-    as_of = st.selectbox("Data wyceny", dates, format_func=_date_label)
+    as_of = st.selectbox("Data wyceny", dates, format_func=date_label)
     if as_of is None:
         return
     snapshot = read_cash_snapshot(_DATABASE, as_of)
@@ -97,7 +81,7 @@ def _import_cash() -> None:
         st.text(str(error))
         return
 
-    st.subheader(f"Podgląd wyceny na {_date_label(preview.as_of)}")
+    st.subheader(f"Podgląd wyceny na {date_label(preview.as_of)}")
     _show_cash(preview)
     if not st.button("Zapisz wycenę gotówki", type="primary"):
         return
@@ -116,10 +100,18 @@ def main() -> None:
     """Render the local portfolio dashboard."""
     st.set_page_config(page_title="Portfel", layout="wide")
     st.sidebar.title("Portfel")
-    view = st.sidebar.radio("Widok", ["Gotówka", "Import gotówki"], label_visibility="collapsed")
+    view = st.sidebar.radio(
+        "Widok",
+        ["Gotówka", "Papiery wartościowe", "Import gotówki", "Import papierów wartościowych"],
+        label_visibility="collapsed",
+    )
     try:
         if view == "Import gotówki":
             _import_cash()
+        elif view == "Papiery wartościowe":
+            browse_securities(_DATABASE)
+        elif view == "Import papierów wartościowych":
+            import_securities(_DATABASE)
         else:
             _browse_cash()
     except (OSError, sqlite3.Error):

@@ -1,7 +1,7 @@
 # Portfolio Tracker
 
-Lokalna aplikacja do ewidencji majątku, operacji i okresowych wycen. Repozytorium zawiera wymagania
-MVP. Pierwsza działająca część obsługuje podgląd, zapis i przegląd datowanych wycen gotówki.
+Lokalna aplikacja do ewidencji majątku, operacji i okresowych wycen. Obsługuje podgląd i zapis
+datowanych wycen gotówki oraz papierów wartościowych, w tym historię udokumentowanych zakupów.
 
 ## Uruchomienie lokalne
 
@@ -15,6 +15,11 @@ uv run streamlit run app.py
 Otwórz <http://127.0.0.1:8501>. W widoku **Import gotówki** wybierz `private/seed.json`, sprawdź
 podgląd i kliknij **Zapisz wycenę gotówki**. Zapisane wyceny są w `private/portfolio.sqlite3`. W
 widoku **Gotówka** można je otwierać według daty.
+
+W **Import papierów wartościowych** wybierz ten sam plik i potwierdź wycenę tej kategorii. W widoku
+**Papiery wartościowe** wybierz pozycję, aby zobaczyć jej zakupy pod tabelą. Widok **Według
+instrumentu** łączy pozycje o tym samym ISIN z wybranych kont. W historii widoczne są daty rozliczeń
+z wyciągów, a brakujące prowizje są oznaczone kreską.
 
 ## Środowisko deweloperskie
 
