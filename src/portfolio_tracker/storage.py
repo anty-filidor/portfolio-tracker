@@ -1,0 +1,181 @@
+"""Persist explicit cash snapshots in a local SQLite database."""
+
+import sqlite3
+from contextlib import closing
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from portfolio_tracker.cash import CashPosition, CashSnapshot
+
+_SCHEMA = """
+BEGIN;
+CREATE TABLE IF NOT EXISTS snapshots (
+    as_of TEXT PRIMARY KEY NOT NULL,
+    source_workbook TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS snapshot_accounts (
+    as_of TEXT NOT NULL REFERENCES snapshots(as_of),
+    account_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    wrapper TEXT,
+    purpose TEXT,
+    PRIMARY KEY (as_of, account_id)
+);
+CREATE TABLE IF NOT EXISTS cash_balances (
+    as_of TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    currency TEXT NOT NULL,
+    amount TEXT,
+    fx_to_pln TEXT,
+    estimate INTEGER CHECK (estimate IN (0, 1)),
+    source TEXT NOT NULL,
+    PRIMARY KEY (as_of, account_id, currency),
+    FOREIGN KEY (as_of, account_id) REFERENCES snapshot_accounts(as_of, account_id)
+);
+COMMIT;
+"""
+
+
+class SnapshotConflict(ValueError):
+    """The selected date already has a different stored valuation."""
+
+
+def _connect(path: Path) -> sqlite3.Connection:
+    """Open SQLite with foreign-key validation."""
+    connection = sqlite3.connect(path)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def list_cash_snapshots(path: Path) -> list[date]:
+    """
+    List the dates with saved cash balances, newest first.
+
+    :param path: Path to the local database.
+
+    :returns: The available cash snapshot dates.
+    """
+    if not path.exists():
+        return []
+    with closing(_connect(path)) as connection:
+        rows = connection.execute(
+            "SELECT DISTINCT as_of FROM cash_balances ORDER BY as_of DESC"
+        ).fetchall()
+    return [date.fromisoformat(row["as_of"]) for row in rows]
+
+
+def _read_snapshot(connection: sqlite3.Connection, as_of: date) -> CashSnapshot | None:
+    """Load a cash snapshot in the supplied connection."""
+    header = connection.execute(
+        "SELECT source_workbook FROM snapshots WHERE as_of = ?", (as_of.isoformat(),)
+    ).fetchone()
+    if header is None:
+        return None
+    rows = connection.execute(
+        """
+        SELECT b.account_id, a.name, a.category, a.wrapper, a.purpose,
+               b.currency, b.amount, b.fx_to_pln, b.estimate, b.source
+        FROM cash_balances AS b
+        JOIN snapshot_accounts AS a USING (as_of, account_id)
+        WHERE b.as_of = ?
+        ORDER BY b.account_id, b.currency
+        """,
+        (as_of.isoformat(),),
+    )
+    positions = tuple(
+        CashPosition(
+            account_id=row["account_id"],
+            account_name=row["name"],
+            account_category=row["category"],
+            wrapper=row["wrapper"],
+            purpose=row["purpose"],
+            currency=row["currency"],
+            amount=Decimal(row["amount"]) if row["amount"] is not None else None,
+            fx_to_pln=Decimal(row["fx_to_pln"]) if row["fx_to_pln"] is not None else None,
+            estimate=bool(row["estimate"]) if row["estimate"] is not None else None,
+            source=row["source"],
+        )
+        for row in rows
+    )
+    if not positions:
+        return None
+    return CashSnapshot(as_of, header["source_workbook"], positions)
+
+
+def read_cash_snapshot(path: Path, as_of: date) -> CashSnapshot | None:
+    """
+    Read a saved cash valuation at the requested date.
+
+    :param path: Path to the local database.
+    :param as_of: The valuation date to load.
+
+    :returns: The saved valuation, if present.
+    """
+    if not path.exists():
+        return None
+    with closing(_connect(path)) as connection:
+        return _read_snapshot(connection, as_of)
+
+
+def save_cash_snapshot(path: Path, snapshot: CashSnapshot) -> bool:
+    """
+    Insert a cash snapshot atomically and protect an existing date from overwrites.
+
+    :param path: Path to the local database.
+    :param snapshot: A validated cash snapshot confirmed by the owner.
+
+    :returns: True if inserted, or False for an identical replay.
+    """
+    if not snapshot.positions:
+        raise ValueError("A cash snapshot must contain at least one balance.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    as_of = snapshot.as_of.isoformat()
+    accounts = {position.account_id: position for position in snapshot.positions}
+
+    with closing(_connect(path)) as connection, connection:
+        connection.executescript(_SCHEMA)
+        inserted = connection.execute(
+            "INSERT INTO snapshots (as_of, source_workbook) VALUES (?, ?) "
+            "ON CONFLICT(as_of) DO NOTHING",
+            (as_of, snapshot.source_workbook),
+        )
+        if inserted.rowcount == 0:
+            if _read_snapshot(connection, snapshot.as_of) == snapshot:
+                return False
+            raise SnapshotConflict("Dla tej daty zapisano już inną wycenę gotówki.")
+
+        connection.executemany(
+            "INSERT INTO snapshot_accounts (as_of, account_id, name, category, wrapper, purpose) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                (
+                    as_of,
+                    account_id,
+                    position.account_name,
+                    position.account_category,
+                    position.wrapper,
+                    position.purpose,
+                )
+                for account_id, position in accounts.items()
+            ),
+        )
+        connection.executemany(
+            "INSERT INTO cash_balances (as_of, account_id, currency, amount, fx_to_pln, "
+            "estimate, source) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                (
+                    as_of,
+                    position.account_id,
+                    position.currency,
+                    str(position.amount) if position.amount is not None else None,
+                    str(position.fx_to_pln) if position.fx_to_pln is not None else None,
+                    position.estimate,
+                    position.source,
+                )
+                for position in snapshot.positions
+            ),
+        )
+    return True
