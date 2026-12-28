@@ -20,7 +20,7 @@ copy the spreadsheet layout or its complex formulas into the interface.
 - Exchange-traded securities: stocks, ETFs and ETCs (keep the last distinct). A bond ETF is an ETF
   with bond exposure; a gold/silver ETC is a traded security. Physical precious metals may be added
   later. For each holding, display instrument name, ISIN, account, units, acquisition cost, average
-  unit purchase price, market value, currency and gain. Rows must expand to show purchases by date,
+  unit purchase price, market value, currency and gain. Selecting a holding shows purchases by date,
   units, unit price, currency and fees when known. Multiple purchases and accounts must be
   represented separately. Provide aggregate groupings by instrument without double-counting
   account-specific lots.
@@ -48,22 +48,22 @@ copy the spreadsheet layout or its complex formulas into the interface.
 
 A clear main dashboard with category totals in PLN, investable assets distinct from the estimated
 total private net worth, and restricted retirement amounts separately visible. At most five main
-asset sections. Click/expand a security to see transaction lots. Include a historical
-value/performance view once there are multiple actual valuation snapshots. Show an obvious valuation
-date, currency and missing/estimate status. Polish labels initially; code and schema identifiers in
-English.
+asset sections. Select a security to see transaction lots below the holdings table. Include a
+historical value/performance view once there are multiple actual valuation snapshots. Show an
+obvious valuation date, currency and missing/estimate status. Polish labels initially; code and
+schema identifiers in English.
 
 The owner asked to remove technical control sheets and excessive forecasting. Validations should run
 during import and be conveyed only as helpful errors or a concise import summary. No forecast,
 automated trading, investment advice or live account integrations in the MVP.
 
-## Suggested technical implementation
+## Technical implementation
 
-Use Python 3.12+, SQLite, an uncomplicated web framework (e.g. Flask or FastAPI plus templates/HTMX,
-or Streamlit if its UI supports the desired expandable rows). Keep the runtime dependency set small.
-Serve on loopback by default. Keep the interface responsive on a laptop. Use a simple relational
-schema with instruments, accounts, transactions/operations, snapshot headers, holdings or asset
-valuations, exchange rates and provenance. Distinguish cash movements from purchases/sales,
+Use Python 3.12+, Streamlit for the UI, SQLite through `sqlite3`, and Pydantic for import
+validation. Keep financial calculations independent of the UI. Selecting a security/account row
+shows its purchase history immediately below the holdings table. Serve on loopback by default. Use a
+relational schema with instruments, accounts, transactions/operations, snapshot headers, holdings or
+asset valuations, exchange rates and provenance. Distinguish cash movements from purchases/sales,
 dividends, fees and internal transfers. Keep dates ISO 8601, store money as Decimal or integer minor
 units, and preserve the original currency and precise historic FX rate. Avoid floating-point
 rounding in financial accounting.
@@ -106,6 +106,8 @@ CSVs or screenshots for later imports.
 ## Initial milestone
 
 Create a runnable local MVP and tests from synthetic data, then import the provided seed locally,
-validate the totals and expand securities to inspect known purchase operations. If a field is
+validate the totals and select securities to inspect known purchase operations. If a field is
 missing, display the uncertainty and leave it editable. Do not invent purchase lots or historical
 snapshots. Write commands to run and back up the application.
+
+See the [implementation plan](implementation-plan.md) for the commit sequence.

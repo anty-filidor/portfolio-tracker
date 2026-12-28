@@ -1,0 +1,245 @@
+"""Validate verified holdings and identify purchases from broker evidence."""
+
+import re
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from portfolio_tracker.seed import (
+    Amount,
+    Currency,
+    ISODate,
+    NonEmpty,
+    Rate,
+    SeedAccount,
+    SeedHeader,
+    read_seed,
+)
+
+ISIN = Annotated[str, Field(pattern=r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")]
+_PURCHASE_TITLE = re.compile(r"\s*rozliczenie\s+transakcji\s+kupna\s*:\s*", re.IGNORECASE)
+_TRADE_DETAILS = re.compile(
+    r"\((?P<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\)\s+"
+    r"(?P<quantity>[0-9]+(?:[.,][0-9]+)?)\s*[x×]\s*"
+    r"(?P<price>[0-9]+(?:[.,][0-9]+)?)\s+"
+    r"(?P<currency>[A-Z]{3})\s+nr\s+(?P<order>[A-Z0-9/-]+)\s*$",
+    re.IGNORECASE,
+)
+
+
+class Holding(BaseModel):
+    """A position reported by the source at the snapshot date."""
+
+    model_config = ConfigDict(frozen=True)
+
+    account_id: NonEmpty
+    isin: ISIN
+    instrument_name: NonEmpty
+    instrument_type: Literal["stock", "ETF", "ETC"]
+    exposure: str | None = None
+    quantity: Amount | None = None
+    currency: Currency
+    market_value: Amount | None = None
+    mean_purchase_price: Amount | None = None
+    cost_basis: Amount | None = None
+    cost_currency: Currency | None = None
+    cost_basis_quality: str | None = None
+    cost_fx_pln_at_valuation: Rate | None = None
+    valuation_fx_pln: Rate | None = None
+    market_value_pln_rounded: Amount | None = None
+    source: NonEmpty
+
+    @property
+    def gain(self) -> Decimal | None:
+        """
+        Compute unrealised gain in the quote currency using documented valuation FX.
+
+        :returns: The gain in the quote currency, if supported by the evidence.
+        """
+        if self.market_value is None or self.cost_basis is None:
+            return None
+        cost = self.cost_basis
+        if self.cost_currency not in (None, self.currency):
+            if self.cost_fx_pln_at_valuation is None or self.valuation_fx_pln is None:
+                return None
+            cost = cost * self.cost_fx_pln_at_valuation / self.valuation_fx_pln
+        return self.market_value - cost
+
+    @property
+    def value_pln(self) -> Decimal | None:
+        """
+        Use the reported PLN mark, or convert at the snapshot rate.
+
+        :returns: The position's PLN valuation when known.
+        """
+        if self.market_value_pln_rounded is not None:
+            return self.market_value_pln_rounded
+        if self.market_value is None or self.valuation_fx_pln is None:
+            return None
+        return self.market_value * self.valuation_fx_pln
+
+
+class BrokerOperation(BaseModel):
+    """An original broker export row with its source coordinates."""
+
+    model_config = ConfigDict(frozen=True)
+
+    account_id: NonEmpty
+    operation_date: ISODate
+    title: NonEmpty
+    details: str | None = None
+    currency: Currency
+    amount: Amount | None = None
+    fee: Annotated[Decimal, Field(ge=0, allow_inf_nan=False)] | None = None
+    fee_currency: Currency | None = None
+    source_file: NonEmpty
+    source_row: Annotated[int, Field(strict=True, gt=0)]
+
+    @property
+    def source_key(self) -> tuple[str, str, int]:
+        """Return the account, file and row that identify this evidence."""
+        return self.account_id, self.source_file, self.source_row
+
+
+class SeedSecurities(SeedHeader):
+    """Read exchange positions and supporting broker operations."""
+
+    exchange_positions: list[Holding]
+    broker_operations: list[BrokerOperation] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_references(self) -> Self:
+        """
+        Check that holdings and ledger rows can be attached to this snapshot.
+
+        :returns: The validated securities section.
+        """
+        accounts = {account.id for account in self.accounts}
+        holding_keys = {(row.account_id, row.isin) for row in self.exchange_positions}
+        if len(holding_keys) != len(self.exchange_positions):
+            raise ValueError("Plik zawiera powtórzoną pozycję dla tego samego konta i ISIN.")
+        if any(row.account_id not in accounts for row in self.exchange_positions):
+            raise ValueError("Niektóre pozycje wskazują konta, których brakuje w pliku.")
+        known: dict[tuple[str, str, int], BrokerOperation] = {}
+        for operation in self.broker_operations:
+            if operation.account_id not in accounts or operation.operation_date > self.as_of:
+                raise ValueError("Operacja ma nieznane konto lub datę późniejszą od daty wyceny.")
+            if known.setdefault(operation.source_key, operation) != operation:
+                raise ValueError("Ten sam wiersz źródłowy zawiera sprzeczne operacje.")
+        return self
+
+
+@dataclass(frozen=True)
+class SecuritiesSnapshot:
+    """Verified holdings and evidence available at one snapshot date."""
+
+    as_of: date
+    source_workbook: str
+    accounts: tuple[SeedAccount, ...]
+    holdings: tuple[Holding, ...]
+    operations: tuple[BrokerOperation, ...]
+
+
+@dataclass(frozen=True)
+class Purchase:
+    """A documented purchase settlement, independent of remaining lots."""
+
+    settled_on: date
+    quantity: Decimal
+    unit_price: Decimal
+    currency: str
+    order_reference: str
+    source_file: str
+    source_row: int
+    fee: Decimal | None
+    fee_currency: str | None
+
+
+def preview_securities_seed(content: bytes) -> SecuritiesSnapshot:
+    """
+    Build a securities snapshot without writing any records.
+
+    :param content: The seed JSON file contents.
+
+    :returns: Holdings with their reported costs and source operations.
+    """
+    seed = read_seed(content, SeedSecurities)
+    operations = {row.source_key: row for row in seed.broker_operations}
+    rates = {**seed.fx_rates_pln_per_unit, "PLN": Decimal(1)}
+    holdings = [
+        row.model_copy(
+            update={
+                "valuation_fx_pln": row.valuation_fx_pln or rates.get(row.currency),
+                "cost_fx_pln_at_valuation": row.cost_fx_pln_at_valuation
+                or rates.get(row.cost_currency or ""),
+            }
+        )
+        for row in seed.exchange_positions
+    ]
+    used_accounts = {row.account_id for row in holdings} | {
+        row.account_id for row in operations.values()
+    }
+    accounts = sorted(
+        (account for account in seed.accounts if account.id in used_accounts),
+        key=lambda account: account.id,
+    )
+    return SecuritiesSnapshot(
+        seed.as_of,
+        seed.source_workbook,
+        tuple(accounts),
+        tuple(sorted(holdings, key=lambda row: (row.account_id, row.isin))),
+        tuple(operations[key] for key in sorted(operations)),
+    )
+
+
+def purchases_for(snapshot: SecuritiesSnapshot, holding: Holding) -> list[Purchase]:
+    """
+    Read explicit buy settlements for the selected account and ISIN.
+
+    :param snapshot: Snapshot containing the supporting broker evidence.
+    :param holding: The account position selected in the interface.
+
+    :returns: Purchase settlements ordered by date, including genuine repeated fills.
+    """
+    by_trade: dict[tuple[date, str, Decimal, Decimal, str], dict[str, list[Purchase]]] = (
+        defaultdict(lambda: defaultdict(list))
+    )
+    for operation in snapshot.operations:
+        if operation.account_id != holding.account_id or not _PURCHASE_TITLE.fullmatch(
+            operation.title
+        ):
+            continue
+        match = _TRADE_DETAILS.search(operation.details or "")
+        if match is None or match["isin"].upper() != holding.isin:
+            continue
+        quantity = Decimal(match["quantity"].replace(",", "."))
+        price = Decimal(match["price"].replace(",", "."))
+        if quantity <= 0 or price <= 0:
+            continue
+        currency = match["currency"].upper()
+        order_reference = match["order"]
+        key = operation.operation_date, order_reference, quantity, price, currency
+        by_trade[key][operation.source_file].append(
+            Purchase(
+                operation.operation_date,
+                quantity,
+                price,
+                currency,
+                order_reference,
+                operation.source_file,
+                operation.source_row,
+                operation.fee,
+                (operation.fee_currency or operation.currency)
+                if operation.fee is not None
+                else None,
+            )
+        )
+
+    # Treat a repeated match in another export as supporting evidence. Preserve distinct
+    # rows in a single export, including multiple fills of the same order at the same price.
+    purchases = [row for files in by_trade.values() for row in max(files.values(), key=len)]
+    return sorted(purchases, key=lambda row: (row.settled_on, row.source_file, row.source_row))
