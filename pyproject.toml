@@ -1,0 +1,16 @@
+[project]
+name = "portfolio-tracker"
+version = "0.1.0"
+description = "A local personal portfolio tracker."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=1.19.1,<2",
+    "pre-commit>=4.3,<5",
+    "pre-commit-hooks>=6,<7",
+    "pytest>=8.4.2,<9",
+    "ruff>=0.14.10,<1",
+]

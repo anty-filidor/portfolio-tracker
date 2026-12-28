@@ -1,0 +1,108 @@
+minimum_pre_commit_version: "4.3.0"
+
+repos:
+  - repo: local
+    hooks:
+      - id: private-data
+        name: Keep private data out of Git
+        entry: Remove these private paths from the Git index.
+        language: fail
+        files: ^private/
+        fail_fast: true
+
+      - id: trailing-whitespace
+        name: trim trailing whitespace
+        entry: uv run --locked trailing-whitespace-fixer
+        language: system
+        types: [text]
+
+      - id: end-of-file-fixer
+        name: fix end of files
+        entry: uv run --locked end-of-file-fixer
+        language: system
+        types: [text]
+
+      - id: check-yaml
+        name: check YAML
+        entry: uv run --locked check-yaml
+        language: system
+        types: [yaml]
+
+      - id: check-json
+        name: check JSON
+        entry: uv run --locked check-json
+        language: system
+        types: [json]
+
+      - id: check-toml
+        name: check TOML
+        entry: uv run --locked check-toml
+        language: system
+        types: [toml]
+
+      - id: check-xml
+        name: check XML
+        entry: uv run --locked check-xml
+        language: system
+        types: [xml]
+
+      - id: check-case-conflict
+        name: check for case conflicts
+        entry: uv run --locked check-case-conflict
+        language: system
+
+      - id: check-docstring-first
+        name: check docstring placement
+        entry: uv run --locked check-docstring-first
+        language: system
+        types: [python]
+
+      - id: debug-statements
+        name: check for debug statements
+        entry: uv run --locked debug-statement-hook
+        language: system
+        types: [python]
+
+      - id: check-added-large-files
+        name: check for large files
+        entry: uv run --locked check-added-large-files --maxkb=5000
+        language: system
+
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --locked ruff check --verbose --config=.pc_config/ruff.toml --fix
+        language: system
+        types_or: [python, pyi]
+
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run --locked ruff format --verbose --config=.pc_config/ruff.toml
+        language: system
+        types_or: [python, pyi]
+
+      - id: mypy
+        name: mypy
+        entry: uv run --locked mypy --config-file=.pc_config/mypy.ini
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      - id: pytest
+        name: pytest
+        entry: sh .pc_config/test_runner.sh
+        language: system
+        types: [python]
+        pass_filenames: false
+        stages: [pre-commit]
+        verbose: true
+
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v3.1.0
+    hooks:
+      - id: prettier
+        args:
+          [
+            --ignore-path=.pc_config/.prettierignore,
+            --config=.pc_config/.prettierrc,
+            --ignore-unknown,
+          ]

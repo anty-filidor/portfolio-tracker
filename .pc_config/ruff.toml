@@ -1,0 +1,19 @@
+line-length = 100
+indent-width = 4
+target-version = "py312"
+
+[lint]
+select = ["E", "W", "F", "D", "I", "TID252"]
+ignore = ["D105", "E203"]
+
+[lint.pydocstyle]
+convention = "pep257"
+
+[lint.isort]
+combine-as-imports = true
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[lint.per-file-ignores]
+"tests/**" = ["D"]
