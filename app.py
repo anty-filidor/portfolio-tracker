@@ -8,7 +8,15 @@ import streamlit as st
 
 from portfolio_tracker.assets_ui import browse_asset, show_bonds, show_property, show_retirement
 from portfolio_tracker.cash import CashImportError, CashSnapshot, preview_cash_seed
-from portfolio_tracker.formatting import date_label, decimal_text, pln_text
+from portfolio_tracker.formatting import date_label, decimal_text, pln_text, wrapper_label
+from portfolio_tracker.i18n import (
+    LANGUAGE_NAMES,
+    Language,
+    diagnostic_text,
+    interface_language,
+    tr,
+    widget_label,
+)
 from portfolio_tracker.import_ui import import_portfolio, manage_backups
 from portfolio_tracker.overview_ui import browse_overview
 from portfolio_tracker.securities_ui import browse_securities, import_securities
@@ -29,24 +37,24 @@ def _show_cash(snapshot: CashSnapshot) -> None:
     known_values = [amount for amount in fx_values if amount is not None]
     missing_count = len(positions) - len(known_values)
     if known_values:
-        label = "Znana wartość gotówki" if missing_count else "Wartość gotówki"
+        label = tr("Znana wartość gotówki") if missing_count else tr("Wartość gotówki")
         st.metric(label, f"{pln_text(sum(known_values, Decimal(0)))} PLN")
     if missing_count:
-        st.warning(f"Liczba pozycji bez wyceny w PLN: {missing_count}.")
+        st.warning(tr("Liczba pozycji bez wyceny w PLN: {count}.", count=missing_count))
     if any(position.estimate is True for position in positions):
-        st.caption("Zestawienie zawiera wartości szacunkowe.")
+        st.caption(tr("Zestawienie zawiera wartości szacunkowe."))
 
     st.dataframe(
         [
             {
-                "Konto": position.account_name,
-                "Typ konta": position.wrapper or "—",
-                "Waluta": position.currency,
-                "Saldo": decimal_text(position.amount),
-                "Kurs do PLN": decimal_text(position.fx_to_pln),
-                "Wartość w PLN": pln_text(value),
-                "Szacunek": {True: "Tak", False: "Nie", None: "—"}[position.estimate],
-                "Źródło": position.source,
+                tr("Konto"): position.account_name,
+                tr("Typ konta"): tr(wrapper_label(position.wrapper)) if position.wrapper else "—",
+                tr("Waluta"): position.currency,
+                tr("Saldo"): decimal_text(position.amount),
+                tr("Kurs do PLN"): decimal_text(position.fx_to_pln),
+                tr("Wartość w PLN"): pln_text(value),
+                tr("Szacunek"): {True: tr("Tak"), False: tr("Nie"), None: "—"}[position.estimate],
+                tr("Źródło"): position.source,
             }
             for position, value in zip(positions, fx_values, strict=True)
         ],
@@ -57,13 +65,15 @@ def _show_cash(snapshot: CashSnapshot) -> None:
 
 def _browse_cash() -> None:
     """Display a saved snapshot, or guide the user to the first import."""
-    st.title("Gotówka")
+    st.title(tr("Gotówka"))
     dates = list_cash_snapshots(_DATABASE)
     if not dates:
-        st.info("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON.")
+        st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON."))
         return
 
-    as_of = st.selectbox("Data wyceny", dates, format_func=date_label)
+    as_of = st.selectbox(
+        tr("Data wyceny"), dates, format_func=widget_label(date_label), key="cash-date"
+    )
     if as_of is None:
         return
     snapshot = read_cash_snapshot(_DATABASE, as_of)
@@ -73,37 +83,40 @@ def _browse_cash() -> None:
 
 def _import_cash() -> None:
     """Preview the cash section and save it only on an explicit click."""
-    st.subheader("Import gotówki")
-    uploaded = st.file_uploader("Plik wyceny JSON", type="json")
+    st.subheader(tr("Import gotówki"))
+    uploaded = st.file_uploader(tr("Plik wyceny JSON"), type="json", key="cash-upload")
     if uploaded is None:
         return
     try:
         preview = preview_cash_seed(uploaded.getvalue())
     except CashImportError as error:
-        st.error("Sprawdź dane w pliku.")
-        st.text(str(error))
+        st.error(tr("Sprawdź dane w pliku."))
+        st.text(diagnostic_text(error))
         return
 
-    st.subheader(f"Podgląd wyceny na {date_label(preview.as_of)}")
+    st.subheader(tr("Podgląd wyceny na {day}", day=date_label(preview.as_of)))
     _show_cash(preview)
-    if not st.button("Zapisz wycenę gotówki", type="primary"):
+    if not st.button(tr("Zapisz wycenę gotówki"), type="primary"):
         return
     try:
         saved = save_cash_snapshot(_DATABASE, preview)
     except SnapshotConflict as error:
-        st.error(str(error))
+        st.error(diagnostic_text(error))
         return
     if saved:
-        st.success("Wycena zapisana. Możesz ją otworzyć w widoku Gotówka.")
+        st.success(tr("Wycena zapisana. Możesz ją otworzyć w widoku Gotówka."))
     else:
-        st.info("Ta wycena jest już zapisana.")
+        st.info(tr("Ta wycena jest już zapisana."))
 
 
 def _show_import() -> None:
     """Choose a whole valuation file or one of the older scoped imports."""
-    st.title("Import wyceny")
+    st.title(tr("Import wyceny"))
     scope = st.selectbox(
-        "Zakres", ["Cały portfel", "Gotówka", "Papiery wartościowe"], key="import-scope"
+        tr("Zakres"),
+        ["Cały portfel", "Gotówka", "Papiery wartościowe"],
+        key="import-scope",
+        format_func=widget_label(tr),
     )
     if scope == "Gotówka":
         _import_cash()
@@ -113,17 +126,17 @@ def _show_import() -> None:
         import_portfolio(_DATABASE)
 
 
-def main() -> None:
-    """Render the local portfolio dashboard."""
-    st.set_page_config(page_title="Portfel", layout="wide")
-    st.sidebar.title("Portfel")
+def _show_dashboard(language: Language) -> None:
+    """Render the current route with a consistent language for this run."""
+    st.set_page_config(page_title=tr("Portfel"), layout="wide")
+    st.sidebar.title(tr("Portfel"))
     assets = {
         "Obligacje detaliczne": show_bonds,
         "Nieruchomości": show_property,
         "Emerytura": show_retirement,
     }
     view = st.sidebar.radio(
-        "Widok",
+        tr("Widok"),
         [
             "Podsumowanie",
             "Gotówka",
@@ -132,7 +145,16 @@ def main() -> None:
             "Import wyceny",
             "Kopie zapasowe",
         ],
+        format_func=widget_label(tr),
+        key="dashboard-view",
         label_visibility="collapsed",
+    )
+    st.sidebar.selectbox(
+        "Język / Language",
+        list(LANGUAGE_NAMES),
+        index=1 if language == "en" else 0,
+        format_func=LANGUAGE_NAMES.__getitem__,
+        key="dashboard-language",
     )
     try:
         if view == "Import wyceny":
@@ -148,7 +170,19 @@ def main() -> None:
         else:
             browse_overview(_DATABASE)
     except (OSError, sqlite3.Error):
-        st.error("Nie udało się otworzyć lub zapisać lokalnej bazy danych.")
+        st.error(tr("Nie udało się otworzyć lub zapisać lokalnej bazy danych."))
+
+
+def main() -> None:
+    """Render the dashboard using the session choice or the URL preference."""
+    link_language = st.query_params.get("lang", "pl")
+    language: Language = (
+        "en" if st.session_state.get("dashboard-language", link_language) == "en" else "pl"
+    )
+    if language != link_language:
+        st.query_params["lang"] = language
+    with interface_language(language):
+        _show_dashboard(language)
 
 
 if __name__ == "__main__":

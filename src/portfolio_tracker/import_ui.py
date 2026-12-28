@@ -7,6 +7,7 @@ from pathlib import Path
 import streamlit as st
 
 from portfolio_tracker.formatting import date_label, pln_text
+from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
 from portfolio_tracker.overview_ui import show_category_totals
 from portfolio_tracker.portfolio import (
     PortfolioSnapshot,
@@ -32,11 +33,15 @@ def _show_checks(snapshot: PortfolioSnapshot) -> None:
     totals = portfolio_totals(snapshot)
     result = brokerage_result(snapshot)
     checks = (
-        ("Obligacje", totals.bonds.amount, "bonds_total_pln"),
-        ("Papiery wartościowe", totals.securities.amount, "brokerage_securities_pln"),
-        ("Majątek netto", totals.net_worth.amount, "private_net_worth_known_excluding_zus_ppk_pln"),
+        (tr("Obligacje"), totals.bonds.amount, "bonds_total_pln"),
+        (tr("Papiery wartościowe"), totals.securities.amount, "brokerage_securities_pln"),
         (
-            "Wynik maklerski",
+            tr("Majątek netto"),
+            totals.net_worth.amount,
+            "private_net_worth_known_excluding_zus_ppk_pln",
+        ),
+        (
+            tr("Wynik maklerski"),
             result.gain if result is not None else None,
             "brokerage_gain_vs_cash_pln",
         ),
@@ -50,9 +55,11 @@ def _show_checks(snapshot: PortfolioSnapshot) -> None:
             if abs(amount - baseline) > Decimal("0.02"):
                 mismatched.append(label)
     if mismatched:
-        st.warning("Sprawdź różnice względem sum odniesienia: " + ", ".join(mismatched) + ".")
+        st.warning(
+            tr("Sprawdź różnice względem sum odniesienia: {items}.", items=", ".join(mismatched))
+        )
     elif checked:
-        st.caption("Dostępne sumy kontrolne są zgodne z zestawieniem w granicy 0,02 PLN.")
+        st.caption(tr("Dostępne sumy kontrolne są zgodne z zestawieniem w granicy 0,02 PLN."))
 
 
 def import_portfolio(path: Path) -> None:
@@ -61,7 +68,7 @@ def import_portfolio(path: Path) -> None:
 
     :param path: Path to the local database.
     """
-    file = st.file_uploader("Plik wyceny JSON", type="json")
+    file = st.file_uploader(tr("Plik wyceny JSON"), type="json", key="portfolio-upload")
     if file is None:
         st.session_state.pop("portfolio-import-review", None)
         return
@@ -70,8 +77,8 @@ def import_portfolio(path: Path) -> None:
     try:
         snapshot = preview_portfolio(content)
     except SeedImportError as error:
-        st.error("Sprawdź dane w pliku.")
-        st.text(str(error))
+        st.error(tr("Sprawdź dane w pliku."))
+        st.text(diagnostic_text(error))
         return
 
     key = sha256(content).hexdigest()
@@ -82,33 +89,38 @@ def import_portfolio(path: Path) -> None:
     previous: PortfolioSnapshot | None = record[1]
     correction = previous is not None and previous.conflicts_with(snapshot)
 
-    st.subheader(f"Podgląd wyceny na {date_label(snapshot.as_of)}")
+    st.subheader(tr("Podgląd wyceny na {day}", day=date_label(snapshot.as_of)))
     totals = portfolio_totals(snapshot)
     show_category_totals(totals)
     _show_checks(snapshot)
     if correction and previous is not None:
         previous_totals = portfolio_totals(previous)
-        st.warning("Odnaleziono różnice w zapisanej wycenie. Poprzednia wersja trafi do archiwum.")
-        st.caption(
-            f"Majątek netto (PLN) · zapisano {pln_text(previous_totals.net_worth.amount)} · "
-            f"w podglądzie {pln_text(totals.net_worth.amount)}"
+        st.warning(
+            tr("Odnaleziono różnice w zapisanej wycenie. Poprzednia wersja trafi do archiwum.")
         )
-        confirmed = st.checkbox("Potwierdzam korektę tej daty", key=f"correction-{key}")
-        if not st.button("Zapisz korektę", type="primary", disabled=not confirmed):
+        st.caption(
+            tr(
+                "Majątek netto (PLN) · zapisano {saved} · w podglądzie {preview}",
+                saved=pln_text(previous_totals.net_worth.amount),
+                preview=pln_text(totals.net_worth.amount),
+            )
+        )
+        confirmed = st.checkbox(tr("Potwierdzam korektę tej daty"), key=f"correction-{key}")
+        if not st.button(tr("Zapisz korektę"), type="primary", disabled=not confirmed):
             return
-    elif not st.button("Zapisz wycenę portfela", type="primary"):
+    elif not st.button(tr("Zapisz wycenę portfela"), type="primary"):
         return
     try:
         saved = save_portfolio(path, snapshot, replace=previous if correction else None)
     except SnapshotConflict as error:
         st.session_state.pop("portfolio-import-review", None)
-        st.error(str(error))
+        st.error(diagnostic_text(error))
         return
     st.session_state["portfolio-import-review"] = key, snapshot
     if saved:
-        st.success("Wycena zapisana. Otwórz Podsumowanie portfela.")
+        st.success(tr("Wycena zapisana. Otwórz Podsumowanie portfela."))
     else:
-        st.info("Ta wycena jest już zapisana.")
+        st.info(tr("Ta wycena jest już zapisana."))
 
 
 def manage_backups(path: Path) -> None:
@@ -117,11 +129,11 @@ def manage_backups(path: Path) -> None:
 
     :param path: Path to the local database.
     """
-    st.title("Kopie zapasowe i korekty")
+    st.title(tr("Kopie zapasowe i korekty"))
     snapshots = list_portfolios(path)
     if snapshots:
         st.download_button(
-            "Pobierz kopię wszystkich wycen",
+            tr("Pobierz kopię wszystkich wycen"),
             export_backup(path),
             file_name="portfolio-backup.json",
             mime="application/json",
@@ -131,34 +143,39 @@ def manage_backups(path: Path) -> None:
             for snapshot in snapshots
             if snapshot.cash and snapshot.securities and snapshot.details
         }
-        day = st.selectbox("Data pliku do korekty", list(editable), format_func=date_label)
+        day = st.selectbox(
+            tr("Data pliku do korekty"),
+            list(editable),
+            format_func=widget_label(date_label),
+            key="correction-date",
+        )
         if day is not None:
             st.download_button(
-                "Pobierz edytowalną wycenę",
+                tr("Pobierz edytowalną wycenę"),
                 export_seed(editable[day]),
                 file_name=f"portfolio-{day.isoformat()}.json",
                 mime="application/json",
             )
-            st.caption("Uzupełnij dane w JSON i wczytaj plik w widoku Import wyceny.")
+            st.caption(tr("Uzupełnij dane w JSON i wczytaj plik w widoku Import wyceny."))
 
-    st.subheader("Odtwórz kopię zapasową")
-    uploaded = st.file_uploader("Kopia zapasowa JSON", type="json")
+    st.subheader(tr("Odtwórz kopię zapasową"))
+    uploaded = st.file_uploader(tr("Kopia zapasowa JSON"), type="json", key="backup-upload")
     if uploaded is None:
         return
     try:
         backup = preview_backup(uploaded.getvalue())
     except SeedImportError as error:
-        st.error(str(error))
+        st.error(diagnostic_text(error))
         return
     st.dataframe(
-        [{"Data wyceny": date_label(row.as_of)} for row in backup.snapshots],
+        [{tr("Data wyceny"): date_label(row.as_of)} for row in backup.snapshots],
         hide_index=True,
         width="stretch",
     )
-    if st.button("Odtwórz wyceny z kopii", type="primary"):
+    if st.button(tr("Odtwórz wyceny z kopii"), type="primary"):
         try:
             count = restore_backup(path, backup)
         except SnapshotConflict as error:
-            st.error(str(error))
+            st.error(diagnostic_text(error))
             return
-        st.success(f"Liczba dodanych lub uzupełnionych wycen: {count}.")
+        st.success(tr("Liczba dodanych lub uzupełnionych wycen: {count}.", count=count))

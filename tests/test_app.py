@@ -6,6 +6,8 @@ from typing import Any
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from portfolio_tracker.portfolio import preview_portfolio, save_portfolio
+
 _APP = Path(__file__).resolve().parents[1] / "app.py"
 
 
@@ -156,3 +158,65 @@ def test_correction_requires_separate_confirmation(
     app.button[0].click().run()
     app.sidebar.radio[0].set_value("Podsumowanie").run()
     assert app.metric[0].value == "970,00 PLN"
+
+
+def test_language_switch_preserves_date_and_translates_dashboard(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    database = tmp_path / "private" / "portfolio.sqlite3"
+    save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+    portfolio_seed["as_of"] = "2025-03-20"
+    save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    selected_date = date(2025, 2, 20)
+    app.selectbox(key="overview-date").set_value(selected_date).run()
+    app.sidebar.selectbox(key="dashboard-language").set_value("en").run()
+    assert not app.exception
+    assert app.title[0].value == "Portfolio overview"
+    assert app.selectbox(key="overview-date").value == selected_date
+    assert "2025-02-20" in app.selectbox(key="overview-date").options
+    assert app.metric[0].value == "960.00 PLN"
+    assert "Category" in app.dataframe[0].value.columns
+    assert any(heading.value == "Valuation history" for heading in app.subheader)
+
+    for pane, title in (
+        ("Gotówka", "Cash"),
+        ("Obligacje detaliczne", "Retail government bonds"),
+        ("Nieruchomości", "Property"),
+        ("Emerytura", "Retirement"),
+        ("Kopie zapasowe", "Backups and corrections"),
+        ("Papiery wartościowe", "Securities"),
+    ):
+        app.sidebar.radio(key="dashboard-view").set_value(pane).run()
+        assert not app.exception
+        assert app.title[0].value == title
+
+    assert app.dataframe[0].value["Instrument"].tolist() == ["Syntetyczny ETF"]
+    app.session_state["holdings-2025-03-20-Wszystkie"] = {"selection": {"rows": [0]}}
+    app.run()
+    assert app.subheader[0].value == "Purchase history"
+    assert app.dataframe[1].value["Settlement date"].tolist() == ["2025-02-15"]
+    app.sidebar.selectbox(key="dashboard-language").set_value("pl").run()
+    assert app.title[0].value == "Papiery wartościowe"
+    assert app.subheader[0].value == "Historia zakupów"
+
+
+def test_english_preference_in_link_translates_import_errors(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    app = AppTest.from_file(_APP, default_timeout=30)
+    app.query_params["lang"] = "en"
+    app.run()
+    assert app.title[0].value == "Portfolio overview"
+    app.sidebar.radio(key="dashboard-view").set_value("Import wyceny").run()
+    app.file_uploader(key="portfolio-upload").upload("sample.json", b"{invalid").run()
+    assert not app.exception
+    assert app.title[0].value == "Import valuation"
+    assert app.error[0].value == "Check the data in the file."
+    assert app.text[0].value == "The file is not valid JSON."

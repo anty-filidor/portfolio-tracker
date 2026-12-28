@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 
 from portfolio_tracker.formatting import date_label, pln_text
+from portfolio_tracker.i18n import tr, widget_label
 from portfolio_tracker.portfolio import PortfolioSnapshot, list_portfolios
 from portfolio_tracker.valuation import (
     PortfolioTotals,
@@ -16,12 +17,12 @@ from portfolio_tracker.valuation import (
 
 def _status(value: Value) -> str:
     if value.amount is None:
-        return "Brak danych"
+        return tr("Brak danych")
     if value.estimate and value.partial:
-        return "Częściowy szacunek"
+        return tr("Częściowy szacunek")
     if value.partial:
-        return "Częściowa"
-    return "Szacunek" if value.estimate else "Dostępna"
+        return tr("Częściowa")
+    return tr("Szacunek") if value.estimate else tr("Dostępna")
 
 
 def _label(value: Value) -> str:
@@ -35,17 +36,17 @@ def show_category_totals(totals: PortfolioTotals) -> None:
     :param totals: Calculated valuations with coverage and estimates.
     """
     rows = (
-        ("Gotówka", totals.cash),
-        ("Obligacje detaliczne", totals.bonds),
-        ("Papiery wartościowe", totals.securities),
-        ("Nieruchomości (wartość rynkowa)", totals.property),
-        ("Emerytura (PPK)", totals.ppk),
+        (tr("Gotówka"), totals.cash),
+        (tr("Obligacje detaliczne"), totals.bonds),
+        (tr("Papiery wartościowe"), totals.securities),
+        (tr("Nieruchomości (wartość rynkowa)"), totals.property),
+        (tr("Emerytura (PPK)"), totals.ppk),
     )
     st.dataframe(
         [
             {
-                "Kategoria": label,
-                "Wartość w PLN": pln_text(amount.amount),
+                tr("Kategoria"): label,
+                tr("Wartość w PLN"): pln_text(amount.amount),
                 "Status": _status(amount),
             }
             for label, amount in rows
@@ -56,25 +57,25 @@ def show_category_totals(totals: PortfolioTotals) -> None:
 
 
 def _show_brokerage(snapshot: PortfolioSnapshot) -> None:
-    st.subheader("Wynik rachunków maklerskich")
+    st.subheader(tr("Wynik rachunków maklerskich"))
     result = brokerage_result(snapshot)
     if result is None:
-        st.info("Do porównania potrzebna jest wycena i pełna historia przepływów zewnętrznych.")
+        st.info(tr("Do porównania potrzebna jest wycena i pełna historia przepływów zewnętrznych."))
         return
-    st.metric("Wynik względem nieoprocentowanej gotówki", f"{pln_text(result.gain)} PLN")
+    st.metric(tr("Wynik względem nieoprocentowanej gotówki"), f"{pln_text(result.gain)} PLN")
     st.dataframe(
         [
-            {"Pozycja": label, "PLN": pln_text(amount)}
+            {tr("Pozycja"): label, "PLN": pln_text(amount)}
             for label, amount in (
-                ("Wartość rachunków z gotówką", result.ending_value),
-                ("Wpłaty zewnętrzne", result.deposits),
-                ("Wypłaty zewnętrzne", result.withdrawals),
+                (tr("Wartość rachunków z gotówką"), result.ending_value),
+                (tr("Wpłaty zewnętrzne"), result.deposits),
+                (tr("Wypłaty zewnętrzne"), result.withdrawals),
             )
         ],
         hide_index=True,
         width="stretch",
     )
-    st.caption("Wynik przed ulgami podatkowymi i przyszłymi kosztami wyjścia.")
+    st.caption(tr("Wynik przed ulgami podatkowymi i przyszłymi kosztami wyjścia."))
 
 
 def _chart_value(value: Value) -> float | None:
@@ -83,34 +84,34 @@ def _chart_value(value: Value) -> float | None:
 
 
 def _show_history(snapshots: list[PortfolioSnapshot]) -> None:
-    st.subheader("Historia wycen")
+    st.subheader(tr("Historia wycen"))
     dated = [
         (snapshot, portfolio_totals(snapshot), brokerage_result(snapshot))
         for snapshot in reversed(snapshots)
     ]
     chart = {
-        "Data": [snapshot.as_of for snapshot, _, _ in dated],
-        "Majątek netto": [_chart_value(totals.net_worth) for _, totals, _ in dated],
-        "Gotówka i inwestycje bez IKZE": [
+        tr("Data"): [snapshot.as_of for snapshot, _, _ in dated],
+        tr("Majątek netto"): [_chart_value(totals.net_worth) for _, totals, _ in dated],
+        tr("Gotówka i inwestycje bez IKZE"): [
             _chart_value(totals.investable) for _, totals, _ in dated
         ],
     }
     if sum(_chart_value(totals.net_worth) is not None for _, totals, _ in dated) >= 2:
         st.line_chart(
             chart,
-            x="Data",
-            y=["Majątek netto", "Gotówka i inwestycje bez IKZE"],
+            x=tr("Data"),
+            y=[tr("Majątek netto"), tr("Gotówka i inwestycje bez IKZE")],
             y_label="PLN",
             width="stretch",
         )
     st.dataframe(
         [
             {
-                "Data wyceny": date_label(snapshot.as_of),
-                "Majątek netto (PLN)": pln_text(totals.net_worth.amount),
-                "Status wyceny": _status(totals.net_worth),
-                "Gotówka i inwestycje bez IKZE (PLN)": pln_text(totals.investable.amount),
-                "Wynik maklerski (PLN)": pln_text(result.gain if result is not None else None),
+                tr("Data wyceny"): date_label(snapshot.as_of),
+                tr("Majątek netto (PLN)"): pln_text(totals.net_worth.amount),
+                tr("Status wyceny"): _status(totals.net_worth),
+                tr("Gotówka i inwestycje bez IKZE (PLN)"): pln_text(totals.investable.amount),
+                tr("Wynik maklerski (PLN)"): pln_text(result.gain if result is not None else None),
             }
             for snapshot, totals, result in reversed(dated)
         ],
@@ -125,32 +126,36 @@ def browse_overview(path: Path) -> None:
 
     :param path: Path to the local database.
     """
-    st.title("Podsumowanie portfela")
+    st.title(tr("Podsumowanie portfela"))
     snapshots = list_portfolios(path)
     if not snapshots:
-        st.info("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON.")
+        st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON."))
         return
     by_day = {snapshot.as_of: snapshot for snapshot in snapshots}
-    selected = st.selectbox("Data wyceny", list(by_day), format_func=date_label)
+    selected = st.selectbox(
+        tr("Data wyceny"), list(by_day), format_func=widget_label(date_label), key="overview-date"
+    )
     if selected is None:
         return
     snapshot = by_day[selected]
     totals = portfolio_totals(snapshot)
     col_net, col_investable, col_ikze = st.columns(3)
-    col_net.metric("Majątek netto", _label(totals.net_worth))
+    col_net.metric(tr("Majątek netto"), _label(totals.net_worth))
     col_net.caption(_status(totals.net_worth))
-    col_investable.metric("Gotówka i inwestycje bez IKZE", _label(totals.investable))
+    col_investable.metric(tr("Gotówka i inwestycje bez IKZE"), _label(totals.investable))
     col_investable.caption(_status(totals.investable))
     col_ikze.metric("IKZE", _label(totals.ikze))
     col_ikze.caption(_status(totals.ikze))
     st.caption(
-        "Majątek netto obejmuje gotówkę, inwestycje i wartość nieruchomości po odjęciu kredytów. "
-        "ZUS i PPK są prezentowane osobno."
+        tr(
+            "Majątek netto obejmuje gotówkę, inwestycje i wartość nieruchomości "
+            "po odjęciu kredytów. ZUS i PPK są prezentowane osobno."
+        )
     )
     show_category_totals(totals)
     col_zus, col_ppk = st.columns(2)
-    col_zus.metric("Zapis emerytalny ZUS", _label(totals.zus))
-    col_ppk.metric("Środki emerytalne PPK", _label(totals.ppk))
+    col_zus.metric(tr("Zapis emerytalny ZUS"), _label(totals.zus))
+    col_ppk.metric(tr("Środki emerytalne PPK"), _label(totals.ppk))
     _show_brokerage(snapshot)
     if len(snapshots) > 1:
         _show_history(snapshots)

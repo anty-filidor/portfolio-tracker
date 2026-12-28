@@ -1,0 +1,353 @@
+"""Translate application labels without altering imported data."""
+
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Literal
+
+type Language = Literal["pl", "en"]
+
+LANGUAGE_NAMES: dict[Language, str] = {"pl": "Polski", "en": "English"}
+_LANGUAGE: ContextVar[Language] = ContextVar("dashboard_language", default="pl")
+
+_ENGLISH = {
+    # Navigation and shared labels.
+    "Portfel": "Portfolio",
+    "Widok": "View",
+    "Podsumowanie": "Overview",
+    "Podsumowanie portfela": "Portfolio overview",
+    "Gotówka": "Cash",
+    "Papiery wartościowe": "Securities",
+    "Obligacje detaliczne": "Retail government bonds",
+    "Nieruchomości": "Property",
+    "Emerytura": "Retirement",
+    "Import wyceny": "Import valuation",
+    "Kopie zapasowe": "Backups",
+    "Data wyceny": "Valuation date",
+    "Zakres": "Scope",
+    "Cały portfel": "Entire portfolio",
+    "Kategoria": "Category",
+    "Konto": "Account",
+    "Konta": "Accounts",
+    "Typ konta": "Account type",
+    "Zwykłe": "Standard",
+    "Bez osłony": "Unwrapped",
+    "Brak oznaczenia": "Unspecified",
+    "Wszystkie": "All",
+    "Waluta": "Currency",
+    "Kurs do PLN": "PLN per currency unit",
+    "Wartość w PLN": "Value in PLN",
+    "Źródło": "Source",
+    "Szacunek": "Estimate",
+    "Tak": "Yes",
+    "Nie": "No",
+    "Brak danych": "No data",
+    "Częściowy szacunek": "Partial estimate",
+    "Częściowa": "Partial",
+    "Dostępna": "Available",
+    "Pozycja": "Item",
+    "Jednostki": "Units",
+    "Typ": "Type",
+    "Wartość": "Value",
+    "Data": "Date",
+    "Sprawdź dane w pliku.": "Check the data in the file.",
+    "Brak zapisanych wycen. Otwórz Import wyceny.": "No saved valuations. Open Import valuation.",
+    "Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON.": (
+        "No saved valuations. Open Import valuation and choose a JSON file."
+    ),
+    "Brak danych z tej kategorii dla wybranej daty.": (
+        "This category has no data for the selected date."
+    ),
+    "Nie udało się otworzyć lub zapisać lokalnej bazy danych.": (
+        "Could not open or write to the local database."
+    ),
+    # Portfolio totals and history.
+    "Majątek netto": "Net worth",
+    "Gotówka i inwestycje bez IKZE": "Cash and investments excluding IKZE",
+    "Nieruchomości (wartość rynkowa)": "Property (market value)",
+    "Emerytura (PPK)": "Retirement (PPK)",
+    "Wynik rachunków maklerskich": "Brokerage performance",
+    "Do porównania potrzebna jest wycena i pełna historia przepływów zewnętrznych.": (
+        "This comparison requires a valuation and a complete history of external cash flows."
+    ),
+    "Wynik względem nieoprocentowanej gotówki": "Gain versus zero-interest cash",
+    "Wartość rachunków z gotówką": "Account value including cash",
+    "Wpłaty zewnętrzne": "External deposits",
+    "Wypłaty zewnętrzne": "External withdrawals",
+    "Wynik przed ulgami podatkowymi i przyszłymi kosztami wyjścia.": (
+        "Gain before tax relief and future exit costs."
+    ),
+    "Historia wycen": "Valuation history",
+    "Majątek netto (PLN)": "Net worth (PLN)",
+    "Status wyceny": "Valuation status",
+    "Gotówka i inwestycje bez IKZE (PLN)": "Cash and investments excluding IKZE (PLN)",
+    "Wynik maklerski (PLN)": "Brokerage gain (PLN)",
+    "Majątek netto obejmuje gotówkę, inwestycje i wartość nieruchomości po odjęciu kredytów. "
+    "ZUS i PPK są prezentowane osobno.": (
+        "Net worth includes cash, investments and property equity after mortgage debt. "
+        "ZUS and PPK are shown separately."
+    ),
+    "Zapis emerytalny ZUS": "ZUS pension record",
+    "Środki emerytalne PPK": "PPK retirement assets",
+    # Cash and securities.
+    "Wartość gotówki": "Cash value",
+    "Znana wartość gotówki": "Known cash value",
+    "Liczba pozycji bez wyceny w PLN: {count}.": "Positions without a PLN valuation: {count}.",
+    "Zestawienie zawiera wartości szacunkowe.": "Some balances are estimates.",
+    "Saldo": "Balance",
+    "Import gotówki": "Import cash",
+    "Zapisz wycenę gotówki": "Save cash valuation",
+    "Wycena zapisana. Możesz ją otworzyć w widoku Gotówka.": (
+        "Valuation saved. You can reopen it in Cash."
+    ),
+    "Akcje": "Shares",
+    "Osłona": "Wrapper",
+    "Osłona konta": "Account wrapper",
+    "Waluta wyceny": "Valuation currency",
+    "Koszt nabycia": "Acquisition cost",
+    "Średnia cena zakupu": "Average purchase price",
+    "Waluta kosztu": "Cost currency",
+    "Podstawa kosztu": "Cost basis source",
+    "Wynik niezrealizowany": "Unrealised gain",
+    "Historia zakupów": "Purchase history",
+    "Brak udokumentowanego kursu do przeliczenia kosztu na walutę wyceny.": (
+        "No documented exchange rate for converting acquisition cost to the valuation currency."
+    ),
+    "Koszt przeliczono według kursów wyceny z {day}.": (
+        "Acquisition cost converted using the valuation rates on {day}."
+    ),
+    "Brak potwierdzonych zakupów tej pozycji w zaimportowanych operacjach.": (
+        "The imported transactions contain no confirmed purchases for this position."
+    ),
+    "Daty rozliczeń z wyciągów. Historia może być niepełna.": (
+        "Settlement dates come from statements. The history may be incomplete."
+    ),
+    "Data rozliczenia": "Settlement date",
+    "Cena jednostkowa": "Unit price",
+    "Prowizja": "Commission",
+    "{file} · wiersz {row}": "{file} · row {row}",
+    "Brak pozycji w tej wycenie.": "This valuation contains no positions.",
+    "Grupowanie": "Grouping",
+    "Pozycje według konta": "Positions by account",
+    "Według instrumentu": "By instrument",
+    "Wybierz wiersz, aby zobaczyć zakupy na danym koncie.": (
+        "Select a row to see purchases in that account."
+    ),
+    "Import papierów wartościowych": "Import securities",
+    "Pozycje: {holdings} · Wiersze źródłowe: {operations}": (
+        "Positions: {holdings} · Source rows: {operations}"
+    ),
+    "Zapisz wycenę papierów wartościowych": "Save securities valuation",
+    "Wycena zapisana. Otwórz widok Papiery wartościowe.": "Valuation saved. Open Securities.",
+    # Bonds, property and retirement.
+    "Brak danych o obligacjach w tej wycenie.": "This valuation has no bond data.",
+    "W tej wycenie zapisano brak obligacji detalicznych.": "No retail bonds recorded.",
+    "Rachunek": "Account",
+    "Nadwyżka ponad nominał przed podatkiem i opłatami. Dotyczy obecnych obligacji.": (
+        "Surplus over face value for current holdings, before tax and fees."
+    ),
+    "Seria": "Series",
+    "Partia": "Issue lot",
+    "Data zakupu": "Purchase date",
+    "Data wyprowadzona": "Inferred date",
+    "Nominał": "Face value",
+    "Koszt": "Cost",
+    "Nadwyżka ponad nominał": "Surplus over face value",
+    "Terminy wykupu i źródła": "Maturity dates and sources",
+    "Termin wykupu": "Maturity date",
+    "Założenie kosztu": "Cost assumption",
+    "Brak danych o nieruchomościach w tej wycenie.": "This valuation has no property data.",
+    "W tej wycenie zapisano brak nieruchomości.": "This valuation records no property holdings.",
+    "Nieruchomość": "Property",
+    "Okres zakupu": "Purchase period",
+    "Powierzchnia (m²)": "Area (m²)",
+    "Miejsca postojowe": "Parking spaces",
+    "Parking w cenie": "Parking included in purchase price",
+    "Wartość rynkowa": "Market value",
+    "Saldo kredytu": "Mortgage balance",
+    "Wartość netto": "Equity",
+    "Cena zakupu": "Purchase price",
+    "Wykończenie i nakłady": "Fit-out and improvements",
+    "Ubezpieczenie kredytu": "Mortgage insurance",
+    "Zapłacone odsetki": "Interest paid",
+    "Udokumentowany koszt łączny": "Total documented cost",
+    "Wzrost względem ceny zakupu": "Gain over purchase price",
+    "Wzrost względem wszystkich kosztów": "Gain over all costs",
+    "Podstawa wyceny": "Valuation basis",
+    "Metoda": "Method",
+    "Liczba transakcji": "Transaction count",
+    "Promień (m)": "Radius (m)",
+    "Rynek": "Market",
+    "Początek okresu": "Period start",
+    "Koniec okresu": "Period end",
+    "Parametr": "Parameter",
+    "Brak zapisu ZUS w tej wycenie.": "This valuation has no ZUS record.",
+    "Zapis emerytalny. Kwoty nie są dostępne do wypłaty jak oszczędności.": (
+        "Accrued pension entitlement. These amounts are payable as a pension."
+    ),
+    "Stan na {day}": "As of {day}",
+    "Stan na": "As of",
+    "Konto główne": "Main account",
+    "Subkonto": "Subaccount",
+    "Kapitał początkowy": "Initial capital",
+    "ZUS łącznie": "Total ZUS",
+    "Brak danych PPK w tej wycenie.": "This valuation has no PPK data.",
+    "W tej wycenie zapisano brak kont PPK.": "This valuation records no PPK accounts.",
+    "Środki emerytalne z zasadami wypłaty właściwymi dla PPK.": (
+        "Retirement assets subject to PPK withdrawal rules."
+    ),
+    "Gotówka i papiery wartościowe na kontach przeznaczonych na emeryturę.": (
+        "Cash and securities in accounts earmarked for retirement."
+    ),
+    "Znana wartość IKZE": "Known IKZE value",
+    "Wartość IKZE": "IKZE value",
+    # Imports, corrections and backups.
+    "Obligacje": "Bonds",
+    "Wynik maklerski": "Brokerage gain",
+    "Sprawdź różnice względem sum odniesienia: {items}.": "Check reference differences: {items}.",
+    "Dostępne sumy kontrolne są zgodne z zestawieniem w granicy 0,02 PLN.": (
+        "Available check totals agree with the reference figures within PLN 0.02."
+    ),
+    "Plik wyceny JSON": "Valuation JSON file",
+    "Podgląd wyceny na {day}": "Valuation preview for {day}",
+    "Odnaleziono różnice w zapisanej wycenie. Poprzednia wersja trafi do archiwum.": (
+        "The preview differs from the saved valuation. Saving will archive the previous version."
+    ),
+    "Majątek netto (PLN) · zapisano {saved} · w podglądzie {preview}": (
+        "Net worth (PLN) · saved {saved} · preview {preview}"
+    ),
+    "Potwierdzam korektę tej daty": "Confirm correction for this date",
+    "Zapisz korektę": "Save correction",
+    "Zapisz wycenę portfela": "Save portfolio valuation",
+    "Wycena zapisana. Otwórz Podsumowanie portfela.": "Valuation saved. Open Portfolio overview.",
+    "Ta wycena jest już zapisana.": "This valuation is already saved.",
+    "Kopie zapasowe i korekty": "Backups and corrections",
+    "Pobierz kopię wszystkich wycen": "Download backup of all valuations",
+    "Data pliku do korekty": "Valuation date to correct",
+    "Pobierz edytowalną wycenę": "Download editable valuation",
+    "Uzupełnij dane w JSON i wczytaj plik w widoku Import wyceny.": (
+        "Update the JSON file and upload it in Import valuation."
+    ),
+    "Odtwórz kopię zapasową": "Restore backup",
+    "Kopia zapasowa JSON": "Backup JSON file",
+    "Odtwórz wyceny z kopii": "Restore valuations from backup",
+    "Liczba dodanych lub uzupełnionych wycen: {count}.": "Valuations added or completed: {count}.",
+    # Safe diagnostic messages from the import and storage layers.
+    "Podaj poprawną datę w formacie RRRR-MM-DD.": "Enter a valid date in YYYY-MM-DD format.",
+    "Plik zawiera powtórzone identyfikatory kont.": "The file contains duplicate account IDs.",
+    "Kurs PLN do PLN musi wynosić 1.": "The PLN-to-PLN exchange rate must be 1.",
+    "Plik ma niepoprawny format JSON.": "The file is not valid JSON.",
+    "Niektóre salda wskazują konta, których brakuje w pliku.": (
+        "Some balances reference accounts missing from the file."
+    ),
+    "Plik zawiera kilka sald dla tego samego konta i waluty.": (
+        "The file contains multiple balances for the same account and currency."
+    ),
+    "Plik zawiera powtórzoną pozycję dla tego samego konta i ISIN.": (
+        "The file contains a duplicate position for the same account and ISIN."
+    ),
+    "Niektóre pozycje wskazują konta, których brakuje w pliku.": (
+        "Some positions reference accounts missing from the file."
+    ),
+    "Operacja ma nieznane konto lub datę późniejszą od daty wyceny.": (
+        "A transaction references an unknown account or is dated after the valuation."
+    ),
+    "Ten sam wiersz źródłowy zawiera sprzeczne operacje.": (
+        "The same source row contains conflicting transactions."
+    ),
+    "Niektóre obligacje wskazują konta, których brakuje w pliku.": (
+        "Some bond lots reference accounts missing from the file."
+    ),
+    "Plik zawiera powtórzoną partię obligacji.": "The file contains a duplicate bond lot.",
+    "Podaj nieruchomość albo listę nieruchomości.": "Supply one property or a list of properties.",
+    "Plik zawiera powtórzoną nieruchomość.": "The file contains a duplicate property.",
+    "Plik zawiera powtórzone konto PPK.": "The file contains a duplicate PPK account.",
+    "Plik zawiera dane z datą późniejszą od daty wyceny.": (
+        "The file contains data dated after the valuation."
+    ),
+    "Niepoprawna data lub brak danych wyceny.": "Invalid date or missing valuation data.",
+    "Pełny import wymaga sekcji obligacji, nieruchomości i emerytury. "
+    "Dla danych nieznanych podaj null.": (
+        "A full import requires bonds, property and retirement sections. Use null for unknown data."
+    ),
+    "Dla tej daty zapisano już inne dane konta.": "This date already has different account data.",
+    "Dla tej daty zapisano już inną wycenę gotówki.": (
+        "A different cash valuation is already saved for this date."
+    ),
+    "Zapisany wiersz źródłowy zawiera inną operację.": (
+        "The saved source row contains a different transaction."
+    ),
+    "Dla tej daty zapisano już inną wycenę papierów wartościowych.": (
+        "A different securities valuation is already saved for this date."
+    ),
+    "Dla tej daty zapisano już inne dane pozostałych aktywów.": (
+        "Different asset details are already saved for this date."
+    ),
+    "Kopia zapasowa zawiera sprzeczną wersję korekty.": (
+        "The backup contains a conflicting correction revision."
+    ),
+    "Zapisana wycena zmieniła się. Sprawdź podgląd ponownie.": (
+        "The saved valuation has changed. Review the preview again."
+    ),
+    "Korekta wymaga pełnego pliku wyceny.": "A correction requires a full valuation file.",
+    "Korekta wymaga pełnej wyceny.": "A correction requires a full valuation.",
+    "Plik nie jest poprawną kopią zapasową Portfolio Tracker.": (
+        "The file is not a valid Portfolio Tracker backup."
+    ),
+    "Kopia zawiera powtórzone daty lub korekty bez bieżącej wyceny.": (
+        "The backup contains duplicate dates or corrections without a current valuation."
+    ),
+}
+
+_POLISH_DIAGNOSTICS = {
+    "Field required": "Pole wymagane.",
+    "Input should be a valid string": "Podaj tekst.",
+    "Input should be a valid integer": "Podaj liczbę całkowitą.",
+    "Input should be a valid decimal": "Podaj liczbę dziesiętną.",
+    "Input should be a valid list": "Podaj listę.",
+    "Input should be a valid dictionary": "Podaj obiekt JSON.",
+    "Input should be a valid boolean": "Podaj true lub false.",
+}
+
+
+@contextmanager
+def interface_language(language: Language) -> Iterator[None]:
+    """Use the selected language within one dashboard run."""
+    token = _LANGUAGE.set(language)
+    try:
+        yield
+    finally:
+        _LANGUAGE.reset(token)
+
+
+def is_english() -> bool:
+    """Check which display conventions the current dashboard run uses."""
+    return _LANGUAGE.get() == "en"
+
+
+def widget_label[Value](formatter: Callable[[Value], str]) -> Callable[[Value], str]:
+    """Keep the chosen language when Streamlit formats a widget value later."""
+    language = _LANGUAGE.get()
+
+    def label(value: Value) -> str:
+        with interface_language(language):
+            return formatter(value)
+
+    return label
+
+
+def tr(message: str, **values: object) -> str:
+    """Render application copy in the current language."""
+    text = _ENGLISH.get(message, message) if is_english() else message
+    return text.format(**values) if values else text
+
+
+def diagnostic_text(error: Exception) -> str:
+    """Translate a diagnostic while preserving its schema field path."""
+    messages = []
+    for line in str(error).splitlines():
+        location, separator, detail = line.partition(": ")
+        message = (detail if separator else location).removeprefix("Value error, ")
+        localised = tr(message) if is_english() else _POLISH_DIAGNOSTICS.get(message, message)
+        messages.append(f"{location}: {localised}" if separator else localised)
+    return "\n".join(messages)
