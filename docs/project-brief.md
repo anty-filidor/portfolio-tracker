@@ -57,13 +57,13 @@ The owner asked to remove technical control sheets and excessive forecasting. Va
 during import and be conveyed only as helpful errors or a concise import summary. No forecast,
 automated trading, investment advice or live account integrations in the MVP.
 
-## Suggested technical implementation
+## Technical implementation
 
-Use Python 3.12+, SQLite, an uncomplicated web framework (e.g. Flask or FastAPI plus templates/HTMX,
-or Streamlit if its UI supports the desired expandable rows). Keep the runtime dependency set small.
-Serve on loopback by default. Keep the interface responsive on a laptop. Use a simple relational
-schema with instruments, accounts, transactions/operations, snapshot headers, holdings or asset
-valuations, exchange rates and provenance. Distinguish cash movements from purchases/sales,
+Use Python 3.12+, Streamlit for the UI, SQLite through `sqlite3`, and Pydantic for import
+validation. Keep financial calculations independent of the UI. Selecting a security/account row
+shows its purchase history immediately below the holdings table. Serve on loopback by default. Use a
+relational schema with instruments, accounts, transactions/operations, snapshot headers, holdings or
+asset valuations, exchange rates and provenance. Distinguish cash movements from purchases/sales,
 dividends, fees and internal transfers. Keep dates ISO 8601, store money as Decimal or integer minor
 units, and preserve the original currency and precise historic FX rate. Avoid floating-point
 rounding in financial accounting.
@@ -109,3 +109,5 @@ Create a runnable local MVP and tests from synthetic data, then import the provi
 validate the totals and expand securities to inspect known purchase operations. If a field is
 missing, display the uncertainty and leave it editable. Do not invent purchase lots or historical
 snapshots. Write commands to run and back up the application.
+
+See the [implementation plan](implementation-plan.md) for the commit sequence.

@@ -22,6 +22,7 @@ Po dodaniu testów uruchamiaj je poleceniem `uv run pytest`.
 ## Materiały startowe
 
 - [Założenia projektu](docs/project-brief.md) obejmują zakres MVP, wymagania i reguły obliczeń.
+- [Plan wdrożenia](docs/implementation-plan.md) opisuje kolejność prac i podział commitów.
 - [AGENTS.md](AGENTS.md) zawiera instrukcje dla agentów pracujących w repozytorium.
 - `private/context.md` opisuje dane bazowe, przyjęte uproszczenia i rzeczy pozostające do
   uzupełnienia.
