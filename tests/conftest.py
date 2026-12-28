@@ -30,3 +30,35 @@ def seed() -> dict[str, Any]:
             },
         ],
     }
+
+
+@pytest.fixture
+def securities_seed(seed: dict[str, Any]) -> dict[str, Any]:
+    seed["exchange_positions"] = [
+        {
+            "account_id": "synthetic-broker",
+            "isin": "ZZ0000000011",
+            "instrument_name": "Syntetyczny ETF",
+            "instrument_type": "ETF",
+            "quantity": "4",
+            "currency": "USD",
+            "market_value": "55.50",
+            "cost_basis": "48.02",
+            "mean_purchase_price": "12.005",
+            "cost_basis_quality": "Synthetic statement average",
+            "source": "synthetic-statement.pdf",
+        },
+    ]
+    seed["broker_operations"] = [
+        {
+            "account_id": "synthetic-broker",
+            "operation_date": "2025-02-15",
+            "title": "Rozliczenie transakcji KUPNA:",
+            "details": "Syntetyczny ETF (ZZ0000000011) 2 x 12,005 USD nr TEST1",
+            "currency": "USD",
+            "amount": "-24.010",
+            "source_file": "synthetic-operations.csv",
+            "source_row": 2,
+        },
+    ]
+    return seed

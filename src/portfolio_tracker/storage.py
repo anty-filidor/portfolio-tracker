@@ -7,6 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from portfolio_tracker.cash import CashPosition, CashSnapshot
+from portfolio_tracker.seed import SeedAccount
 
 _SCHEMA = """
 BEGIN;
@@ -42,12 +43,66 @@ class SnapshotConflict(ValueError):
     """The selected date already has a different stored valuation."""
 
 
-def _connect(path: Path) -> sqlite3.Connection:
-    """Open SQLite with foreign-key validation."""
+def connect_database(path: Path) -> sqlite3.Connection:
+    """
+    Open SQLite with foreign-key validation.
+
+    :param path: Path to the local database.
+
+    :returns: The connection, which the caller closes.
+    """
     connection = sqlite3.connect(path)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
+
+
+def initialise_snapshots(connection: sqlite3.Connection) -> None:
+    """
+    Create the shared snapshot tables and the cash schema.
+
+    :param connection: A connection without an in-progress write.
+    """
+    connection.executescript(_SCHEMA)
+
+
+def ensure_snapshot(connection: sqlite3.Connection, as_of: str, source_workbook: str) -> None:
+    """
+    Attach a section to a date without replacing an existing snapshot header.
+
+    :param connection: The transactional connection.
+    :param as_of: The valuation date in ISO format.
+    :param source_workbook: The provenance for a new snapshot header.
+    """
+    connection.execute(
+        "INSERT INTO snapshots (as_of, source_workbook) VALUES (?, ?) "
+        "ON CONFLICT(as_of) DO NOTHING",
+        (as_of, source_workbook),
+    )
+
+
+def ensure_account(connection: sqlite3.Connection, as_of: str, account: SeedAccount) -> None:
+    """
+    Insert dated account metadata or check that another section already agrees with it.
+
+    :param connection: The transactional connection.
+    :param as_of: The valuation date in ISO format.
+    :param account: The reported account metadata.
+    """
+    metadata = account.name, account.category, account.wrapper, account.purpose
+    inserted = connection.execute(
+        "INSERT INTO snapshot_accounts (as_of, account_id, name, category, wrapper, purpose) "
+        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(as_of, account_id) DO NOTHING",
+        (as_of, account.id, *metadata),
+    )
+    if inserted.rowcount == 0:
+        current = connection.execute(
+            "SELECT name, category, wrapper, purpose FROM snapshot_accounts "
+            "WHERE as_of = ? AND account_id = ?",
+            (as_of, account.id),
+        ).fetchone()
+        if tuple(current) != metadata:
+            raise SnapshotConflict("Dla tej daty zapisano już inne dane konta.")
 
 
 def list_cash_snapshots(path: Path) -> list[date]:
@@ -60,7 +115,7 @@ def list_cash_snapshots(path: Path) -> list[date]:
     """
     if not path.exists():
         return []
-    with closing(_connect(path)) as connection:
+    with closing(connect_database(path)) as connection:
         rows = connection.execute(
             "SELECT DISTINCT as_of FROM cash_balances ORDER BY as_of DESC"
         ).fetchall()
@@ -116,7 +171,7 @@ def read_cash_snapshot(path: Path, as_of: date) -> CashSnapshot | None:
     """
     if not path.exists():
         return None
-    with closing(_connect(path)) as connection:
+    with closing(connect_database(path)) as connection:
         return _read_snapshot(connection, as_of)
 
 
@@ -135,33 +190,32 @@ def save_cash_snapshot(path: Path, snapshot: CashSnapshot) -> bool:
     as_of = snapshot.as_of.isoformat()
     accounts = {position.account_id: position for position in snapshot.positions}
 
-    with closing(_connect(path)) as connection, connection:
-        connection.executescript(_SCHEMA)
-        inserted = connection.execute(
-            "INSERT INTO snapshots (as_of, source_workbook) VALUES (?, ?) "
-            "ON CONFLICT(as_of) DO NOTHING",
-            (as_of, snapshot.source_workbook),
-        )
-        if inserted.rowcount == 0:
-            if _read_snapshot(connection, snapshot.as_of) == snapshot:
+    with closing(connect_database(path)) as connection, connection:
+        initialise_snapshots(connection)
+        ensure_snapshot(connection, as_of, snapshot.source_workbook)
+        existing = _read_snapshot(connection, snapshot.as_of)
+        if existing is not None:
+            if existing == snapshot:
                 return False
             raise SnapshotConflict("Dla tej daty zapisano już inną wycenę gotówki.")
 
-        connection.executemany(
-            "INSERT INTO snapshot_accounts (as_of, account_id, name, category, wrapper, purpose) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                (
-                    as_of,
-                    account_id,
-                    position.account_name,
-                    position.account_category,
-                    position.wrapper,
-                    position.purpose,
-                )
-                for account_id, position in accounts.items()
-            ),
+        # A securities-only snapshot retains its own source separately.
+        connection.execute(
+            "UPDATE snapshots SET source_workbook = ? WHERE as_of = ?",
+            (snapshot.source_workbook, as_of),
         )
+        for account_id, position in accounts.items():
+            ensure_account(
+                connection,
+                as_of,
+                SeedAccount(
+                    id=account_id,
+                    name=position.account_name,
+                    category=position.account_category,
+                    wrapper=position.wrapper,
+                    purpose=position.purpose,
+                ),
+            )
         connection.executemany(
             "INSERT INTO cash_balances (as_of, account_id, currency, amount, fx_to_pln, "
             "estimate, source) VALUES (?, ?, ?, ?, ?, ?, ?)",
