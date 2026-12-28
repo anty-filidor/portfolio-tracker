@@ -1,0 +1,105 @@
+import json
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from portfolio_tracker.portfolio import (
+    export_backup,
+    list_portfolios,
+    preview_backup,
+    preview_portfolio,
+    read_portfolio,
+    restore_backup,
+    save_portfolio,
+)
+from portfolio_tracker.storage import SnapshotConflict, save_cash_snapshot
+from portfolio_tracker.valuation import brokerage_result, portfolio_totals, property_results
+
+
+def test_totals_separate_retirement_and_count_broker_cash_once(
+    portfolio_seed: dict[str, Any],
+) -> None:
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    totals = portfolio_totals(snapshot)
+    assert totals.cash.amount == Decimal(100)
+    assert totals.securities.amount == Decimal(150)
+    assert totals.bonds.amount == Decimal(210)
+    assert totals.ikze.amount == Decimal(250)
+    assert totals.investable.amount == Decimal(210)
+    assert totals.property_equity.amount == Decimal(500)
+    assert totals.net_worth.amount == Decimal(960)
+    assert totals.net_worth.estimate
+    assert not totals.net_worth.partial
+    assert totals.zus.amount == Decimal(650)
+    assert totals.ppk.amount == Decimal(70)
+    assert snapshot.details is not None
+    assert snapshot.details.single_property is not None
+    assert property_results(snapshot.details.single_property) == (
+        Decimal(500),
+        Decimal(200),
+        Decimal(120),
+    )
+    result = brokerage_result(snapshot)
+    assert result is not None
+    assert result.gain == Decimal(60)
+
+
+def test_unknown_liability_and_unconfirmed_cash_flow_coverage(
+    portfolio_seed: dict[str, Any],
+) -> None:
+    portfolio_seed["property"]["mortgage_debt_pln"] = None
+    portfolio_seed["retirement"]["ppk"][0]["market_value_pln"] = None
+    portfolio_seed["brokerage_cash_flow_complete"] = False
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    totals = portfolio_totals(snapshot)
+    assert totals.net_worth.amount == Decimal(460)
+    assert totals.net_worth.partial
+    assert totals.ppk.amount is None
+    assert brokerage_result(snapshot) is None
+
+
+def test_atomic_import_keeps_previous_cash_and_refuses_unconfirmed_correction(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+) -> None:
+    original = preview_portfolio(json.dumps(portfolio_seed).encode())
+    path = tmp_path / "portfolio.sqlite3"
+    assert original.cash is not None
+    assert save_cash_snapshot(path, original.cash)
+    assert save_portfolio(path, original)
+    assert not save_portfolio(path, original)
+
+    portfolio_seed["property"]["estimated_market_value_pln"] = "610"
+    changed = preview_portfolio(json.dumps(portfolio_seed).encode())
+    with pytest.raises(SnapshotConflict):
+        save_portfolio(path, changed)
+    assert read_portfolio(path, original.as_of) == original
+
+    assert save_portfolio(path, changed, replace=original)
+    with pytest.raises(SnapshotConflict, match="podgląd ponownie"):
+        save_portfolio(path, original, replace=original)
+    assert read_portfolio(path, changed.as_of) == changed
+    backup = preview_backup(export_backup(path))
+    assert backup.revisions[0].previous == original
+
+    copy = tmp_path / "copy.sqlite3"
+    assert restore_backup(copy, backup) == 1
+    assert restore_backup(copy, backup) == 0
+    assert list_portfolios(copy) == [changed]
+    assert preview_backup(export_backup(copy)) == backup
+
+
+def test_full_import_rolls_back_if_source_conflicts(
+    portfolio_seed: dict[str, Any], tmp_path: Path
+) -> None:
+    path = tmp_path / "portfolio.sqlite3"
+    original = preview_portfolio(json.dumps(portfolio_seed).encode())
+    assert save_portfolio(path, original)
+    portfolio_seed["as_of"] = "2025-03-20"
+    portfolio_seed["broker_operations"][0]["amount"] = "-120"
+    conflicting = preview_portfolio(json.dumps(portfolio_seed).encode())
+    with pytest.raises(SnapshotConflict):
+        save_portfolio(path, conflicting)
+    assert list_portfolios(path) == [original]

@@ -89,8 +89,12 @@ def list_securities_snapshots(path: Path) -> list[date]:
         return [date.fromisoformat(row["as_of"]) for row in rows]
 
 
-def _read_snapshot(connection: sqlite3.Connection, as_of: date) -> SecuritiesSnapshot | None:
-    """Load a securities snapshot using the supplied connection."""
+def read_securities_section(
+    connection: sqlite3.Connection, as_of: date
+) -> SecuritiesSnapshot | None:
+    """Load the securities section in the supplied connection."""
+    if not _has_schema(connection):
+        return None
     key = (as_of.isoformat(),)
     header = connection.execute(
         "SELECT source_workbook FROM securities_imports WHERE as_of = ?", key
@@ -135,7 +139,7 @@ def read_securities_snapshot(path: Path, as_of: date) -> SecuritiesSnapshot | No
     if not path.exists():
         return None
     with closing(connect_database(path)) as connection:
-        return _read_snapshot(connection, as_of) if _has_schema(connection) else None
+        return read_securities_section(connection, as_of)
 
 
 def _ensure_operation(connection: sqlite3.Connection, operation: BrokerOperation) -> int:
@@ -174,40 +178,61 @@ def save_securities_snapshot(path: Path, snapshot: SecuritiesSnapshot) -> bool:
     :returns: True if inserted, or False for an identical replay.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    as_of = snapshot.as_of.isoformat()
     with closing(connect_database(path)) as connection, connection:
         initialise_snapshots(connection)
-        connection.executescript(_SCHEMA)
-        ensure_snapshot(connection, as_of, snapshot.source_workbook)
-        inserted = connection.execute(
-            "INSERT INTO securities_imports (as_of, source_workbook) VALUES (?, ?) "
-            "ON CONFLICT(as_of) DO NOTHING",
-            (as_of, snapshot.source_workbook),
-        )
-        if inserted.rowcount == 0:
-            if _read_snapshot(connection, snapshot.as_of) == snapshot:
-                return False
-            raise SnapshotConflict("Dla tej daty zapisano już inną wycenę papierów wartościowych.")
+        initialise_securities(connection)
+        return write_securities_section(connection, snapshot)
 
-        for account in snapshot.accounts:
-            ensure_account(connection, as_of, account)
-        connection.executemany(
-            """
-            INSERT INTO security_positions (
-                as_of, account_id, isin, instrument_name, instrument_type, exposure, quantity,
-                currency, market_value, mean_purchase_price, cost_basis, cost_currency,
-                cost_basis_quality, valuation_fx_pln, market_value_pln_rounded, source
-            ) VALUES (
-                :as_of, :account_id, :isin, :instrument_name, :instrument_type, :exposure,
-                :quantity, :currency, :market_value, :mean_purchase_price, :cost_basis,
-                :cost_currency, :cost_basis_quality, :valuation_fx_pln, :market_value_pln_rounded,
-                :source
-            )
-            """,
-            ({"as_of": as_of, **row.model_dump(mode="json")} for row in snapshot.holdings),
+
+def initialise_securities(connection: sqlite3.Connection) -> None:
+    """
+    Create the securities tables alongside the shared snapshot tables.
+
+    :param connection: A connection without an in-progress write.
+    """
+    connection.executescript(_SCHEMA)
+
+
+def write_securities_section(connection: sqlite3.Connection, snapshot: SecuritiesSnapshot) -> bool:
+    """
+    Write confirmed securities records within the caller's transaction.
+
+    :param connection: A connection with the securities schema.
+    :param snapshot: The confirmed securities valuation and operations.
+
+    :returns: Whether new rows were saved.
+    """
+    as_of = snapshot.as_of.isoformat()
+    ensure_snapshot(connection, as_of, snapshot.source_workbook)
+    inserted = connection.execute(
+        "INSERT INTO securities_imports (as_of, source_workbook) VALUES (?, ?) "
+        "ON CONFLICT(as_of) DO NOTHING",
+        (as_of, snapshot.source_workbook),
+    )
+    if inserted.rowcount == 0:
+        if read_securities_section(connection, snapshot.as_of) == snapshot:
+            return False
+        raise SnapshotConflict("Dla tej daty zapisano już inną wycenę papierów wartościowych.")
+
+    for account in snapshot.accounts:
+        ensure_account(connection, as_of, account)
+    connection.executemany(
+        """
+        INSERT INTO security_positions (
+            as_of, account_id, isin, instrument_name, instrument_type, exposure, quantity,
+            currency, market_value, mean_purchase_price, cost_basis, cost_currency,
+            cost_basis_quality, valuation_fx_pln, market_value_pln_rounded, source
+        ) VALUES (
+            :as_of, :account_id, :isin, :instrument_name, :instrument_type, :exposure,
+            :quantity, :currency, :market_value, :mean_purchase_price, :cost_basis,
+            :cost_currency, :cost_basis_quality, :valuation_fx_pln, :market_value_pln_rounded,
+            :source
         )
-        connection.executemany(
-            "INSERT INTO securities_snapshot_operations (as_of, operation_id) VALUES (?, ?)",
-            ((as_of, _ensure_operation(connection, row)) for row in snapshot.operations),
-        )
-        return True
+        """,
+        ({"as_of": as_of, **row.model_dump(mode="json")} for row in snapshot.holdings),
+    )
+    connection.executemany(
+        "INSERT INTO securities_snapshot_operations (as_of, operation_id) VALUES (?, ?)",
+        ((as_of, _ensure_operation(connection, row)) for row in snapshot.operations),
+    )
+    return True

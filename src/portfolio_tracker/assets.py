@@ -1,0 +1,204 @@
+"""Validate retail bonds, property, retirement records and brokerage flows."""
+
+from datetime import date
+from decimal import Decimal
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, Field, StrictBool, model_validator
+
+from portfolio_tracker.seed import Amount, Currency, ISODate, NonEmpty, Rate, SeedHeader
+
+
+class RetailBond(BaseModel):
+    """A dated valuation of a retail government bond lot."""
+
+    account_id: NonEmpty
+    series: NonEmpty
+    bond_type: str | None = None
+    issue_lot: str | None = None
+    quantity: Annotated[int, Field(strict=True, ge=0)] | None = None
+    purchase_date: ISODate | None = None
+    purchase_date_inferred: ISODate | None = None
+    maturity_date: ISODate | None = None
+    term_years: int | None = None
+    currency: Currency
+    market_value: Amount | None = None
+    nominal_unit_price: Amount | None = None
+    nominal: Amount | None = None
+    acquisition_cost: Amount | None = None
+    acquisition_cost_assumption: str | None = None
+    source: NonEmpty
+
+    @property
+    def nominal_total(self) -> Decimal | None:
+        """Use the documented nominal amount or derive it from a documented unit price."""
+        if self.nominal is not None:
+            return self.nominal
+        if self.quantity is None or self.nominal_unit_price is None:
+            return None
+        return self.quantity * self.nominal_unit_price
+
+    @property
+    def surplus(self) -> Decimal | None:
+        """Return the valuation excess over nominal in the reported currency."""
+        nominal = self.nominal_total
+        if self.market_value is None or nominal is None:
+            return None
+        return self.market_value - nominal
+
+
+class PropertyValuation(BaseModel):
+    """A property's reported area, costs and indicative market value."""
+
+    id: NonEmpty
+    city: str | None = None
+    district: str | None = None
+    purchase_period: str | None = None
+    purchase_date: ISODate | None = None
+    area_m2: Amount | None = None
+    parking_garage_spaces: Annotated[int, Field(strict=True, ge=0)] | None = None
+    parking_included_in_purchase_price: StrictBool | None = None
+    purchase_price_pln: Amount | None = None
+    fit_out_pln: Amount | None = None
+    loan_insurance_pln: Amount | None = None
+    loan_interest_paid_pln: Amount | None = None
+    documented_total_cost_pln: Amount | None = None
+    mortgage_debt_pln: Amount | None = None
+    valuation_date: ISODate | None = None
+    estimated_market_value_pln: Amount | None = None
+    valuation_basis: dict[str, str | int | None] = Field(default_factory=dict)
+    approximate: StrictBool = True
+
+
+class ZusRecord(BaseModel):
+    """Separate parts of the ZUS pension record as reported by the source."""
+
+    observation_date: ISODate | None = None
+    indexation_reference_year: int | None = None
+    initial_capital_pln: Amount | None = None
+    main_account_pln: Amount | None = None
+    subaccount_pln: Amount | None = None
+    total_pln: Amount | None = None
+
+    @property
+    def total(self) -> Decimal | None:
+        """Use a reported total once, or add components when all are known."""
+        if self.total_pln is not None:
+            return self.total_pln
+        parts = (self.main_account_pln, self.subaccount_pln, self.initial_capital_pln)
+        known = [part for part in parts if part is not None]
+        return sum(known, Decimal(0)) if len(known) == len(parts) else None
+
+
+class PpkRecord(BaseModel):
+    """A separate PPK account and its dated value when available."""
+
+    id: str | None = None
+    name: str | None = None
+    observation_date: ISODate | None = None
+    market_value_pln: Amount | None = None
+    status: str | None = None
+
+
+class RetirementRecords(BaseModel):
+    """Keep the pension record and retirement assets separate."""
+
+    zus: ZusRecord | None = None
+    ppk: PpkRecord | list[PpkRecord] | None = None
+
+    @property
+    def ppk_accounts(self) -> list[PpkRecord] | None:
+        """Read both a single legacy PPK entry and a list of newer accounts."""
+        if isinstance(self.ppk, PpkRecord):
+            return [self.ppk]
+        return self.ppk
+
+
+class BrokerageFlow(BaseModel):
+    """A documented brokerage movement with its historical FX conversion."""
+
+    date: ISODate
+    account_group: NonEmpty
+    direction: Literal["in", "out"]
+    amount: Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
+    currency: Currency
+    fx_to_pln: Rate | None = None
+    amount_pln: Annotated[Decimal, Field(ge=0, allow_inf_nan=False)] | None = None
+    movement: NonEmpty
+    external: StrictBool
+    description: str | None = None
+    source: NonEmpty
+
+    @property
+    def value_pln(self) -> Decimal | None:
+        """Use the documented PLN amount or the original amount at historical FX."""
+        if self.amount_pln is not None:
+            return self.amount_pln
+        if self.currency == "PLN":
+            return self.amount
+        if self.fx_to_pln is None:
+            return None
+        return self.amount * self.fx_to_pln
+
+
+class AssetDetails(SeedHeader):
+    """The remaining seed sections, including original statement reconciliation inputs."""
+
+    retail_bond_lots: list[RetailBond] | None = None
+    single_property: PropertyValuation | None = Field(default=None, alias="property")
+    properties: list[PropertyValuation] | None = None
+    retirement: RetirementRecords | None = None
+    brokerage_cash_flow_benchmark_rows: list[BrokerageFlow] | None = None
+    brokerage_cash_flow_complete: StrictBool | None = None
+    reconciliation_reference: dict[str, Amount | None] = Field(default_factory=dict)
+    broker_statement_totals: list[dict[str, str | Amount | None]] = Field(default_factory=list)
+    caveats: list[str] = Field(default_factory=list)
+
+    @property
+    def properties_reported(self) -> list[PropertyValuation] | None:
+        """Read single-property seeds and newer lists of properties."""
+        if self.single_property is not None:
+            return [self.single_property]
+        return self.properties
+
+    @model_validator(mode="after")
+    def check_details(self) -> Self:
+        """
+        Protect account references, distinct assets and point-in-time valuations.
+
+        :returns: The validated valuation details.
+        """
+        accounts = {row.id for row in self.accounts}
+        bonds = self.retail_bond_lots or []
+        if any(row.account_id not in accounts for row in bonds):
+            raise ValueError("Niektóre obligacje wskazują konta, których brakuje w pliku.")
+        keys = {
+            (
+                row.account_id,
+                row.series,
+                row.issue_lot,
+                row.purchase_date or row.purchase_date_inferred,
+                row.maturity_date,
+            )
+            for row in bonds
+        }
+        if len(keys) != len(bonds):
+            raise ValueError("Plik zawiera powtórzoną partię obligacji.")
+        if self.single_property is not None and self.properties is not None:
+            raise ValueError("Podaj nieruchomość albo listę nieruchomości.")
+        properties = self.properties_reported or []
+        if len({row.id for row in properties}) != len(properties):
+            raise ValueError("Plik zawiera powtórzoną nieruchomość.")
+        dates: list[date] = [row.date for row in self.brokerage_cash_flow_benchmark_rows or []]
+        dates.extend(row.valuation_date for row in properties if row.valuation_date is not None)
+        if self.retirement is not None:
+            accounts_ppk = self.retirement.ppk_accounts or []
+            dates.extend(row.observation_date for row in accounts_ppk if row.observation_date)
+            ids = [row.id for row in accounts_ppk if row.id is not None]
+            if len(set(ids)) != len(ids):
+                raise ValueError("Plik zawiera powtórzone konto PPK.")
+            if self.retirement.zus is not None and self.retirement.zus.observation_date is not None:
+                dates.append(self.retirement.zus.observation_date)
+        if any(day > self.as_of for day in dates):
+            raise ValueError("Plik zawiera dane z datą późniejszą od daty wyceny.")
+        return self

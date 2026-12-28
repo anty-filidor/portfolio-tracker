@@ -122,8 +122,8 @@ def list_cash_snapshots(path: Path) -> list[date]:
     return [date.fromisoformat(row["as_of"]) for row in rows]
 
 
-def _read_snapshot(connection: sqlite3.Connection, as_of: date) -> CashSnapshot | None:
-    """Load a cash snapshot in the supplied connection."""
+def read_cash_section(connection: sqlite3.Connection, as_of: date) -> CashSnapshot | None:
+    """Load the cash section in the supplied connection."""
     header = connection.execute(
         "SELECT source_workbook FROM snapshots WHERE as_of = ?", (as_of.isoformat(),)
     ).fetchone()
@@ -172,7 +172,7 @@ def read_cash_snapshot(path: Path, as_of: date) -> CashSnapshot | None:
     if not path.exists():
         return None
     with closing(connect_database(path)) as connection:
-        return _read_snapshot(connection, as_of)
+        return read_cash_section(connection, as_of)
 
 
 def save_cash_snapshot(path: Path, snapshot: CashSnapshot) -> bool:
@@ -184,52 +184,64 @@ def save_cash_snapshot(path: Path, snapshot: CashSnapshot) -> bool:
 
     :returns: True if inserted, or False for an identical replay.
     """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(connect_database(path)) as connection, connection:
+        initialise_snapshots(connection)
+        return write_cash_section(connection, snapshot)
+
+
+def write_cash_section(connection: sqlite3.Connection, snapshot: CashSnapshot) -> bool:
+    """
+    Write the confirmed cash section within the caller's transaction.
+
+    :param connection: A connection with the snapshot schema.
+    :param snapshot: The confirmed cash valuation.
+
+    :returns: Whether new rows were saved.
+    """
     if not snapshot.positions:
         raise ValueError("A cash snapshot must contain at least one balance.")
-    path.parent.mkdir(parents=True, exist_ok=True)
     as_of = snapshot.as_of.isoformat()
     accounts = {position.account_id: position for position in snapshot.positions}
 
-    with closing(connect_database(path)) as connection, connection:
-        initialise_snapshots(connection)
-        ensure_snapshot(connection, as_of, snapshot.source_workbook)
-        existing = _read_snapshot(connection, snapshot.as_of)
-        if existing is not None:
-            if existing == snapshot:
-                return False
-            raise SnapshotConflict("Dla tej daty zapisano już inną wycenę gotówki.")
+    ensure_snapshot(connection, as_of, snapshot.source_workbook)
+    existing = read_cash_section(connection, snapshot.as_of)
+    if existing is not None:
+        if existing == snapshot:
+            return False
+        raise SnapshotConflict("Dla tej daty zapisano już inną wycenę gotówki.")
 
-        # A securities-only snapshot retains its own source separately.
-        connection.execute(
-            "UPDATE snapshots SET source_workbook = ? WHERE as_of = ?",
-            (snapshot.source_workbook, as_of),
-        )
-        for account_id, position in accounts.items():
-            ensure_account(
-                connection,
-                as_of,
-                SeedAccount(
-                    id=account_id,
-                    name=position.account_name,
-                    category=position.account_category,
-                    wrapper=position.wrapper,
-                    purpose=position.purpose,
-                ),
-            )
-        connection.executemany(
-            "INSERT INTO cash_balances (as_of, account_id, currency, amount, fx_to_pln, "
-            "estimate, source) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
-                (
-                    as_of,
-                    position.account_id,
-                    position.currency,
-                    str(position.amount) if position.amount is not None else None,
-                    str(position.fx_to_pln) if position.fx_to_pln is not None else None,
-                    position.estimate,
-                    position.source,
-                )
-                for position in snapshot.positions
+    # A securities-only snapshot retains its own source separately.
+    connection.execute(
+        "UPDATE snapshots SET source_workbook = ? WHERE as_of = ?",
+        (snapshot.source_workbook, as_of),
+    )
+    for account_id, position in accounts.items():
+        ensure_account(
+            connection,
+            as_of,
+            SeedAccount(
+                id=account_id,
+                name=position.account_name,
+                category=position.account_category,
+                wrapper=position.wrapper,
+                purpose=position.purpose,
             ),
         )
+    connection.executemany(
+        "INSERT INTO cash_balances (as_of, account_id, currency, amount, fx_to_pln, "
+        "estimate, source) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (
+            (
+                as_of,
+                position.account_id,
+                position.currency,
+                str(position.amount) if position.amount is not None else None,
+                str(position.fx_to_pln) if position.fx_to_pln is not None else None,
+                position.estimate,
+                position.source,
+            )
+            for position in snapshot.positions
+        ),
+    )
     return True
