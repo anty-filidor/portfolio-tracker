@@ -168,7 +168,7 @@ def import_securities(path: Path) -> None:
 
     :param path: Path to the local database.
     """
-    st.title("Import papierów wartościowych")
+    st.subheader("Import papierów wartościowych")
     uploaded = st.file_uploader("Plik wyceny JSON", type="json")
     if uploaded is None:
         return
@@ -179,7 +179,7 @@ def import_securities(path: Path) -> None:
         st.text(str(error))
         return
 
-    st.subheader(f"Podgląd wyceny na {date_label(preview.as_of)}")
+    st.markdown(f"**Podgląd wyceny na {date_label(preview.as_of)}**")
     st.caption(f"Pozycje: {len(preview.holdings)} · Wiersze źródłowe: {len(preview.operations)}")
     if preview.holdings:
         accounts = {account.id: account for account in preview.accounts}

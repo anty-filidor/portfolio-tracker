@@ -114,6 +114,14 @@ def preview_portfolio(content: bytes) -> PortfolioSnapshot:
     :returns: The complete preview, with any unknown values preserved.
     """
     details = read_seed(content, AssetDetails)
+    fields = details.model_fields_set
+    if not {"retail_bond_lots", "retirement"} <= fields or not fields.intersection(
+        {"single_property", "properties"}
+    ):
+        raise SeedImportError(
+            "Pełny import wymaga sekcji obligacji, nieruchomości i emerytury. "
+            "Dla danych nieznanych podaj null."
+        )
     return PortfolioSnapshot(
         details.as_of, preview_cash_seed(content), preview_securities_seed(content), details
     )
@@ -312,6 +320,36 @@ def export_backup(path: Path) -> bytes:
     return _BACKUP.dump_json(
         PortfolioBackup("portfolio-tracker-v1", snapshots, revisions), by_alias=True, indent=2
     )
+
+
+def export_seed(snapshot: PortfolioSnapshot) -> bytes:
+    """
+    Export an editable file for an explicitly reviewed correction of this date.
+
+    :param snapshot: A saved snapshot containing all import sections.
+
+    :returns: The seed-format JSON with exact amounts and original evidence.
+    """
+    if snapshot.cash is None or snapshot.securities is None or snapshot.details is None:
+        raise SeedImportError("Korekta wymaga pełnej wyceny.")
+    document = snapshot.details.model_dump(mode="json", by_alias=True)
+    document["cash_balances"] = [
+        {
+            "account_id": row.account_id,
+            "currency": row.currency,
+            "amount": str(row.amount) if row.amount is not None else None,
+            "estimate": row.estimate,
+            "source": row.source,
+        }
+        for row in snapshot.cash.positions
+    ]
+    document["exchange_positions"] = [
+        row.model_dump(mode="json") for row in snapshot.securities.holdings
+    ]
+    document["broker_operations"] = [
+        row.model_dump(mode="json") for row in snapshot.securities.operations
+    ]
+    return json.dumps(document, indent=2, ensure_ascii=False).encode("utf-8") + b"\n"
 
 
 def preview_backup(content: bytes) -> PortfolioBackup:

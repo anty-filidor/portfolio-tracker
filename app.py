@@ -6,8 +6,11 @@ from pathlib import Path
 
 import streamlit as st
 
+from portfolio_tracker.assets_ui import browse_asset, show_bonds, show_property, show_retirement
 from portfolio_tracker.cash import CashImportError, CashSnapshot, preview_cash_seed
 from portfolio_tracker.formatting import date_label, decimal_text, pln_text
+from portfolio_tracker.import_ui import import_portfolio, manage_backups
+from portfolio_tracker.overview_ui import browse_overview
 from portfolio_tracker.securities_ui import browse_securities, import_securities
 from portfolio_tracker.storage import (
     SnapshotConflict,
@@ -70,7 +73,7 @@ def _browse_cash() -> None:
 
 def _import_cash() -> None:
     """Preview the cash section and save it only on an explicit click."""
-    st.title("Import gotówki")
+    st.subheader("Import gotówki")
     uploaded = st.file_uploader("Plik wyceny JSON", type="json")
     if uploaded is None:
         return
@@ -96,24 +99,54 @@ def _import_cash() -> None:
         st.info("Ta wycena jest już zapisana.")
 
 
+def _show_import() -> None:
+    """Choose a whole valuation file or one of the older scoped imports."""
+    st.title("Import wyceny")
+    scope = st.selectbox(
+        "Zakres", ["Cały portfel", "Gotówka", "Papiery wartościowe"], key="import-scope"
+    )
+    if scope == "Gotówka":
+        _import_cash()
+    elif scope == "Papiery wartościowe":
+        import_securities(_DATABASE)
+    else:
+        import_portfolio(_DATABASE)
+
+
 def main() -> None:
     """Render the local portfolio dashboard."""
     st.set_page_config(page_title="Portfel", layout="wide")
     st.sidebar.title("Portfel")
+    assets = {
+        "Obligacje detaliczne": show_bonds,
+        "Nieruchomości": show_property,
+        "Emerytura": show_retirement,
+    }
     view = st.sidebar.radio(
         "Widok",
-        ["Gotówka", "Papiery wartościowe", "Import gotówki", "Import papierów wartościowych"],
+        [
+            "Podsumowanie",
+            "Gotówka",
+            "Papiery wartościowe",
+            *assets,
+            "Import wyceny",
+            "Kopie zapasowe",
+        ],
         label_visibility="collapsed",
     )
     try:
-        if view == "Import gotówki":
-            _import_cash()
+        if view == "Import wyceny":
+            _show_import()
+        elif view == "Kopie zapasowe":
+            manage_backups(_DATABASE)
         elif view == "Papiery wartościowe":
             browse_securities(_DATABASE)
-        elif view == "Import papierów wartościowych":
-            import_securities(_DATABASE)
-        else:
+        elif view == "Gotówka":
             _browse_cash()
+        elif view in assets:
+            browse_asset(_DATABASE, view, assets[view])
+        else:
+            browse_overview(_DATABASE)
     except (OSError, sqlite3.Error):
         st.error("Nie udało się otworzyć lub zapisać lokalnej bazy danych.")
 

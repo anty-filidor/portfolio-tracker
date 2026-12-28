@@ -4,9 +4,9 @@ from datetime import date
 from decimal import Decimal
 
 
-def date_label(day: date) -> str:
+def date_label(day: date | None) -> str:
     """Format the valuation date for the Polish interface."""
-    return day.strftime("%d.%m.%Y")
+    return day.strftime("%d.%m.%Y") if day is not None else "—"
 
 
 def decimal_text(amount: Decimal | None) -> str:

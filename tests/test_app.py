@@ -21,10 +21,11 @@ def test_preview_requires_confirmation_before_persisting(
     assert "Brak zapisanych wycen" in app.info[0].value
     assert not database.exists()
 
-    app.sidebar.radio[0].set_value("Import gotówki").run()
+    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.selectbox(key="import-scope").set_value("Gotówka").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(seed).encode()).run()
     assert not app.exception
-    assert app.subheader[0].value == "Podgląd wyceny na 20.02.2025"
+    assert app.subheader[-1].value == "Podgląd wyceny na 20.02.2025"
     assert app.metric[0].value == "47,00 PLN"
     assert not database.exists()
 
@@ -45,7 +46,8 @@ def test_invalid_file_shows_an_error_and_leaves_no_database(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     app = AppTest.from_file(_APP, default_timeout=10).run()
-    app.sidebar.radio[0].set_value("Import gotówki").run()
+    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.selectbox(key="import-scope").set_value("Gotówka").run()
     app.file_uploader[0].upload("synthetic.json", b"{invalid").run()
 
     assert not app.exception
@@ -76,10 +78,11 @@ def test_securities_import_and_purchase_panel(
     )
 
     app = AppTest.from_file(_APP, default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Import papierów wartościowych").run()
+    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.selectbox(key="import-scope").set_value("Papiery wartościowe").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(securities_seed).encode()).run()
     assert not app.exception
-    assert app.subheader[0].value == "Podgląd wyceny na 20.02.2025"
+    assert "Podgląd wyceny na 20.02.2025" in app.markdown[0].value
     assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
 
     app.button[0].click().run()
@@ -96,3 +99,37 @@ def test_securities_import_and_purchase_panel(
     app.radio(key="securities-grouping").set_value("Według instrumentu").run()
     assert app.dataframe[0].value["Jednostki"].tolist() == ["8"]
     assert app.dataframe[0].value["Konta"].tolist() == [2]
+
+
+def test_complete_dashboard_and_history(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.file_uploader[0].upload("synthetic.json", json.dumps(portfolio_seed).encode()).run()
+    assert not app.exception
+    assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
+    app.button[0].click().run()
+    assert "Wycena zapisana" in app.success[0].value
+    app.sidebar.radio[0].set_value("Podsumowanie").run()
+    assert app.metric[0].value == "960,00 PLN"
+    assert len(app.dataframe[0].value) == 5
+    assert not any(heading.value == "Historia wycen" for heading in app.subheader)
+
+    for section in ("Obligacje detaliczne", "Nieruchomości", "Emerytura"):
+        app.sidebar.radio[0].set_value(section).run()
+        assert not app.exception
+        assert app.title[0].value == section
+        assert app.dataframe
+
+    portfolio_seed["as_of"] = "2025-03-20"
+    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.file_uploader[0].upload("synthetic-later.json", json.dumps(portfolio_seed).encode()).run()
+    app.button[0].click().run()
+    app.sidebar.radio[0].set_value("Podsumowanie").run()
+    assert not app.exception
+    assert any(heading.value == "Historia wycen" for heading in app.subheader)
+    assert len(app.dataframe[-1].value) == 2
