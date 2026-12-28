@@ -88,9 +88,10 @@ def _show_purchases(snapshot: SecuritiesSnapshot, holding: Holding, account: See
     if holding.cost_basis_quality:
         st.text(holding.cost_basis_quality)
     if holding.cost_basis is not None and holding.cost_currency not in (None, holding.currency):
-        st.caption(
-            "Wynik wymaga przeliczenia kosztu na walutę wyceny według udokumentowanego kursu."
-        )
+        if holding.gain is None:
+            st.caption("Brak udokumentowanego kursu do przeliczenia kosztu na walutę wyceny.")
+        else:
+            st.caption(f"Koszt przeliczono według kursów wyceny z {date_label(snapshot.as_of)}.")
     purchases = purchases_for(snapshot, holding)
     if not purchases:
         st.info("Brak potwierdzonych zakupów tej pozycji w zaimportowanych operacjach.")
@@ -103,7 +104,11 @@ def _show_purchases(snapshot: SecuritiesSnapshot, holding: Holding, account: See
                 "Jednostki": decimal_text(purchase.quantity),
                 "Cena jednostkowa": decimal_text(purchase.unit_price),
                 "Waluta": purchase.currency,
-                "Prowizja": "—",
+                "Prowizja": (
+                    f"{decimal_text(purchase.fee)} {purchase.fee_currency}"
+                    if purchase.fee is not None
+                    else "—"
+                ),
                 "Źródło": f"{purchase.source_file} · wiersz {purchase.source_row}",
             }
             for purchase in purchases
@@ -122,7 +127,7 @@ def browse_securities(path: Path) -> None:
     st.title("Papiery wartościowe")
     dates = list_securities_snapshots(path)
     if not dates:
-        st.info("Brak zapisanych wycen. Wybierz Import papierów wartościowych.")
+        st.info("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON.")
         return
     as_of = st.selectbox("Data wyceny", dates, format_func=date_label)
     snapshot = read_securities_snapshot(path, as_of) if as_of is not None else None

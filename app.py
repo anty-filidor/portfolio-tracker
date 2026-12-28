@@ -60,7 +60,7 @@ def _browse_cash() -> None:
     st.title("Gotówka")
     dates = list_cash_snapshots(_DATABASE)
     if not dates:
-        st.info("Brak zapisanych wycen. Otwórz Import gotówki i wybierz plik JSON.")
+        st.info("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON.")
         return
 
     as_of = st.selectbox("Data wyceny", dates, format_func=date_label)

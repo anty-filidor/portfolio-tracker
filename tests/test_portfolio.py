@@ -7,6 +7,7 @@ import pytest
 
 from portfolio_tracker.portfolio import (
     export_backup,
+    export_seed,
     list_portfolios,
     preview_backup,
     preview_portfolio,
@@ -81,6 +82,7 @@ def test_atomic_import_keeps_previous_cash_and_refuses_unconfirmed_correction(
     with pytest.raises(SnapshotConflict, match="podgląd ponownie"):
         save_portfolio(path, original, replace=original)
     assert read_portfolio(path, changed.as_of) == changed
+    assert preview_portfolio(export_seed(changed)) == changed
     backup = preview_backup(export_backup(path))
     assert backup.revisions[0].previous == original
 

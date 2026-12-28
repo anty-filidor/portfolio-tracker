@@ -48,6 +48,7 @@ class Holding(BaseModel):
     cost_basis: Amount | None = None
     cost_currency: Currency | None = None
     cost_basis_quality: str | None = None
+    cost_fx_pln_at_valuation: Rate | None = None
     valuation_fx_pln: Rate | None = None
     market_value_pln_rounded: Amount | None = None
     source: NonEmpty
@@ -55,15 +56,18 @@ class Holding(BaseModel):
     @property
     def gain(self) -> Decimal | None:
         """
-        Compute unrealised gain when original costs and mark share a currency.
+        Compute unrealised gain in the quote currency using documented valuation FX.
 
         :returns: The gain in the quote currency, if supported by the evidence.
         """
-        if self.cost_currency not in (None, self.currency):
-            return None
         if self.market_value is None or self.cost_basis is None:
             return None
-        return self.market_value - self.cost_basis
+        cost = self.cost_basis
+        if self.cost_currency not in (None, self.currency):
+            if self.cost_fx_pln_at_valuation is None or self.valuation_fx_pln is None:
+                return None
+            cost = cost * self.cost_fx_pln_at_valuation / self.valuation_fx_pln
+        return self.market_value - cost
 
     @property
     def value_pln(self) -> Decimal | None:
@@ -90,6 +94,8 @@ class BrokerOperation(BaseModel):
     details: str | None = None
     currency: Currency
     amount: Amount | None = None
+    fee: Annotated[Decimal, Field(ge=0, allow_inf_nan=False)] | None = None
+    fee_currency: Currency | None = None
     source_file: NonEmpty
     source_row: Annotated[int, Field(strict=True, gt=0)]
 
@@ -149,6 +155,8 @@ class Purchase:
     order_reference: str
     source_file: str
     source_row: int
+    fee: Decimal | None
+    fee_currency: str | None
 
 
 def preview_securities_seed(content: bytes) -> SecuritiesSnapshot:
@@ -161,15 +169,13 @@ def preview_securities_seed(content: bytes) -> SecuritiesSnapshot:
     """
     seed = read_seed(content, SeedSecurities)
     operations = {row.source_key: row for row in seed.broker_operations}
+    rates = {**seed.fx_rates_pln_per_unit, "PLN": Decimal(1)}
     holdings = [
         row.model_copy(
             update={
-                "valuation_fx_pln": row.valuation_fx_pln
-                or (
-                    Decimal(1)
-                    if row.currency == "PLN"
-                    else seed.fx_rates_pln_per_unit.get(row.currency)
-                )
+                "valuation_fx_pln": row.valuation_fx_pln or rates.get(row.currency),
+                "cost_fx_pln_at_valuation": row.cost_fx_pln_at_valuation
+                or rates.get(row.cost_currency or ""),
             }
         )
         for row in seed.exchange_positions
@@ -226,6 +232,10 @@ def purchases_for(snapshot: SecuritiesSnapshot, holding: Holding) -> list[Purcha
                 order_reference,
                 operation.source_file,
                 operation.source_row,
+                operation.fee,
+                (operation.fee_currency or operation.currency)
+                if operation.fee is not None
+                else None,
             )
         )
 

@@ -1,7 +1,8 @@
 # Portfolio Tracker
 
-Lokalna aplikacja do ewidencji majątku, operacji i okresowych wycen. Obsługuje podgląd i zapis
-datowanych wycen gotówki oraz papierów wartościowych, w tym historię udokumentowanych zakupów.
+Lokalna aplikacja do ewidencji gotówki, papierów wartościowych, obligacji detalicznych,
+nieruchomości i oszczędności emerytalnych. Pokazuje wyceny w PLN, udokumentowane zakupy i historię
+zapisanych wycen.
 
 ## Uruchomienie lokalne
 
@@ -12,14 +13,46 @@ uv sync --locked
 uv run streamlit run app.py
 ```
 
-Otwórz <http://127.0.0.1:8501>. W widoku **Import gotówki** wybierz `private/seed.json`, sprawdź
-podgląd i kliknij **Zapisz wycenę gotówki**. Zapisane wyceny są w `private/portfolio.sqlite3`. W
-widoku **Gotówka** można je otwierać według daty.
+Otwórz <http://127.0.0.1:8501>. W widoku **Podsumowanie** wybierz datę wyceny. Historia pojawia się
+po zapisaniu dwóch lub więcej dat. Zapis emerytalny ZUS oraz PPK są prezentowane osobno od majątku
+netto. Gotówka i inwestycje bez IKZE są pokazane jako osobne podsumowanie.
 
-W **Import papierów wartościowych** wybierz ten sam plik i potwierdź wycenę tej kategorii. W widoku
-**Papiery wartościowe** wybierz pozycję, aby zobaczyć jej zakupy pod tabelą. Widok **Według
-instrumentu** łączy pozycje o tym samym ISIN z wybranych kont. W historii widoczne są daty rozliczeń
-z wyciągów, a brakujące prowizje są oznaczone kreską.
+## Import i korekty
+
+1. W widoku **Import wyceny** wybierz **Cały portfel** i wskaż `private/seed.json` lub nowy plik z
+   datą wyceny.
+2. Sprawdź kategorię, kwoty i datę w podglądzie, a następnie kliknij **Zapisz wycenę portfela**.
+3. W **Papierach wartościowych** wybierz pozycję, aby zobaczyć udokumentowane zakupy. Grupowanie
+   **Według instrumentu** łączy pozycje o tym samym ISIN. Daty w historii zakupów pochodzą z
+   rozliczeń.
+
+Kolejne pliki JSON przygotuj na podstawie źródłowych wyciągów i eksportów. W pliku podaj właściwą
+datę wyceny. Brak danych oznacz `null`, a potwierdzony brak pozycji pustą listą. Pole
+`brokerage_cash_flow_complete` ustaw na `true`, gdy plik ma pełną historię przepływów maklerskich od
+początku inwestowania. Gotowe potwierdzenie podglądu zapisuje dane w `private/portfolio.sqlite3`.
+
+Aby skorygować istniejącą datę, pobierz jej edytowalną wycenę z widoku **Kopie zapasowe**, zmień
+JSON i użyj **Import wyceny**. Zapis korekty wymaga zaznaczenia potwierdzenia. Poprzednia wersja
+jest zapisywana w archiwum i trafia do kopii zapasowej.
+
+## Kopia zapasowa
+
+W widoku **Kopie zapasowe** pobierz cały portfel jako JSON. Możesz też wyeksportować kopię z
+terminala i sprawdzić, jakie zawiera daty:
+
+```bash
+uv run python -m portfolio_tracker.backup export private/portfolio-backup.json
+uv run python -m portfolio_tracker.backup restore private/portfolio-backup.json
+```
+
+Aby odtworzyć sprawdzoną kopię, użyj:
+
+```bash
+uv run python -m portfolio_tracker.backup restore private/portfolio-backup.json --commit
+```
+
+Odtwarzanie dodaje lub uzupełnia wyceny i przerywa operację przy konflikcie. Przechowuj kopie
+portfela poza Gitem.
 
 ## Środowisko deweloperskie
 

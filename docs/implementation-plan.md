@@ -13,7 +13,10 @@ The [project brief](project-brief.md) defines scope and calculation rules. Build
 | Assemble totals and history                 | Reconcile PLN totals, separate investable assets and net worth, and show historical values once multiple snapshots exist. Add the available performance calculations. |
 | Add backup and verify the private migration | Export and restore local JSON, validate the baseline locally against source references, and document run and backup commands.                                         |
 
-Cash is the first vertical slice. Label the import as cash-only until the other categories are
-supported. A repeated import is safe, and changes to an existing valuation need an explicit update
-flow. Use synthetic data for committed tests. Keep the real seed, generated database, and
-reconciliation outputs in `private/`.
+The full import now previews all five asset categories and commits them together. The original cash
+and securities import modes remain available under the import scope selector. A correction requires
+confirmation for the stated date and archives the previous revision. The history view uses saved
+valuations, and the JSON backup includes their source evidence and revisions.
+
+Use synthetic data for committed tests. Keep the real seed, generated database, and reconciliation
+outputs in `private/`. The [README](../README.md) contains run, import and backup commands.

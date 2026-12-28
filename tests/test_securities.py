@@ -54,6 +54,24 @@ def test_gain_requires_same_reported_currency(securities_seed: dict[str, Any]) -
     assert snapshot.holdings[0].cost_basis == Decimal("48.02")
 
 
+def test_documented_valuation_fx_and_fee_round_trip(
+    securities_seed: dict[str, Any],
+    tmp_path: Path,
+) -> None:
+    securities_seed["fx_rates_pln_per_unit"].update(USD="4", EUR="5")
+    securities_seed["exchange_positions"][0]["cost_currency"] = "EUR"
+    securities_seed["broker_operations"][0].update(fee="0.25", fee_currency="USD")
+    snapshot = preview_securities_seed(json.dumps(securities_seed).encode())
+    path = tmp_path / "portfolio.sqlite3"
+    assert save_securities_snapshot(path, snapshot)
+    stored = read_securities_snapshot(path, snapshot.as_of)
+    assert stored is not None
+    assert stored.holdings[0].gain == Decimal("-4.525")
+    purchases = purchases_for(stored, stored.holdings[0])
+    assert purchases[0].fee == Decimal("0.25")
+    assert purchases[0].fee_currency == "USD"
+
+
 def test_conflicting_source_row_is_rejected(securities_seed: dict[str, Any]) -> None:
     operations = securities_seed["broker_operations"]
     operations.append(dict(operations[0], amount="-24.02"))

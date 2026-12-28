@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS security_positions (
     cost_basis TEXT,
     cost_currency TEXT,
     cost_basis_quality TEXT,
+    cost_fx_pln_at_valuation TEXT,
     valuation_fx_pln TEXT,
     market_value_pln_rounded TEXT,
     source TEXT NOT NULL,
@@ -49,6 +50,8 @@ CREATE TABLE IF NOT EXISTS broker_operations (
     details TEXT,
     currency TEXT NOT NULL,
     amount TEXT,
+    fee TEXT,
+    fee_currency TEXT,
     source_file TEXT NOT NULL,
     source_row INTEGER NOT NULL,
     UNIQUE (account_id, source_file, source_row)
@@ -147,10 +150,11 @@ def _ensure_operation(connection: sqlite3.Connection, operation: BrokerOperation
     inserted = connection.execute(
         """
         INSERT INTO broker_operations (
-            account_id, operation_date, title, details, currency, amount, source_file, source_row
+            account_id, operation_date, title, details, currency, amount, fee, fee_currency,
+            source_file, source_row
         ) VALUES (
-            :account_id, :operation_date, :title, :details, :currency, :amount, :source_file,
-            :source_row
+            :account_id, :operation_date, :title, :details, :currency, :amount, :fee, :fee_currency,
+            :source_file, :source_row
         ) ON CONFLICT(account_id, source_file, source_row) DO NOTHING
         RETURNING operation_id
         """,
@@ -191,6 +195,16 @@ def initialise_securities(connection: sqlite3.Connection) -> None:
     :param connection: A connection without an in-progress write.
     """
     connection.executescript(_SCHEMA)
+    with connection:
+        connection.execute("BEGIN IMMEDIATE")
+        for table, additions in (
+            ("security_positions", ("cost_fx_pln_at_valuation",)),
+            ("broker_operations", ("fee", "fee_currency")),
+        ):
+            columns = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})")}
+            for column in additions:
+                if column not in columns:
+                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
 
 
 def write_securities_section(connection: sqlite3.Connection, snapshot: SecuritiesSnapshot) -> bool:
@@ -221,12 +235,13 @@ def write_securities_section(connection: sqlite3.Connection, snapshot: Securitie
         INSERT INTO security_positions (
             as_of, account_id, isin, instrument_name, instrument_type, exposure, quantity,
             currency, market_value, mean_purchase_price, cost_basis, cost_currency,
-            cost_basis_quality, valuation_fx_pln, market_value_pln_rounded, source
+            cost_basis_quality, cost_fx_pln_at_valuation, valuation_fx_pln,
+            market_value_pln_rounded, source
         ) VALUES (
             :as_of, :account_id, :isin, :instrument_name, :instrument_type, :exposure,
             :quantity, :currency, :market_value, :mean_purchase_price, :cost_basis,
-            :cost_currency, :cost_basis_quality, :valuation_fx_pln, :market_value_pln_rounded,
-            :source
+            :cost_currency, :cost_basis_quality, :cost_fx_pln_at_valuation, :valuation_fx_pln,
+            :market_value_pln_rounded, :source
         )
         """,
         ({"as_of": as_of, **row.model_dump(mode="json")} for row in snapshot.holdings),

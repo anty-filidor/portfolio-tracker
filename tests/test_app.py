@@ -133,3 +133,26 @@ def test_complete_dashboard_and_history(
     assert not app.exception
     assert any(heading.value == "Historia wycen" for heading in app.subheader)
     assert len(app.dataframe[-1].value) == 2
+
+
+def test_correction_requires_separate_confirmation(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.file_uploader[0].upload("synthetic.json", json.dumps(portfolio_seed).encode()).run()
+    app.button[0].click().run()
+    portfolio_seed["property"]["estimated_market_value_pln"] = "610"
+    app.file_uploader[0].upload(
+        "synthetic-correction.json", json.dumps(portfolio_seed).encode()
+    ).run()
+    assert not app.exception
+    assert app.button[0].label == "Zapisz korektę"
+    assert app.button[0].disabled
+    app.checkbox[0].check().run()
+    app.button[0].click().run()
+    app.sidebar.radio[0].set_value("Podsumowanie").run()
+    assert app.metric[0].value == "970,00 PLN"

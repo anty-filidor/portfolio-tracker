@@ -101,7 +101,7 @@ def _show_history(snapshots: list[PortfolioSnapshot]) -> None:
             x="Data",
             y=["Majątek netto", "Gotówka i inwestycje bez IKZE"],
             y_label="PLN",
-            use_container_width=True,
+            width="stretch",
         )
     st.dataframe(
         [
