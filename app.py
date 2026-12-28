@@ -7,7 +7,12 @@ from pathlib import Path
 import streamlit as st
 
 from portfolio_tracker.assets_ui import browse_asset, show_bonds, show_property, show_retirement
-from portfolio_tracker.cash import CashImportError, CashSnapshot, preview_cash_seed
+from portfolio_tracker.cash import (
+    CashImportError,
+    CashSnapshot,
+    personal_reserve_by_currency,
+    preview_cash_seed,
+)
 from portfolio_tracker.formatting import date_label, decimal_text, pln_text, wrapper_label
 from portfolio_tracker.i18n import (
     LANGUAGE_NAMES,
@@ -41,9 +46,6 @@ def _show_cash(snapshot: CashSnapshot) -> None:
         st.metric(label, f"{pln_text(sum(known_values, Decimal(0)))} PLN")
     if missing_count:
         st.warning(tr("Liczba pozycji bez wyceny w PLN: {count}.", count=missing_count))
-    if any(position.estimate is True for position in positions):
-        st.caption(tr("Zestawienie zawiera wartości szacunkowe."))
-
     st.dataframe(
         [
             {
@@ -53,12 +55,69 @@ def _show_cash(snapshot: CashSnapshot) -> None:
                 tr("Saldo"): decimal_text(position.amount),
                 tr("Kurs do PLN"): decimal_text(position.fx_to_pln),
                 tr("Wartość w PLN"): pln_text(value),
-                tr("Szacunek"): {True: tr("Tak"), False: tr("Nie"), None: "—"}[position.estimate],
                 tr("Źródło"): position.source,
             }
             for position, value in zip(positions, fx_values, strict=True)
         ],
         hide_index=True,
+        width="stretch",
+    )
+
+
+def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
+    """Show the currency weights of the personal cash reserve below the balances."""
+    st.subheader(tr("Udział walut w rezerwie gotówkowej"))
+    balances, missing = personal_reserve_by_currency(snapshot)
+    if not balances:
+        st.info(tr("Brak dodatnich, wycenionych sald rezerwy osobistej w tej wycenie."))
+        return
+
+    st.caption(tr("Rezerwa osobista według wartości w PLN."))
+    if missing:
+        st.warning(tr("Udziały obejmują tylko salda z dostępną wyceną w PLN."))
+
+    total = sum(balances.values(), Decimal(0))
+    rows = []
+    for currency, balance in sorted(balances.items(), key=lambda row: (-row[1], row[0])):
+        share = balance / total
+        rows.append(
+            {
+                "currency": currency,
+                "share": float(share),  # Only the chart coordinate needs a float.
+                "percent": f"{decimal_text((share * 100).quantize(Decimal('0.1')))}%",
+                "value_pln": pln_text(balance),
+            }
+        )
+
+    st.vega_lite_chart(
+        rows,
+        spec={
+            "height": max(64, len(rows) * 38),
+            "encoding": {
+                "y": {"field": "currency", "type": "nominal", "sort": "-x", "title": None},
+                "x": {
+                    "field": "share",
+                    "type": "quantitative",
+                    "scale": {"domain": [0, 1]},
+                    "axis": {"format": ".0%"},
+                    "title": tr("Udział w rezerwie"),
+                },
+                "tooltip": [
+                    {"field": "currency", "title": tr("Waluta")},
+                    {"field": "percent", "title": tr("Udział w rezerwie")},
+                    {"field": "value_pln", "title": tr("Wartość w PLN")},
+                ],
+            },
+            "layer": [
+                {"mark": {"type": "bar", "size": 22, "color": "#32665a", "cornerRadiusEnd": 3}},
+                {
+                    "mark": {"type": "text", "align": "right", "dx": -6, "color": "white"},
+                    "encoding": {"text": {"field": "percent"}},
+                    "transform": [{"filter": "datum.share >= 0.12"}],
+                },
+            ],
+        },
+        alt=tr("Udział walut w rezerwie gotówkowej"),
         width="stretch",
     )
 
@@ -79,6 +138,7 @@ def _browse_cash() -> None:
     snapshot = read_cash_snapshot(_DATABASE, as_of)
     if snapshot is not None:
         _show_cash(snapshot)
+        _show_reserve_breakdown(snapshot)
 
 
 def _import_cash() -> None:

@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from contextlib import closing
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
@@ -8,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from portfolio_tracker.cash import CashImportError, preview_cash_seed
+from portfolio_tracker.cash import CashImportError, personal_reserve_by_currency, preview_cash_seed
 from portfolio_tracker.storage import (
     SnapshotConflict,
     list_cash_snapshots,
@@ -21,11 +22,39 @@ def test_preview_preserves_amounts_rates_and_unknowns(seed: dict[str, Any]) -> N
     snapshot = preview_cash_seed(json.dumps(seed).encode())
     pln, usd = snapshot.positions
     assert snapshot.as_of == date(2025, 2, 20)
-    assert pln.amount is None and pln.value_pln is None and pln.estimate is None
+    assert pln.amount is None and pln.value_pln is None
     assert usd.amount == Decimal("12.014")
     assert usd.fx_to_pln == Decimal("3.91234567")
     assert usd.value_pln == Decimal("47.00292087938")
-    assert usd.estimate is True
+
+
+def test_legacy_cash_estimates_are_ignored(seed: dict[str, Any], tmp_path: Path) -> None:
+    original = preview_cash_seed(json.dumps(seed).encode())
+    seed["cash_balances"][0]["estimate"] = True
+    assert preview_cash_seed(json.dumps(seed).encode()) == original
+
+    path = tmp_path / "portfolio.sqlite3"
+    assert save_cash_snapshot(path, original)
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("ALTER TABLE cash_balances ADD COLUMN estimate INTEGER DEFAULT 1")
+    assert read_cash_snapshot(path, original.as_of) == original
+    assert not save_cash_snapshot(path, original)
+
+
+def test_personal_reserve_groups_currency_and_excludes_brokerage(
+    seed_with_reserve: dict[str, Any],
+) -> None:
+    snapshot = preview_cash_seed(json.dumps(seed_with_reserve).encode())
+    values, missing = personal_reserve_by_currency(snapshot)
+    assert values == {"PLN": Decimal(80), "USD": Decimal(40)}
+    assert not missing
+
+    seed_with_reserve["cash_balances"][-1]["amount"] = None
+    values, missing = personal_reserve_by_currency(
+        preview_cash_seed(json.dumps(seed_with_reserve).encode())
+    )
+    assert values == {"PLN": Decimal(80)}
+    assert missing
 
 
 def test_preview_accepts_exact_json_decimals_and_missing_rates(seed: dict[str, Any]) -> None:

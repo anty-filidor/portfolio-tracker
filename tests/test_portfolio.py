@@ -82,7 +82,9 @@ def test_atomic_import_keeps_previous_cash_and_refuses_unconfirmed_correction(
     with pytest.raises(SnapshotConflict, match="podgląd ponownie"):
         save_portfolio(path, original, replace=original)
     assert read_portfolio(path, changed.as_of) == changed
-    assert preview_portfolio(export_seed(changed)) == changed
+    exported_seed = export_seed(changed)
+    assert all("estimate" not in row for row in json.loads(exported_seed)["cash_balances"])
+    assert preview_portfolio(exported_seed) == changed
     backup = preview_backup(export_backup(path))
     assert backup.revisions[0].previous == original
 

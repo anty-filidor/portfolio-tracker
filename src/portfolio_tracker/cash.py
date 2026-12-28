@@ -1,11 +1,12 @@
 """Validate the seed cash section and prepare a snapshot without writing it."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, localcontext
 from typing import Annotated, Self
 
-from pydantic import BaseModel, Field, StrictBool, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from portfolio_tracker.seed import (
     Amount,
@@ -25,7 +26,6 @@ class SeedBalance(BaseModel):
     account_id: NonEmpty
     currency: Currency
     amount: Amount | None = None
-    estimate: StrictBool | None = None
     source: NonEmpty
 
 
@@ -62,7 +62,6 @@ class CashPosition:
     currency: str
     amount: Decimal | None
     fx_to_pln: Decimal | None
-    estimate: bool | None
     source: str
 
     @property
@@ -87,6 +86,27 @@ class CashSnapshot:
     as_of: date
     source_workbook: str
     positions: tuple[CashPosition, ...]
+
+
+def personal_reserve_by_currency(snapshot: CashSnapshot) -> tuple[dict[str, Decimal], bool]:
+    """
+    Aggregate positive net personal-reserve balances by original currency.
+
+    :param snapshot: The selected cash snapshot with dated FX rates.
+
+    :returns: The known PLN amounts by currency and whether any personal values are missing.
+    """
+    balances: defaultdict[str, Decimal] = defaultdict(Decimal)
+    missing = False
+    for position in snapshot.positions:
+        if position.account_category != "cash":
+            continue
+        value = position.value_pln
+        if value is None:
+            missing = True
+        else:
+            balances[position.currency] += value
+    return {currency: value for currency, value in balances.items() if value > 0}, missing
 
 
 def preview_cash_seed(content: bytes) -> CashSnapshot:
@@ -118,7 +138,6 @@ def preview_cash_seed(content: bytes) -> CashSnapshot:
                 currency=balance.currency,
                 amount=balance.amount,
                 fx_to_pln=rate,
-                estimate=balance.estimate,
                 source=balance.source,
             )
         )

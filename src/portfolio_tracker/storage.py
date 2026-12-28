@@ -30,7 +30,6 @@ CREATE TABLE IF NOT EXISTS cash_balances (
     currency TEXT NOT NULL,
     amount TEXT,
     fx_to_pln TEXT,
-    estimate INTEGER CHECK (estimate IN (0, 1)),
     source TEXT NOT NULL,
     PRIMARY KEY (as_of, account_id, currency),
     FOREIGN KEY (as_of, account_id) REFERENCES snapshot_accounts(as_of, account_id)
@@ -132,7 +131,7 @@ def read_cash_section(connection: sqlite3.Connection, as_of: date) -> CashSnapsh
     rows = connection.execute(
         """
         SELECT b.account_id, a.name, a.category, a.wrapper, a.purpose,
-               b.currency, b.amount, b.fx_to_pln, b.estimate, b.source
+               b.currency, b.amount, b.fx_to_pln, b.source
         FROM cash_balances AS b
         JOIN snapshot_accounts AS a USING (as_of, account_id)
         WHERE b.as_of = ?
@@ -150,7 +149,6 @@ def read_cash_section(connection: sqlite3.Connection, as_of: date) -> CashSnapsh
             currency=row["currency"],
             amount=Decimal(row["amount"]) if row["amount"] is not None else None,
             fx_to_pln=Decimal(row["fx_to_pln"]) if row["fx_to_pln"] is not None else None,
-            estimate=bool(row["estimate"]) if row["estimate"] is not None else None,
             source=row["source"],
         )
         for row in rows
@@ -229,8 +227,8 @@ def write_cash_section(connection: sqlite3.Connection, snapshot: CashSnapshot) -
             ),
         )
     connection.executemany(
-        "INSERT INTO cash_balances (as_of, account_id, currency, amount, fx_to_pln, "
-        "estimate, source) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO cash_balances (as_of, account_id, currency, amount, fx_to_pln, source) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
         (
             (
                 as_of,
@@ -238,7 +236,6 @@ def write_cash_section(connection: sqlite3.Connection, snapshot: CashSnapshot) -
                 position.currency,
                 str(position.amount) if position.amount is not None else None,
                 str(position.fx_to_pln) if position.fx_to_pln is not None else None,
-                position.estimate,
                 position.source,
             )
             for position in snapshot.positions
