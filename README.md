@@ -1,7 +1,20 @@
 # Portfolio Tracker
 
 Lokalna aplikacja do ewidencji majątku, operacji i okresowych wycen. Repozytorium zawiera wymagania
-MVP i konfigurację narzędzi deweloperskich. Implementacja aplikacji jest przed nami.
+MVP. Pierwsza działająca część obsługuje podgląd, zapis i przegląd datowanych wycen gotówki.
+
+## Uruchomienie lokalne
+
+W katalogu repozytorium uruchom:
+
+```bash
+uv sync --locked
+uv run streamlit run app.py
+```
+
+Otwórz <http://127.0.0.1:8501>. W widoku **Import gotówki** wybierz `private/seed.json`, sprawdź
+podgląd i kliknij **Zapisz wycenę gotówki**. Zapisane wyceny są w `private/portfolio.sqlite3`. W
+widoku **Gotówka** można je otwierać według daty.
 
 ## Środowisko deweloperskie
 
@@ -17,7 +30,7 @@ uv run pre-commit install
 uv run pre-commit run --all-files
 ```
 
-Po dodaniu testów uruchamiaj je poleceniem `uv run pytest`.
+Testy uruchamiaj poleceniem `uv run pytest`.
 
 ## Materiały startowe
 

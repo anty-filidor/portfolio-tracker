@@ -20,7 +20,7 @@ copy the spreadsheet layout or its complex formulas into the interface.
 - Exchange-traded securities: stocks, ETFs and ETCs (keep the last distinct). A bond ETF is an ETF
   with bond exposure; a gold/silver ETC is a traded security. Physical precious metals may be added
   later. For each holding, display instrument name, ISIN, account, units, acquisition cost, average
-  unit purchase price, market value, currency and gain. Rows must expand to show purchases by date,
+  unit purchase price, market value, currency and gain. Selecting a holding shows purchases by date,
   units, unit price, currency and fees when known. Multiple purchases and accounts must be
   represented separately. Provide aggregate groupings by instrument without double-counting
   account-specific lots.
@@ -48,10 +48,10 @@ copy the spreadsheet layout or its complex formulas into the interface.
 
 A clear main dashboard with category totals in PLN, investable assets distinct from the estimated
 total private net worth, and restricted retirement amounts separately visible. At most five main
-asset sections. Click/expand a security to see transaction lots. Include a historical
-value/performance view once there are multiple actual valuation snapshots. Show an obvious valuation
-date, currency and missing/estimate status. Polish labels initially; code and schema identifiers in
-English.
+asset sections. Select a security to see transaction lots below the holdings table. Include a
+historical value/performance view once there are multiple actual valuation snapshots. Show an
+obvious valuation date, currency and missing/estimate status. Polish labels initially; code and
+schema identifiers in English.
 
 The owner asked to remove technical control sheets and excessive forecasting. Validations should run
 during import and be conveyed only as helpful errors or a concise import summary. No forecast,
@@ -106,7 +106,7 @@ CSVs or screenshots for later imports.
 ## Initial milestone
 
 Create a runnable local MVP and tests from synthetic data, then import the provided seed locally,
-validate the totals and expand securities to inspect known purchase operations. If a field is
+validate the totals and select securities to inspect known purchase operations. If a field is
 missing, display the uncertainty and leave it editable. Do not invent purchase lots or historical
 snapshots. Write commands to run and back up the application.
 
