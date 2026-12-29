@@ -32,6 +32,9 @@ Historia pojawia się po zapisaniu co najmniej dwóch wycen.
 
 ## Nieruchomości
 
+Lista rozwijana pokazuje nieruchomości z wybranej daty. W kluczu `properties` możesz podać kilka
+rekordów, każdy z własnym `id` i opcjonalną nazwą `name` widoczną na liście.
+
 Widok pokazuje cenę zakupu, łączne koszty wykończenia i kredytu oraz datowany szacunek ceny
 sprzedaży. Wynik po kosztach ma osobną kartę z kwotą oraz procentem względem łącznego kosztu zakupu,
 wykończenia i kredytu. Kwota jest zielona przy zysku i czerwona przy stracie. Kapitał kredytu

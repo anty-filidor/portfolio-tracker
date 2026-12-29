@@ -1,6 +1,7 @@
 """Render retail bonds, property and retirement valuations."""
 
 import json
+from collections import Counter
 from collections.abc import Callable
 from decimal import Decimal
 
@@ -354,24 +355,30 @@ def show_property(
     if not properties:
         st.info(tr("W tej wycenie zapisano brak nieruchomości."))
         return
-    labels = {
-        row.id: ", ".join(part for part in (row.city, row.district) if part) or row.id
+    by_id = {row.id: row for row in properties}
+    names = {
+        row.id: row.name or ", ".join(part for part in (row.city, row.district) if part) or row.id
         for row in properties
     }
-    record = properties[0]
-    if len(properties) == 1:
-        st.subheader(labels[record.id])
-    else:
-        by_id = {row.id: row for row in properties}
-        selected = st.selectbox(
-            tr("Nieruchomość"),
-            list(by_id),
-            format_func=labels.__getitem__,
-            key="property-record",
-            filter_mode=None,
-        )
-        if selected is not None:
-            record = by_id[selected]
+    counts = Counter(names.values())
+    labels = {
+        property_id: f"{name} · {property_id}" if counts[name] > 1 else name
+        for property_id, name in names.items()
+    }
+    key = "property-record"
+    previous = st.session_state.get(key)
+    if previous is not None and previous not in by_id:
+        st.session_state[key] = properties[0].id
+    selected = st.selectbox(
+        tr("Nieruchomość"),
+        list(by_id),
+        format_func=labels.__getitem__,
+        key=key,
+        filter_mode=None,
+    )
+    if selected is None:
+        return
+    record = by_id[selected]
     purchase_day = (
         date_label(record.purchase_date) if record.purchase_date else record.purchase_period
     )

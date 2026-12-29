@@ -89,6 +89,7 @@ class PropertyValuation(BaseModel):
     """A property's reported area, costs and indicative market value."""
 
     id: NonEmpty
+    name: NonEmpty | None = None
     city: str | None = None
     district: str | None = None
     purchase_period: str | None = None

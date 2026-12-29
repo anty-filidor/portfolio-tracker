@@ -221,6 +221,7 @@ def test_complete_dashboard_and_history(
             assert timeline["encoding"]["x"]["timeUnit"] == "utcyearquarter"
             assert timeline["encoding"]["y"]["field"] == "units"
         elif section == "Nieruchomości":
+            assert app.selectbox(key="property-record").options == ["Miejscowość testowa"]
             assert app.dataframe[0].value["Pozycja"].tolist() == [
                 "Cena zakupu",
                 "Wykończenie i koszty kredytu",
@@ -280,6 +281,35 @@ def test_property_loss_is_red_when_a_local_comparison_is_missing(
     assert [item.value for item in app.main.markdown] == ["## :red[-80,00]", "## —"]
     assert "**-16,7%** względem łącznych kosztów" in [item.value for item in app.main.caption]
     assert app.get("link_button")[0].proto.url.endswith("moduleId=modulRCN")
+
+
+def test_property_selector_uses_names_and_available_properties_for_each_date(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "private/portfolio.sqlite3"
+    save_portfolio(path, preview_portfolio(json.dumps(portfolio_seed).encode()))
+
+    first = portfolio_seed.pop("property")
+    second = dict(first, id="second-property", name="Drugie mieszkanie", purchase_price_pln="500")
+    portfolio_seed.update(as_of="2025-03-20", properties=[first, second])
+    save_portfolio(path, preview_portfolio(json.dumps(portfolio_seed).encode()))
+
+    app = AppTest.from_file(_APP).run()
+    app.sidebar.radio(key="dashboard-view").set_value("Nieruchomości").run()
+    selector = app.selectbox(key="property-record")
+    assert selector.options == ["Miejscowość testowa", "Drugie mieszkanie"]
+    selector.set_value("second-property").run()
+    assert not app.exception
+    assert app.main.markdown[0].value == "## :green[+20,00]"
+    assert app.dataframe[0].value["PLN"].tolist() == [500, 80, 600]
+
+    app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 2, 20)).run()
+    assert not app.exception
+    assert app.selectbox(key="property-record").value == "test-property"
+    assert app.main.markdown[0].value == "## :green[+120,00]"
 
 
 def test_exposure_charts_combine_stocks_and_funds(
