@@ -8,6 +8,7 @@ import streamlit as st
 from pydantic import ValidationError
 from streamlit.elements.lib.column_types import ColumnConfig
 
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.securities import (
     Holding,
@@ -44,10 +45,11 @@ def _kind_label(kind: str) -> str:
 
 
 def _exposures(path: Path, snapshot: SecuritiesSnapshot) -> dict[str, str | None]:
+    name = CONFIG.securities.stock_sectors_filename
     try:
-        stock_sectors = read_stock_sectors(path.with_name("stock-sectors.json"))
+        stock_sectors = read_stock_sectors(path.with_name(name))
     except (OSError, ValidationError):
-        st.warning(tr("Sprawdź format lokalnego pliku stock-sectors.json."))
+        st.warning(tr("Sprawdź format lokalnego pliku {name}.", name=name))
         stock_sectors = {}
     return exposures_by_isin(snapshot.holdings, stock_sectors)
 
@@ -134,28 +136,30 @@ def _position_rows(
 
 
 def _position_columns(reporting: ReportingCurrency, *, grouped: bool) -> dict[str, ColumnConfig]:
+    table = CONFIG.display.securities_table
+    digits = CONFIG.display.money_fraction_digits
     columns = {
-        "Instrument": st.column_config.TextColumn(pinned=True, width=176),
-        tr("Typ"): st.column_config.TextColumn(width=66),
-        tr("Ekspozycja"): st.column_config.TextColumn(width=140),
+        "Instrument": st.column_config.TextColumn(pinned=True, width=table.instrument_width_px),
+        tr("Typ"): st.column_config.TextColumn(width=table.type_width_px),
+        tr("Ekspozycja"): st.column_config.TextColumn(width=table.exposure_width_px),
         tr("Jednostki"): st.column_config.NumberColumn(format="plain", width="small"),
         reporting.label("Wartość w {currency}"): st.column_config.NumberColumn(
-            format="%,.2f", width=108
+            format=f"%,.{digits}f", width=table.value_width_px
         ),
         reporting.label("Wynik niezrealizowany w {currency}"): st.column_config.NumberColumn(
             label=reporting.label("Wynik w {currency}"),
-            format="%+,.2f",
+            format=f"%+,.{digits}f",
             help=reporting.label(_GAIN_HELP),
-            width=110,
+            width=table.gain_width_px,
         ),
         tr("Udział"): st.column_config.ProgressColumn(
-            format="percent", min_value=0, max_value=1, width=105
+            format="percent", min_value=0, max_value=1, width=table.share_width_px
         ),
     }
     if grouped:
         columns[tr("Konta")] = st.column_config.NumberColumn(format="%d", width="small")
     else:
-        columns[tr("Konto")] = st.column_config.TextColumn(width=145)
+        columns[tr("Konto")] = st.column_config.TextColumn(width=table.account_width_px)
     return columns
 
 

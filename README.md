@@ -67,6 +67,16 @@ formatowanie, a w `storage/` zapis oraz odczyt SQLite. Moduły w katalogu głów
 dane, walidują import i liczą wycenę bez zależności od UI i SQLite. `backup.py` udostępnia kopie z
 terminala.
 
+## Konfiguracja
+
+Ustawienia aplikacji są w [config.json](src/portfolio_tracker/config.json). Plik określa ścieżkę
+bazy, tolerancje porównań z sumami kontrolnymi, reguły ekspozycji papierów oraz wygląd wykresów i
+tabel, domyślny język, walutę prezentacji i zakres IKZE. Reguły rozpoznawania funduszy są sprawdzane
+w kolejności z pliku. Zmiany w konfiguracji wczytują się przy uruchomieniu aplikacji.
+
+W pliku wyceny wpisujesz dane dla konkretnej daty, w tym kursy walut, sumy odniesienia, wydatki i
+ewentualny współczynnik CPI.
+
 ## Import i korekty
 
 1. W sekcji **Dane** otwórz **Import wyceny**, wybierz **Cały portfel** i wskaż `private/seed.json`
@@ -93,7 +103,8 @@ poszczególnych walut.
 Kolejne pliki JSON przygotuj na podstawie źródłowych wyciągów i eksportów. W pliku podaj właściwą
 datę wyceny. Brak danych oznacz `null`, a potwierdzony brak pozycji pustą listą. Pole
 `brokerage_cash_flow_complete` ustaw na `true`, gdy plik ma pełną historię przepływów maklerskich od
-początku inwestowania. Gotowe potwierdzenie podglądu zapisuje dane w `private/portfolio.sqlite3`.
+początku inwestowania. Gotowe potwierdzenie podglądu zapisuje dane domyślnie w
+`private/portfolio.sqlite3`.
 
 Dla obligacji detalicznych podaj oznaczenie emisji w polu `series`, np. `COI0129`, oraz datę zakupu
 w `purchase_date`. To samo pole przyjmuje datę wynikającą z terminu wykupu i okresu obligacji.

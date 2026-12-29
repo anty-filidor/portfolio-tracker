@@ -8,6 +8,7 @@ from decimal import Decimal
 import pandas as pd  # type: ignore[import-untyped]
 from pandas.io.formats.style import Styler  # type: ignore[import-untyped]
 
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.ui.i18n import is_english, tr
 
 
@@ -27,11 +28,17 @@ def decimal_text(amount: Decimal | None) -> str:
 
 
 def pln_text(amount: Decimal | None) -> str:
-    """Display a PLN value to two decimal places."""
+    """Display a monetary amount with the configured precision."""
     if amount is None:
         return "—"
-    text = f"{amount:,.2f}"
+    text = f"{amount:,.{CONFIG.display.money_fraction_digits}f}"
     return text if is_english() else text.translate(str.maketrans(",.", "\u202f,"))
+
+
+def percent_text(share: Decimal) -> str:
+    """Display a chart share as a localised percentage."""
+    text = f"{share * 100:.{CONFIG.display.chart_percent_fraction_digits}f}%"
+    return text if is_english() else text.replace(".", ",")
 
 
 def table_date_format() -> str:
@@ -51,7 +58,7 @@ def financial_table(
 
     :param rows: Table records containing numeric amounts and dates.
     :param decimals: Columns that display the full decimal precision.
-    :param pln: Columns that display PLN amounts to two decimal places.
+    :param pln: Columns that display money with the configured precision.
     :param currencies: Currency codes by row for amount columns with mixed currencies.
 
     :returns: The formatted dataframe as a Styler.

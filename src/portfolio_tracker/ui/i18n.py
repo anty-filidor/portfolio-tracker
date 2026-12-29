@@ -5,10 +5,14 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Literal
 
+from portfolio_tracker.config import CONFIG
+
 type Language = Literal["pl", "en"]
 
 LANGUAGE_NAMES: dict[Language, str] = {"pl": "Polski", "en": "English"}
-_LANGUAGE: ContextVar[Language] = ContextVar("dashboard_language", default="pl")
+_LANGUAGE: ContextVar[Language] = ContextVar(
+    "dashboard_language", default=CONFIG.display.default_language
+)
 
 _ENGLISH = {
     # Navigation and shared labels.
@@ -170,9 +174,7 @@ _ENGLISH = {
         "No amounts in {currency} are available for these positions."
     ),
     "Słupki obejmują kwoty dostępne w {currency}.": "Bars cover available amounts in {currency}.",
-    "Sprawdź format lokalnego pliku stock-sectors.json.": (
-        "Check the format of the local stock-sectors.json file."
-    ),
+    "Sprawdź format lokalnego pliku {name}.": ("Check the format of the local {name} file."),
     "Instrumenty": "Instruments",
     "Udział": "Weight",
     "Wynik w {currency}": "Gain in {currency}",
@@ -332,8 +334,8 @@ _ENGLISH = {
     "Obligacje": "Bonds",
     "Wynik maklerski": "Brokerage gain",
     "Sprawdź różnice względem sum odniesienia: {items}.": "Check reference differences: {items}.",
-    "Dostępne sumy kontrolne są zgodne z zestawieniem w granicy 0,02 PLN.": (
-        "Available check totals agree with the reference figures within PLN 0.02."
+    "Dostępne sumy kontrolne są zgodne z zestawieniem w granicy {tolerance} PLN.": (
+        "Available check totals agree with the reference figures within PLN {tolerance}."
     ),
     "Plik wyceny JSON": "Valuation JSON file",
     "Podgląd wyceny na {day}": "Valuation preview for {day}",

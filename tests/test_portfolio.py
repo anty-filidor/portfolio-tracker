@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from portfolio_tracker.config import CONFIG, read_config
 from portfolio_tracker.portfolio import export_seed, preview_portfolio
 from portfolio_tracker.seed import SeedImportError
 from portfolio_tracker.storage.portfolio import (
@@ -91,6 +92,34 @@ def test_brokerage_benchmark_includes_cash_from_legacy_brokerage_accounts(
 
     assert result is not None
     assert result.ending_value == Decimal(250)
+
+
+def test_reconciliation_uses_the_json_tolerance(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    portfolio_seed["brokerage_cash_flow_complete"] = None
+    portfolio_seed["reconciliation_reference"] = {
+        "brokerage_external_deposits_pln": "200.03",
+        "brokerage_external_withdrawals_pln": "10",
+    }
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    assert brokerage_result(snapshot) is None
+
+    settings = CONFIG.model_dump(mode="json")
+    settings["reconciliation"]["brokerage_cash_flow_tolerance_pln"] = "0.03"
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(settings), encoding="utf-8")
+    monkeypatch.setattr("portfolio_tracker.valuation.CONFIG", read_config(path))
+    result = brokerage_result(snapshot)
+    assert result is not None
+    assert result.gain == Decimal(60)
+
+    settings["reconciliation"]["brokerage_cash_flow_tolerance_pln"] = "-0.03"
+    path.write_text(json.dumps(settings), encoding="utf-8")
+    with pytest.raises(ValueError, match="reconciliation.brokerage_cash_flow_tolerance_pln"):
+        read_config(path)
 
 
 def test_unknown_liability_and_unconfirmed_cash_flow_coverage(

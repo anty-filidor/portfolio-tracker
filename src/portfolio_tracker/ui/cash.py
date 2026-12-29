@@ -11,9 +11,10 @@ from portfolio_tracker.cash import (
     cash_by_currency,
     preview_cash_seed,
 )
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.storage.snapshots import SnapshotConflict, save_cash_snapshot
-from portfolio_tracker.ui.formatting import date_label, decimal_text, financial_table, wrapper_label
+from portfolio_tracker.ui.formatting import date_label, financial_table, percent_text, wrapper_label
 from portfolio_tracker.ui.i18n import diagnostic_text, tr
 from portfolio_tracker.ui.reporting import ReportingCurrency
 
@@ -76,6 +77,7 @@ def _show_reserve_breakdown(snapshot: CashSnapshot, reporting: ReportingCurrency
         st.warning(tr("Udziały obejmują tylko salda z dostępną wyceną."))
 
     total = sum(balances.values(), Decimal(0))
+    chart = CONFIG.display.cash_chart
     rows = []
     for currency, balance in sorted(balances.items(), key=lambda row: (-row[1], row[0])):
         share = balance / total
@@ -83,7 +85,7 @@ def _show_reserve_breakdown(snapshot: CashSnapshot, reporting: ReportingCurrency
             {
                 "currency": currency,
                 "share": float(share),  # Only the chart coordinate needs a float.
-                "percent": f"{decimal_text((share * 100).quantize(Decimal('0.1')))}%",
+                "percent": percent_text(share),
                 "value": reporting.money(balance),
             }
         )
@@ -91,7 +93,7 @@ def _show_reserve_breakdown(snapshot: CashSnapshot, reporting: ReportingCurrency
     st.vega_lite_chart(
         rows,
         spec={
-            "height": max(64, len(rows) * 38),
+            "height": max(chart.minimum_height_px, len(rows) * chart.row_height_px),
             "autosize": {"type": "fit-x", "contains": "padding"},
             "encoding": {
                 "y": {"field": "currency", "type": "nominal", "sort": "-x", "title": None},
@@ -110,32 +112,30 @@ def _show_reserve_breakdown(snapshot: CashSnapshot, reporting: ReportingCurrency
             },
             "layer": [
                 {
-                    "mark": {"type": "bar", "height": {"band": 0.65}, "cornerRadiusEnd": 3},
+                    "mark": {
+                        "type": "bar",
+                        "height": {"band": chart.bar_band},
+                        "cornerRadiusEnd": chart.bar_corner_radius_px,
+                    },
                     "encoding": {
                         "color": {
                             "field": "currency",
                             "type": "nominal",
                             "sort": "ascending",
                             "legend": None,
-                            "scale": {
-                                "range": [
-                                    "#27665B",
-                                    "#294F9B",
-                                    "#8B4F1D",
-                                    "#713D86",
-                                    "#A1314B",
-                                    "#415B2C",
-                                    "#265C73",
-                                    "#6F5632",
-                                ]
-                            },
+                            "scale": {"range": chart.colours},
                         }
                     },
                 },
                 {
-                    "mark": {"type": "text", "align": "right", "dx": -6, "color": "white"},
+                    "mark": {
+                        "type": "text",
+                        "align": "right",
+                        "dx": chart.label_offset_px,
+                        "color": "white",
+                    },
                     "encoding": {"text": {"field": "percent"}},
-                    "transform": [{"filter": "datum.share >= 0.12"}],
+                    "transform": [{"filter": f"datum.share >= {chart.in_bar_label_minimum_share}"}],
                 },
             ],
         },

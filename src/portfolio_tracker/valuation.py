@@ -7,6 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from portfolio_tracker.assets import AssetDetails, BrokerageFlow, PropertyValuation, RetailBond
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
 
 
@@ -287,7 +288,7 @@ def brokerage_result(snapshot: PortfolioSnapshot) -> BrokerageResult | None:
     cash = _value(
         row.value_pln
         for row in snapshot.cash.positions
-        if row.account_category in {"exchange_traded", "brokerage"}
+        if row.account_category in CONFIG.reconciliation.brokerage_account_categories
     )
     securities = _value(row.value_pln for row in snapshot.securities.holdings)
     ending = _join(cash, securities)
@@ -302,8 +303,9 @@ def brokerage_result(snapshot: PortfolioSnapshot) -> BrokerageResult | None:
         withdrawn = reference.get("brokerage_external_withdrawals_pln")
         if deposited is None or withdrawn is None:
             return None
-        if abs(deposits.amount - deposited) > Decimal("0.01"):
+        tolerance = CONFIG.reconciliation.brokerage_cash_flow_tolerance_pln
+        if abs(deposits.amount - deposited) > tolerance:
             return None
-        if abs(withdrawals.amount - withdrawn) > Decimal("0.01"):
+        if abs(withdrawals.amount - withdrawn) > tolerance:
             return None
     return BrokerageResult(ending.amount, deposits.amount, withdrawals.amount)

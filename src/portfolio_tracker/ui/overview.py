@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.ui.formatting import date_label, financial_table, pln_text, table_date_format
 from portfolio_tracker.ui.i18n import tr
@@ -209,7 +210,9 @@ def browse_overview(
         st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON."))
         return
 
-    include_ikze = st.toggle(tr("Uwzględnij IKZE"), key="overview-include-ikze")
+    include_ikze = st.toggle(
+        tr("Uwzględnij IKZE"), value=CONFIG.display.include_ikze, key="overview-include-ikze"
+    )
     investments_label = tr(
         "Gotówka i inwestycje z IKZE" if include_ikze else "Gotówka i inwestycje bez IKZE"
     )

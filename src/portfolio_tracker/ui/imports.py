@@ -1,11 +1,11 @@
 """Render local import previews, explicit corrections and JSON backups."""
 
-from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 
 import streamlit as st
 
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot, export_seed, preview_portfolio
 from portfolio_tracker.seed import SeedImportError
 from portfolio_tracker.storage.portfolio import (
@@ -17,7 +17,7 @@ from portfolio_tracker.storage.portfolio import (
     save_portfolio,
 )
 from portfolio_tracker.storage.snapshots import SnapshotConflict
-from portfolio_tracker.ui.formatting import date_label, pln_text, table_date_format
+from portfolio_tracker.ui.formatting import date_label, decimal_text, pln_text, table_date_format
 from portfolio_tracker.ui.i18n import diagnostic_text, tr, widget_label
 from portfolio_tracker.ui.valuation import show_valuation_table
 from portfolio_tracker.valuation import PortfolioTotals, brokerage_result, portfolio_totals
@@ -45,18 +45,24 @@ def _show_checks(snapshot: PortfolioSnapshot, totals: PortfolioTotals) -> None:
     )
     mismatched = []
     checked = 0
+    tolerance = CONFIG.reconciliation.import_tolerance_pln
     for label, amount, key in checks:
         baseline = reference.get(key)
         if baseline is not None and amount is not None:
             checked += 1
-            if abs(amount - baseline) > Decimal("0.02"):
+            if abs(amount - baseline) > tolerance:
                 mismatched.append(label)
     if mismatched:
         st.warning(
             tr("Sprawdź różnice względem sum odniesienia: {items}.", items=", ".join(mismatched))
         )
     elif checked:
-        st.caption(tr("Dostępne sumy kontrolne są zgodne z zestawieniem w granicy 0,02 PLN."))
+        st.caption(
+            tr(
+                "Dostępne sumy kontrolne są zgodne z zestawieniem w granicy {tolerance} PLN.",
+                tolerance=decimal_text(tolerance),
+            )
+        )
 
 
 def import_portfolio(path: Path) -> None:

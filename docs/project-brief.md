@@ -32,10 +32,10 @@ copy the spreadsheet layout or its complex formulas into the interface.
 - Cash: personal reserve and broker cash, with account and currency. Broker cash must count exactly
   once in total assets. Account totals may include cash, but a breakdown by asset class must
   separate securities and cash.
-- Real estate: a record for each property; purchase date (may be partial), area, parking if
-  applicable, purchase price, improvement/expenditure details, current indicative valuation,
-  liabilities, gain versus acquisition and versus all reported costs. Keep a note on valuation
-  method, as-of date and whether approximate. Do not forecast prices.
+- Real estate: preserve dated acquisition, expense and liability evidence for each property. Show
+  the purchase price, combined fit-out and financing costs, dated estimated sale price and gain over
+  documented costs. A documented period CPI factor can provide an approximate real gain. Retain the
+  valuation method and deduct the remaining mortgage from net worth. Do not forecast prices.
 - Retirement: group ZUS main account, subaccount and any initial capital as separate entries; show
   total ZUS. Keep PPK as separate account(s) when provided. ZUS is an accrued pension record, not
   liquid/investable property. PPK is a retirement asset with its own withdrawal restrictions, not a
@@ -52,12 +52,13 @@ A clear main dashboard with category totals defaulting to PLN, investable assets
 estimated total private net worth, and restricted retirement amounts separately visible. At most
 five main asset sections. Select a security to see transaction lots below the holdings table. The
 overview answers how much the portfolio is worth, what makes up its net worth, and how its value
-changed since the preceding valuation when both are comparable. Composition uses property equity
-after mortgage debt. The brokerage cash benchmark and retirement amounts are in the details. Include
-a historical value/performance view once there are multiple actual valuation snapshots. Show an
-obvious valuation date, currency and missing/estimate status. The valuation date and display
-currency are shared across sections. Display conversion uses saved rates from each valuation date.
-Polish labels initially; code and schema identifiers in English.
+changed since the preceding valuation when both are comparable. Cash and investment values can
+include or exclude IKZE. Composition uses property equity after mortgage debt. The brokerage cash
+benchmark and retirement amounts are in the details. Include a historical value/performance view
+once there are multiple actual valuation snapshots. Show an obvious valuation date, currency and
+missing/estimate status. The valuation date and display currency are shared across sections. Display
+conversion uses saved rates from each valuation date. Polish labels initially; code and schema
+identifiers in English.
 
 The owner asked to remove technical control sheets and excessive forecasting. Validations should run
 during import and be conveyed only as helpful errors or a concise import summary. No forecast,

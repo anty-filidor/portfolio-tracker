@@ -7,6 +7,7 @@ from decimal import Decimal
 import streamlit as st
 
 from portfolio_tracker.assets import AssetDetails, RetailBond
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.ui.formatting import date_label, financial_table, table_date_format
 from portfolio_tracker.ui.i18n import tr, widget_label
@@ -113,7 +114,7 @@ def show_bonds(details: AssetDetails, reporting: ReportingCurrency = ReportingCu
         "type": "nominal",
         "scale": {
             "domain": sorted({_bond_type_label(row.series_type) for row in lots}),
-            "scheme": "tableau10",
+            "scheme": CONFIG.display.bond_colour_scheme,
         },
     }
     _show_bond_values(selected, details, color, reporting)
@@ -176,7 +177,7 @@ def _show_bond_values(
             for key, (value, converted) in sorted(positive.items())
         ],
         spec={
-            "height": 235,
+            "height": CONFIG.display.bond_value_height_px,
             "mark": {"type": "arc"},
             "encoding": {
                 "theta": {"field": "value", "type": "quantitative"},
@@ -225,7 +226,7 @@ def _show_bond_maturities(lots: list[RetailBond], color: dict[str, object]) -> N
     st.vega_lite_chart(
         rows,
         spec={
-            "height": 240,
+            "height": CONFIG.display.bond_maturities_height_px,
             "autosize": {"type": "fit-x", "contains": "padding"},
             "mark": {"type": "bar"},
             "encoding": {

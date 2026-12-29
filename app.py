@@ -1,10 +1,10 @@
 """Run the local portfolio dashboard."""
 
 import sqlite3
-from pathlib import Path
 
 import streamlit as st
 
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.storage.portfolio import (
     list_portfolio_dates,
@@ -26,7 +26,7 @@ from portfolio_tracker.ui.overview import browse_overview
 from portfolio_tracker.ui.reporting import ReportingCurrency, valuation_rates
 from portfolio_tracker.ui.securities import browse_securities, import_securities
 
-_DATABASE = Path("private/portfolio.sqlite3")
+_DATABASE = CONFIG.database_path
 
 
 def _show_import() -> None:
@@ -49,13 +49,18 @@ def _show_import() -> None:
 
 def _select_reporting_currency(snapshot: PortfolioSnapshot | None) -> ReportingCurrency:
     rates = valuation_rates(snapshot)
-    previous = st.session_state.get("dashboard-currency") or "PLN"
-    options = ["PLN", *sorted((set(rates) | {previous}) - {"PLN"})]
+    default = CONFIG.display.default_currency
+    previous = st.session_state.get("dashboard-currency") or default
+    options = ["PLN", *sorted((set(rates) | {previous, default}) - {"PLN"})]
     code = (
         st.sidebar.selectbox(
-            tr("Waluta prezentacji"), options, key="dashboard-currency", filter_mode=None
+            tr("Waluta prezentacji"),
+            options,
+            index=options.index(default),
+            key="dashboard-currency",
+            filter_mode=None,
         )
-        or "PLN"
+        or default
     )
     rate = rates.get(code)
     if snapshot is not None and rate is None:
@@ -162,10 +167,10 @@ def _show_dashboard(language: Language) -> None:
 
 def main() -> None:
     """Render the dashboard using the session choice or the URL preference."""
-    link_language = st.query_params.get("lang", "pl")
-    language: Language = (
-        "en" if st.session_state.get("dashboard-language", link_language) == "en" else "pl"
-    )
+    default = CONFIG.display.default_language
+    link_language = st.query_params.get("lang", default)
+    preferred = st.session_state.get("dashboard-language", link_language)
+    language: Language = preferred if preferred in LANGUAGE_NAMES else default
     if language != link_language:
         st.query_params["lang"] = language
     with interface_language(language):

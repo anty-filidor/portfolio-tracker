@@ -1,0 +1,100 @@
+{
+  "database_path": "private/portfolio.sqlite3",
+  "reconciliation": {
+    "import_tolerance_pln": "0.02",
+    "brokerage_cash_flow_tolerance_pln": "0.01",
+    "brokerage_account_categories": ["exchange_traded", "brokerage"]
+  },
+  "securities": {
+    "stock_sectors_filename": "stock-sectors.json",
+    "gics_exposures": {
+      "10": "energy",
+      "15": "materials",
+      "20": "industrials",
+      "25": "consumer_discretionary",
+      "30": "consumer_staples",
+      "35": "health_care",
+      "40": "financials",
+      "45": "technology",
+      "50": "communication_services",
+      "55": "utilities",
+      "60": "real_estate",
+      "151040": "metals_mining",
+      "2510": "automotive"
+    },
+    "exposure_aliases": {
+      "information_technology": "technology",
+      "automobiles": "automotive",
+      "automobiles_and_components": "automotive",
+      "metals_and_mining": "metals_mining",
+      "equity": "equity"
+    },
+    "fund_exposures": [
+      { "exposure": "bond", "pattern": "(?i)\\b(?:bonds?|fixed income|treasur(?:y|ies))\\b" },
+      {
+        "exposure": "technology",
+        "pattern": "(?i)\\b(?:technology|artificial intelligence|ai|semiconductors?)\\b"
+      },
+      { "exposure": "financials", "pattern": "(?i)\\b(?:financials|financial sector|banking)\\b" },
+      { "exposure": "health_care", "pattern": "(?i)\\bhealth\\s*care\\b" },
+      { "exposure": "automotive", "pattern": "(?i)\\b(?:automotive|automobiles)\\b" },
+      { "exposure": "metals_mining", "pattern": "(?i)\\bmetals\\s+(?:&|and)\\s+mining\\b" },
+      { "exposure": "industrials", "pattern": "(?i)\\bindustrials\\b" },
+      { "exposure": "energy", "pattern": "(?i)\\benergy\\b" },
+      { "exposure": "global_equities", "pattern": "(?i)\\b(?:acwi|all[ -]world)\\b" },
+      { "exposure": "emerging_markets", "pattern": "(?i)\\b(?:emerging markets|msci em)\\b" },
+      { "exposure": "us_equities", "pattern": "(?i)\\b(?:s\\s*&\\s*p\\s*500|msci usa)\\b" },
+      {
+        "exposure": "developed_markets",
+        "pattern": "(?i)\\b(?:msci world|developed (?:markets|world))\\b"
+      }
+    ]
+  },
+  "display": {
+    "default_language": "pl",
+    "default_currency": "PLN",
+    "include_ikze": false,
+    "money_fraction_digits": 2,
+    "chart_percent_fraction_digits": 1,
+    "cash_chart": {
+      "minimum_height_px": 64,
+      "row_height_px": 38,
+      "bar_band": 0.65,
+      "bar_corner_radius_px": 3,
+      "in_bar_label_minimum_share": 0.12,
+      "label_offset_px": -6,
+      "colours": [
+        "#27665B",
+        "#294F9B",
+        "#8B4F1D",
+        "#713D86",
+        "#A1314B",
+        "#415B2C",
+        "#265C73",
+        "#6F5632"
+      ]
+    },
+    "securities_chart": {
+      "minimum_height_px": 64,
+      "row_height_px": 32,
+      "bar_band": 0.62,
+      "bar_corner_radius_px": 3,
+      "label_width_px": 200,
+      "gain_colour": "#32806F",
+      "loss_colour": "#D05965",
+      "colour_scheme": "tableau10"
+    },
+    "securities_table": {
+      "instrument_width_px": 176,
+      "type_width_px": 66,
+      "exposure_width_px": 140,
+      "value_width_px": 108,
+      "gain_width_px": 110,
+      "share_width_px": 105,
+      "account_width_px": 145
+    },
+    "bond_value_height_px": 235,
+    "bond_maturities_height_px": 240,
+    "bond_colour_scheme": "tableau10"
+  }
+}

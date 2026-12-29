@@ -5,8 +5,9 @@ from decimal import Decimal
 
 import streamlit as st
 
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.securities import Holding
-from portfolio_tracker.ui.formatting import decimal_text, exposure_label
+from portfolio_tracker.ui.formatting import exposure_label, percent_text
 from portfolio_tracker.ui.i18n import tr, widget_label
 from portfolio_tracker.ui.reporting import ReportingCurrency
 
@@ -40,10 +41,7 @@ def _show_breakdown_chart(
         st.caption(tr("Udział liczony od sumy bezwzględnych kwot dla poszczególnych walut."))
     rows = []
     for category, amount in sorted(totals.items(), key=lambda row: (-row[1], row[0])):
-        share = None
-        if share_base:
-            percent = (abs(amount) / share_base * 100).quantize(Decimal("0.1"))
-            share = f"{decimal_text(percent)}%"
+        share = percent_text(abs(amount) / share_base) if share_base else None
         converted = reporting.convert(amount)
         rows.append(
             {
@@ -61,21 +59,29 @@ def _show_breakdown_chart(
     ]
     if share_base:
         tooltip.append({"field": "share", "title": tr("Udział")})
+    chart = CONFIG.display.securities_chart
     color: dict[str, object] = {
         "field": "category",
         "type": "nominal",
-        "scale": {"scheme": "tableau10", "domain": sorted(amounts)},
+        "scale": {"scheme": chart.colour_scheme, "domain": sorted(amounts)},
         "legend": None,
     }
     if signed:
-        color = {"condition": {"test": "datum.amount < 0", "value": "#D05965"}, "value": "#32806F"}
+        color = {
+            "condition": {"test": "datum.amount < 0", "value": chart.loss_colour},
+            "value": chart.gain_colour,
+        }
 
     st.vega_lite_chart(
         rows,
         spec={
-            "height": max(64, len(rows) * 32),
+            "height": max(chart.minimum_height_px, len(rows) * chart.row_height_px),
             "autosize": {"type": "fit-x", "contains": "padding"},
-            "mark": {"type": "bar", "height": {"band": 0.62}, "cornerRadiusEnd": 3},
+            "mark": {
+                "type": "bar",
+                "height": {"band": chart.bar_band},
+                "cornerRadiusEnd": chart.bar_corner_radius_px,
+            },
             "encoding": {
                 "x": {
                     "field": "amount",
@@ -88,7 +94,7 @@ def _show_breakdown_chart(
                     "type": "nominal",
                     "sort": [row["label"] for row in rows],
                     "title": None,
-                    "axis": {"labelLimit": 200},
+                    "axis": {"labelLimit": chart.label_width_px},
                 },
                 "color": color,
                 "tooltip": tooltip,
