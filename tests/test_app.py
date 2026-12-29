@@ -72,6 +72,7 @@ def test_cash_pane_shows_reserve_currency_chart_without_estimate_column(
     app.sidebar.radio(key="dashboard-view").set_value("Gotówka").run()
     assert not app.exception
     assert "Szacunek" not in app.dataframe[0].value.columns
+    assert "Źródło" not in app.dataframe[0].value.columns
     assert app.subheader[0].value == "Udział walut w rezerwie gotówkowej"
     assert app.caption[0].value == "Salda osobiste i maklerskie według wartości w PLN."
     charts = app.get("vega_lite_chart")

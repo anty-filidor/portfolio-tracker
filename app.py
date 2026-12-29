@@ -55,7 +55,6 @@ def _show_cash(snapshot: CashSnapshot) -> None:
                 tr("Saldo"): decimal_text(position.amount),
                 tr("Kurs do PLN"): decimal_text(position.fx_to_pln),
                 tr("Wartość w PLN"): pln_text(value),
-                tr("Źródło"): position.source,
             }
             for position, value in zip(positions, fx_values, strict=True)
         ],
