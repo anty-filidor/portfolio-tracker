@@ -38,8 +38,9 @@ funduszu.
 W przypadku spółek wpisz w `exposure` sektor albo branżę, np. `technology`, `automotive`,
 `metals_mining` lub odpowiadający im kod GICS w postaci tekstu. Zapisane wyceny mogą też korzystać z
 lokalnego `private/stock-sectors.json` z mapą ISIN → kod sektora lub branży. Etykieta z wyceny ma
-pierwszeństwo. Wykresy ekspozycji sumują koszt nabycia, aktualną wartość i niezrealizowany wynik
-obecnych pozycji w PLN. Każdy fundusz trafia do swojej głównej kategorii.
+pierwszeństwo. Podsumowanie grupuje koszt nabycia, aktualną wartość i niezrealizowany wynik obecnych
+pozycji w PLN według głównej ekspozycji albo waluty notowania. Widok walut pokazuje też udziały
+procentowe. Dla wyniku udział odnosi się do sumy bezwzględnych wyników dla poszczególnych walut.
 
 Kolejne pliki JSON przygotuj na podstawie źródłowych wyciągów i eksportów. W pliku podaj właściwą
 datę wyceny. Brak danych oznacz `null`, a potwierdzony brak pozycji pustą listą. Pole

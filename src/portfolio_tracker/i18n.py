@@ -135,6 +135,15 @@ _ENGLISH = {
     "Motoryzacja": "Automotive",
     "Usługi komunalne": "Utilities",
     "Podsumowanie według ekspozycji": "Exposure breakdown",
+    "Podsumowanie według waluty notowania": "Quotation currency breakdown",
+    "Waluta notowania": "Quotation currency",
+    "Grupowanie podsumowania": "Breakdown grouping",
+    "Wybrane pozycje według waluty notowania, w PLN na dzień wyceny.": (
+        "Selected positions by quotation currency, in PLN on the valuation date."
+    ),
+    "Udział liczony od sumy bezwzględnych kwot dla poszczególnych walut.": (
+        "Shares use the sum of absolute amounts across currencies."
+    ),
     "Wybrane pozycje według głównej ekspozycji instrumentu, w PLN na dzień wyceny.": (
         "Selected positions by primary instrument exposure, in PLN on the valuation date."
     ),
