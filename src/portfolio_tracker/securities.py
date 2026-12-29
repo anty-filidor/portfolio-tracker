@@ -29,6 +29,20 @@ _TRADE_DETAILS = re.compile(
     r"(?P<currency>[A-Z]{3})\s+nr\s+(?P<order>[A-Z0-9/-]+)\s*$",
     re.IGNORECASE,
 )
+_FUND_EXPOSURES = (
+    ("bond", re.compile(r"\b(?:bonds?|fixed income|treasur(?:y|ies))\b", re.IGNORECASE)),
+    (
+        "technology",
+        re.compile(r"\b(?:technology|artificial intelligence|ai|semiconductors?)\b", re.IGNORECASE),
+    ),
+    ("global_equities", re.compile(r"\b(?:acwi|all[ -]world)\b", re.IGNORECASE)),
+    ("emerging_markets", re.compile(r"\b(?:emerging markets|msci em)\b", re.IGNORECASE)),
+    ("us_equities", re.compile(r"\b(?:s\s*&\s*p\s*500|msci usa)\b", re.IGNORECASE)),
+    (
+        "developed_markets",
+        re.compile(r"\b(?:msci world|developed (?:markets|world))\b", re.IGNORECASE),
+    ),
+)
 
 
 class Holding(BaseModel):
@@ -52,6 +66,18 @@ class Holding(BaseModel):
     valuation_fx_pln: Rate | None = None
     market_value_pln_rounded: Amount | None = None
     source: NonEmpty
+
+    @property
+    def exposure_category(self) -> str | None:
+        """Use recorded exposure or refine a broad ETF label from its declared focus."""
+        exposure = self.exposure.strip() if self.exposure else None
+        if self.instrument_type != "ETF" or exposure not in (None, "", "equity"):
+            return exposure or None
+        name = self.instrument_name
+        for category, pattern in _FUND_EXPOSURES:
+            if pattern.search(name):
+                return category
+        return exposure or None
 
     @property
     def gain(self) -> Decimal | None:

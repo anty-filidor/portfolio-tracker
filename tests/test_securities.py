@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from portfolio_tracker.cash import preview_cash_seed
-from portfolio_tracker.securities import preview_securities_seed, purchases_for
+from portfolio_tracker.securities import Holding, preview_securities_seed, purchases_for
 from portfolio_tracker.securities_storage import (
     list_securities_snapshots,
     read_securities_snapshot,
@@ -16,6 +16,40 @@ from portfolio_tracker.securities_storage import (
 )
 from portfolio_tracker.seed import SeedImportError
 from portfolio_tracker.storage import SnapshotConflict, read_cash_snapshot, save_cash_snapshot
+
+
+@pytest.mark.parametrize(
+    ("kind", "name", "exposure", "expected"),
+    [
+        ("ETF", "Example MSCI World ETF", "equity", "developed_markets"),
+        ("ETF", "Example MSCI EM ETF", "equity", "emerging_markets"),
+        ("ETF", "Example FTSE All-World ETF", None, "global_equities"),
+        ("ETF", "Example MSCI World AI ETF", "equity", "technology"),
+        ("ETF", "Example Emerging Markets Bond ETF", None, "bond"),
+        ("ETF", "Example MSCI World ETF", "technology", "technology"),
+        ("ETF", "Example Unlabelled ETF", None, None),
+        ("ETC", "Example Gold ETC", "gold", "gold"),
+        ("stock", "Example Technology Company", "equity", "equity"),
+    ],
+)
+def test_exposure_category(
+    securities_seed: dict[str, Any],
+    kind: str,
+    name: str,
+    exposure: str | None,
+    expected: str | None,
+) -> None:
+    holding = Holding.model_validate(
+        dict(
+            securities_seed["exchange_positions"][0],
+            instrument_type=kind,
+            instrument_name=name,
+            exposure=exposure,
+        )
+    )
+
+    assert holding.exposure_category == expected
+    assert holding.model_dump()["exposure"] == exposure
 
 
 def test_purchases_use_explicit_settlements_and_keep_account_identity(

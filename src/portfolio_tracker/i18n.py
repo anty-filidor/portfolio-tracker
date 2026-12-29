@@ -113,13 +113,23 @@ _ENGLISH = {
     "Akcje": "Shares",
     "Złoto": "Gold",
     "Srebro": "Silver",
-    "Typ / ekspozycja": "Type / exposure",
+    "Ekspozycja": "Exposure",
+    "Kruszce": "Precious metals",
+    "Kruszce · złoto": "Precious metals · gold",
+    "Kruszce · srebro": "Precious metals · silver",
+    "Rynki rozwinięte": "Developed markets",
+    "Rynki wschodzące": "Emerging markets",
+    "Akcje globalne": "Global equities",
+    "Akcje USA": "US equities",
+    "Technologia": "Technology",
     "Instrumenty": "Instruments",
     "Udział": "Weight",
     "Wynik w PLN": "Gain in PLN",
     "Wynik niezrealizowany w PLN": "Unrealised gain in PLN",
-    "Wynik niezrealizowany według kursów z dnia wyceny.": (
-        "Unrealised gain using exchange rates on the valuation date."
+    "Różnica między wartością posiadanych pozycji a kosztem ich nabycia, "
+    "w PLN według kursów z dnia wyceny.": (
+        "The difference between the value of current holdings and their acquisition cost, "
+        "in PLN using exchange rates on the valuation date."
     ),
     "Znany wynik niezrealizowany": "Known unrealised gain",
     "Znana wartość w PLN": "Known value in PLN",

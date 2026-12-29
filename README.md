@@ -29,6 +29,12 @@ Wybierz **Polski** lub **English** w polu **Język / Language** na pasku bocznym
    zobaczyć koszt nabycia, średnią cenę i udokumentowane zakupy. Widok **Według instrumentu** łączy
    pozycje o tym samym ISIN i pozwala wybrać konto w szczegółach. Daty zakupów pochodzą z rozliczeń.
 
+Kolumna **Typ** pokazuje ETF, ETC albo akcje. **Ekspozycja** pokazuje główny rynek, branżę lub klasę
+aktywów. Przy imporcie skorzystaj z pola `exposure`, np. `developed_markets`, `emerging_markets`,
+`global_equities`, `us_equities`, `technology`, `bond`, `gold` lub `silver`. Jeśli ETF ma ogólną
+etykietę `equity` albo brak etykiety, dashboard próbuje rozpoznać rynek lub temat na podstawie nazwy
+funduszu.
+
 Kolejne pliki JSON przygotuj na podstawie źródłowych wyciągów i eksportów. W pliku podaj właściwą
 datę wyceny. Brak danych oznacz `null`, a potwierdzony brak pozycji pustą listą. Pole
 `brokerage_cash_flow_complete` ustaw na `true`, gdy plik ma pełną historię przepływów maklerskich od
