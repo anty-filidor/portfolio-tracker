@@ -109,7 +109,29 @@ def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
                 ],
             },
             "layer": [
-                {"mark": {"type": "bar", "size": 22, "color": "#32665a", "cornerRadiusEnd": 3}},
+                {
+                    "mark": {"type": "bar", "size": 22, "cornerRadiusEnd": 3},
+                    "encoding": {
+                        "color": {
+                            "field": "currency",
+                            "type": "nominal",
+                            "sort": "ascending",
+                            "legend": None,
+                            "scale": {
+                                "range": [
+                                    "#27665B",
+                                    "#294F9B",
+                                    "#8B4F1D",
+                                    "#713D86",
+                                    "#A1314B",
+                                    "#415B2C",
+                                    "#265C73",
+                                    "#6F5632",
+                                ]
+                            },
+                        }
+                    },
+                },
                 {
                     "mark": {"type": "text", "align": "right", "dx": -6, "color": "white"},
                     "encoding": {"text": {"field": "percent"}},

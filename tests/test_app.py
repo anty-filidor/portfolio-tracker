@@ -74,7 +74,12 @@ def test_cash_pane_shows_reserve_currency_chart_without_estimate_column(
     assert "Szacunek" not in app.dataframe[0].value.columns
     assert app.subheader[0].value == "Udział walut w rezerwie gotówkowej"
     assert app.caption[0].value == "Salda osobiste i maklerskie według wartości w PLN."
-    assert len(app.get("vega_lite_chart")) == 1
+    charts = app.get("vega_lite_chart")
+    assert len(charts) == 1
+    spec = json.loads(getattr(charts[0], "proto").spec)
+    colors = spec["layer"][0]["encoding"]["color"]
+    assert colors["field"] == "currency"
+    assert len(set(colors["scale"]["range"])) > 1
 
     app.sidebar.selectbox(key="dashboard-language").set_value("en").run()
     assert not app.exception
