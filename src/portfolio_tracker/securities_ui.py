@@ -265,17 +265,23 @@ def _show_exposure_chart(
 
 def _show_exposure_breakdown(holdings: list[Holding], exposures: dict[str, str | None]) -> None:
     costs: dict[str, list[Decimal | None]] = defaultdict(list)
+    values: dict[str, list[Decimal | None]] = defaultdict(list)
     gains: dict[str, list[Decimal | None]] = defaultdict(list)
     for row in holdings:
         label = _exposure_label(exposures[row.isin])
         costs[label].append(row.cost_pln)
+        values[label].append(row.value_pln)
         gains[label].append(row.gain_pln)
 
     st.subheader(tr("Podsumowanie według ekspozycji"))
     st.caption(tr("Wybrane pozycje według głównej ekspozycji instrumentu, w PLN na dzień wyceny."))
-    cost, gain = st.tabs([tr("Koszt nabycia"), tr("Wynik niezrealizowany")])
+    cost, value, gain = st.tabs(
+        [tr("Koszt nabycia"), tr("Wartość aktualna"), tr("Wynik niezrealizowany")]
+    )
     with cost:
         _show_exposure_chart(costs, tr("Koszt nabycia w PLN"))
+    with value:
+        _show_exposure_chart(values, tr("Wartość w PLN"))
     with gain:
         _show_exposure_chart(gains, tr("Wynik niezrealizowany w PLN"), signed=True)
 
