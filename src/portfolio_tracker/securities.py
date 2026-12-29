@@ -78,9 +78,26 @@ class Holding(BaseModel):
         """
         if self.market_value_pln_rounded is not None:
             return self.market_value_pln_rounded
+        if self.currency == "PLN":
+            return self.market_value
         if self.market_value is None or self.valuation_fx_pln is None:
             return None
         return self.market_value * self.valuation_fx_pln
+
+    @property
+    def cost_pln(self) -> Decimal | None:
+        """Convert the documented acquisition cost at the snapshot exchange rate."""
+        currency = self.cost_currency or self.currency
+        if currency == "PLN" or self.cost_basis is None:
+            return self.cost_basis
+        rate = self.valuation_fx_pln if currency == self.currency else self.cost_fx_pln_at_valuation
+        return self.cost_basis * rate if rate is not None else None
+
+    @property
+    def gain_pln(self) -> Decimal | None:
+        """Compare PLN market value and cost on the same valuation date."""
+        market_value, cost = self.value_pln, self.cost_pln
+        return market_value - cost if market_value is not None and cost is not None else None
 
 
 class BrokerOperation(BaseModel):
@@ -241,5 +258,11 @@ def purchases_for(snapshot: SecuritiesSnapshot, holding: Holding) -> list[Purcha
 
     # Treat a repeated match in another export as supporting evidence. Preserve distinct
     # rows in a single export, including multiple fills of the same order at the same price.
-    purchases = [row for files in by_trade.values() for row in max(files.values(), key=len)]
+    purchases = [
+        row
+        for files in by_trade.values()
+        for row in max(
+            files.values(), key=lambda rows: (len(rows), sum(p.fee is not None for p in rows))
+        )
+    ]
     return sorted(purchases, key=lambda row: (row.settled_on, row.source_file, row.source_row))
