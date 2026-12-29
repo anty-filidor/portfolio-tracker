@@ -356,14 +356,6 @@ def show_property(
     if properties is None:
         st.info(tr("Brak danych o nieruchomościach w tej wycenie."))
         return
-    market, equity = property_totals(properties)
-    show_valuation_metrics(
-        [
-            (tr("Wartość rynkowa"), market),
-            (tr("Po odjęciu kredytów"), equity),
-        ],
-        reporting,
-    )
     if not properties:
         st.info(tr("W tej wycenie zapisano brak nieruchomości."))
         return
@@ -391,6 +383,16 @@ def show_property(
     if selected is None:
         return
     record = by_id[selected]
+    if len(properties) > 1:
+        st.caption(tr("Łącznie dla wszystkich nieruchomości w tej wycenie."))
+    market, equity = property_totals(properties)
+    show_valuation_metrics(
+        [
+            (tr("Wartość rynkowa"), market),
+            (tr("Po odjęciu kredytów"), equity),
+        ],
+        reporting,
+    )
     date_notes: list[str] = []
     if record.purchase_date is not None:
         date_notes.append(tr("Zakup {day}", day=date_label(record.purchase_date)))

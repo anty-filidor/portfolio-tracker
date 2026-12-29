@@ -350,6 +350,8 @@ def test_property_selector_uses_names_and_available_properties_for_each_date(
 
     app = AppTest.from_file(_APP).run()
     app.sidebar.radio(key="dashboard-view").set_value("Nieruchomości").run()
+    first_control = next(node for node in app.main if node.type in {"selectbox", "metric"})
+    assert first_control.type == "selectbox"
     selector = app.selectbox(key="property-record")
     assert selector.options == ["Miejscowość testowa", "Drugie mieszkanie"]
     selector.set_value("second-property").run()

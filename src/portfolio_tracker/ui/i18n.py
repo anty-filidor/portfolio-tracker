@@ -271,6 +271,9 @@ _ENGLISH = {
     "Brak danych o nieruchomościach w tej wycenie.": "This valuation has no property data.",
     "W tej wycenie zapisano brak nieruchomości.": "This valuation records no property holdings.",
     "Nieruchomość": "Property",
+    "Łącznie dla wszystkich nieruchomości w tej wycenie.": (
+        "Totals for all properties in this valuation."
+    ),
     "Okres zakupu": "Purchase period",
     "Powierzchnia (m²)": "Area (m²)",
     "Miejsca postojowe": "Parking spaces",
