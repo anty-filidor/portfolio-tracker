@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, StrictBool, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StrictBool, model_validator
 
 from portfolio_tracker.seed import Amount, Currency, ISODate, NonEmpty, Rate, SeedHeader
 
@@ -64,21 +64,29 @@ class RetailBond(BaseModel):
         return self.market_value - nominal
 
 
-_CpiMonth = Annotated[str, Field(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")]
+def _validate_month(value: str) -> str:
+    """Validate a year and month against the calendar."""
+    date.fromisoformat(f"{value}-01")
+    return value
+
+
+_YearMonth = Annotated[
+    str, Field(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$"), AfterValidator(_validate_month)
+]
 
 
 class PropertyCpi(BaseModel):
     """The documented cumulative price index for a property's valuation period."""
 
-    from_month: _CpiMonth
-    to_month: _CpiMonth
+    from_month: _YearMonth
+    to_month: _YearMonth
     factor: Rate
     source: NonEmpty
 
     @model_validator(mode="after")
     def check_period(self) -> Self:
         """Validate the chronological order of the CPI months."""
-        if self.from_month > self.to_month or self.from_month.startswith("0000"):
+        if self.from_month > self.to_month:
             raise ValueError("Podaj poprawny okres CPI od miesiąca zakupu do miesiąca wyceny.")
         if self.from_month == self.to_month and self.factor != 1:
             raise ValueError("Współczynnik CPI dla tego samego miesiąca musi wynosić 1.")
@@ -94,6 +102,7 @@ class PropertyValuation(BaseModel):
     district: str | None = None
     purchase_period: str | None = None
     purchase_date: ISODate | None = None
+    price_agreed_month: _YearMonth | None = None
     area_m2: Amount | None = None
     parking_garage_spaces: Annotated[int, Field(strict=True, ge=0)] | None = None
     parking_included_in_purchase_price: StrictBool | None = None

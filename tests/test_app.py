@@ -172,6 +172,7 @@ def test_complete_dashboard_and_history(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    portfolio_seed["property"]["price_agreed_month"] = "2020-08"
     portfolio_seed["property"]["valuation_basis"].update(
         first_median_pln=400,
         last_median_pln=480,
@@ -222,6 +223,9 @@ def test_complete_dashboard_and_history(
             assert timeline["encoding"]["y"]["field"] == "units"
         elif section == "Nieruchomości":
             assert app.selectbox(key="property-record").options == ["Miejscowość testowa"]
+            assert "Cena ustalona (sierpień 2020) · Szacunek na 19.02.2025" in [
+                item.value for item in app.main.caption
+            ]
             assert app.dataframe[0].value["Pozycja"].tolist() == [
                 "Cena zakupu",
                 "Wykończenie i koszty kredytu",

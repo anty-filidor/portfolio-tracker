@@ -19,6 +19,26 @@ def date_label(day: date | None) -> str:
     return day.isoformat() if is_english() else day.strftime("%d.%m.%Y")
 
 
+def month_label(year_month: str) -> str:
+    """Format a validated year and month with the localised month name."""
+    months = (
+        "styczeń",
+        "luty",
+        "marzec",
+        "kwiecień",
+        "maj",
+        "czerwiec",
+        "lipiec",
+        "sierpień",
+        "wrzesień",
+        "październik",
+        "listopad",
+        "grudzień",
+    )
+    year, month = year_month.split("-")
+    return f"{tr(months[int(month) - 1])} {year}"
+
+
 def decimal_text(amount: Decimal | None) -> str:
     """Show exact decimal text or a marker for missing values."""
     if amount is None:

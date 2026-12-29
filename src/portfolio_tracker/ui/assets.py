@@ -13,6 +13,7 @@ from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.ui.formatting import (
     date_label,
     financial_table,
+    month_label,
     percent_text,
     pln_text,
     table_date_format,
@@ -379,15 +380,20 @@ def show_property(
     if selected is None:
         return
     record = by_id[selected]
-    purchase_day = (
-        date_label(record.purchase_date) if record.purchase_date else record.purchase_period
-    )
+    date_notes: list[str] = []
+    if record.purchase_date is not None:
+        date_notes.append(tr("Zakup {day}", day=date_label(record.purchase_date)))
+    elif record.price_agreed_month is not None:
+        date_notes.append(
+            tr("Cena ustalona ({month})", month=month_label(record.price_agreed_month))
+        )
+    elif record.purchase_period:
+        date_notes.append(tr("Zakup w okresie {period}", period=record.purchase_period))
     valuation_day = (
         tr("Szacunek na {day}", day=date_label(record.valuation_date))
         if record.valuation_date is not None
         else tr("Brak daty szacunku")
     )
-    date_notes = [tr("Zakup w okresie {period}", period=purchase_day)] if purchase_day else []
     st.caption(" · ".join([*date_notes, valuation_day]))
     result = property_results(record)
     gain_panel, market_panel = st.columns(2, border=True)
