@@ -58,6 +58,10 @@ def _show_cash(snapshot: CashSnapshot) -> None:
             }
             for position, value in zip(positions, fx_values, strict=True)
         ],
+        column_config={
+            tr(label): st.column_config.Column(alignment="right")
+            for label in ("Saldo", "Kurs do PLN", "Wartość w PLN")
+        },
         hide_index=True,
         width="stretch",
     )
