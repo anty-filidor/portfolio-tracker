@@ -260,6 +260,10 @@ _ENGLISH = {
     ),
     "Znana wartość IKZE": "Known IKZE value",
     "Wartość IKZE": "IKZE value",
+    "Wartość aktualna": "Current value",
+    "Znana wartość aktualna": "Known current value",
+    "Wartość nominalna": "Nominal value",
+    "Znana wartość nominalna": "Known nominal value",
     # Imports, corrections and backups.
     "Obligacje": "Bonds",
     "Wynik maklerski": "Brokerage gain",
