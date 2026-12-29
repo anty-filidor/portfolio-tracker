@@ -18,6 +18,7 @@ from portfolio_tracker.formatting import (
 )
 from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
 from portfolio_tracker.portfolio import PortfolioSnapshot
+from portfolio_tracker.reporting import ReportingCurrency
 from portfolio_tracker.securities import (
     Holding,
     SecuritiesSnapshot,
@@ -32,7 +33,7 @@ from portfolio_tracker.storage import SnapshotConflict
 
 _GAIN_HELP = (
     "Różnica między wartością posiadanych pozycji a kosztem ich nabycia, "
-    "w PLN według kursów z dnia wyceny."
+    "w {currency} według kursów z dnia wyceny."
 )
 
 
@@ -129,6 +130,7 @@ def _position_rows(
     groups: list[tuple[Holding, ...]],
     accounts: dict[str, SeedAccount],
     exposures: dict[str, str | None],
+    reporting: ReportingCurrency,
     *,
     grouped: bool,
 ) -> list[dict[str, str | int | float | None]]:
@@ -150,9 +152,9 @@ def _position_rows(
                     len(group) if grouped else _account_label(accounts[first.account_id])
                 ),
                 tr("Jednostki"): _number(_sum_complete([row.quantity for row in group])),
-                tr("Wartość w PLN"): _number(value),
-                tr("Wynik niezrealizowany w PLN"): _number(
-                    _sum_complete([row.gain_pln for row in group])
+                reporting.label("Wartość w {currency}"): _number(reporting.convert(value)),
+                reporting.label("Wynik niezrealizowany w {currency}"): _number(
+                    reporting.convert(_sum_complete([row.gain_pln for row in group]))
                 ),
                 tr("Udział"): _number(share),
             }
@@ -160,17 +162,19 @@ def _position_rows(
     return rows
 
 
-def _position_columns(*, grouped: bool) -> dict[str, ColumnConfig]:
+def _position_columns(reporting: ReportingCurrency, *, grouped: bool) -> dict[str, ColumnConfig]:
     columns = {
         "Instrument": st.column_config.TextColumn(pinned=True, width=176),
         tr("Typ"): st.column_config.TextColumn(width=66),
         tr("Ekspozycja"): st.column_config.TextColumn(width=140),
         tr("Jednostki"): st.column_config.NumberColumn(format="plain", width="small"),
-        tr("Wartość w PLN"): st.column_config.NumberColumn(format="%,.2f", width=108),
-        tr("Wynik niezrealizowany w PLN"): st.column_config.NumberColumn(
-            label=tr("Wynik w PLN"),
+        reporting.label("Wartość w {currency}"): st.column_config.NumberColumn(
+            format="%,.2f", width=108
+        ),
+        reporting.label("Wynik niezrealizowany w {currency}"): st.column_config.NumberColumn(
+            label=reporting.label("Wynik w {currency}"),
             format="%+,.2f",
-            help=tr(_GAIN_HELP),
+            help=reporting.label(_GAIN_HELP),
             width=110,
         ),
         tr("Udział"): st.column_config.ProgressColumn(
@@ -184,28 +188,35 @@ def _position_columns(*, grouped: bool) -> dict[str, ColumnConfig]:
     return columns
 
 
-def _show_summary(holdings: list[Holding]) -> None:
+def _show_summary(holdings: list[Holding], reporting: ReportingCurrency) -> None:
     values = [row.value_pln for row in holdings if row.value_pln is not None]
     gains = [row.gain_pln for row in holdings if row.gain_pln is not None]
     value, gain, count = st.columns(3)
     value.metric(
-        tr("Wartość w PLN") if len(values) == len(holdings) else tr("Znana wartość w PLN"),
-        _money(sum(values, Decimal(0)) if values else None, "PLN"),
+        reporting.label(
+            "Wartość w {currency}" if len(values) == len(holdings) else "Znana wartość w {currency}"
+        ),
+        reporting.money(sum(values, Decimal(0)) if values else None),
         border=True,
     )
     gain.metric(
         tr("Wynik niezrealizowany")
         if len(gains) == len(holdings)
         else tr("Znany wynik niezrealizowany"),
-        _money(sum(gains, Decimal(0)) if gains else None, "PLN"),
-        help=tr(_GAIN_HELP),
+        reporting.money(sum(gains, Decimal(0)) if gains else None),
+        help=reporting.label(_GAIN_HELP),
         border=True,
     )
     count.metric(tr("Instrumenty"), len({row.isin for row in holdings}), border=True)
 
 
 def _show_breakdown_chart(
-    amounts: dict[str, list[Decimal | None]], label: str, grouping: str, *, signed: bool = False
+    amounts: dict[str, list[Decimal | None]],
+    label: str,
+    grouping: str,
+    reporting: ReportingCurrency,
+    *,
+    signed: bool = False,
 ) -> None:
     totals: dict[str, Decimal] = {}
     for category, values in amounts.items():
@@ -213,11 +224,11 @@ def _show_breakdown_chart(
         if known:
             totals[category] = sum(known, Decimal(0))
 
-    if not totals:
-        st.info(tr("Brak kwot w PLN dla wybranych pozycji."))
+    if not totals or reporting.pln_per_unit is None:
+        st.info(reporting.label("Brak kwot w {currency} dla wybranych pozycji."))
         return
     if any(value is None for values in amounts.values() for value in values):
-        st.caption(tr("Słupki obejmują kwoty dostępne w PLN."))
+        st.caption(reporting.label("Słupki obejmują kwoty dostępne w {currency}."))
 
     share_base = (
         sum((abs(value) for value in totals.values()), Decimal(0))
@@ -236,15 +247,15 @@ def _show_breakdown_chart(
             {
                 "category": category,
                 "label": f"{category} · {share}" if share else category,
-                "amount": _number(amount),
-                "amount_pln": f"{pln_text(amount)} PLN",
+                "amount": _number(reporting.convert(amount)),
+                "display_amount": reporting.money(amount),
                 "share": share,
             }
         )
 
     tooltip = [
         {"field": "category", "title": tr(grouping)},
-        {"field": "amount_pln", "title": label},
+        {"field": "display_amount", "title": label},
     ]
     if share_base:
         tooltip.append({"field": "share", "title": tr("Udział")})
@@ -286,7 +297,9 @@ def _show_breakdown_chart(
     )
 
 
-def _show_breakdown(holdings: list[Holding], exposures: dict[str, str | None]) -> None:
+def _show_breakdown(
+    holdings: list[Holding], exposures: dict[str, str | None], reporting: ReportingCurrency
+) -> None:
     heading = st.empty()
     grouping = (
         st.segmented_control(
@@ -303,11 +316,18 @@ def _show_breakdown(holdings: list[Holding], exposures: dict[str, str | None]) -
     by_currency = grouping == "Waluta notowania"
     if by_currency:
         heading.subheader(tr("Podsumowanie według waluty notowania"))
-        st.caption(tr("Wybrane pozycje według waluty notowania, w PLN na dzień wyceny."))
+        st.caption(
+            reporting.label(
+                "Wybrane pozycje według waluty notowania, w {currency} na dzień wyceny."
+            )
+        )
     else:
         heading.subheader(tr("Podsumowanie według ekspozycji"))
         st.caption(
-            tr("Wybrane pozycje według głównej ekspozycji instrumentu, w PLN na dzień wyceny.")
+            reporting.label(
+                "Wybrane pozycje według głównej ekspozycji instrumentu, "
+                "w {currency} na dzień wyceny."
+            )
         )
 
     costs: dict[str, list[Decimal | None]] = defaultdict(list)
@@ -323,11 +343,19 @@ def _show_breakdown(holdings: list[Holding], exposures: dict[str, str | None]) -
         [tr("Koszt nabycia"), tr("Wartość aktualna"), tr("Wynik niezrealizowany")]
     )
     with cost:
-        _show_breakdown_chart(costs, tr("Koszt nabycia w PLN"), grouping)
+        _show_breakdown_chart(
+            costs, reporting.label("Koszt nabycia w {currency}"), grouping, reporting
+        )
     with value:
-        _show_breakdown_chart(values, tr("Wartość w PLN"), grouping)
+        _show_breakdown_chart(values, reporting.label("Wartość w {currency}"), grouping, reporting)
     with gain:
-        _show_breakdown_chart(gains, tr("Wynik niezrealizowany w PLN"), grouping, signed=True)
+        _show_breakdown_chart(
+            gains,
+            reporting.label("Wynik niezrealizowany w {currency}"),
+            grouping,
+            reporting,
+            signed=True,
+        )
 
 
 def _show_purchases(snapshot: SecuritiesSnapshot, holding: Holding) -> None:
@@ -409,12 +437,15 @@ def _show_details(
         _show_purchases(snapshot, holding)
 
 
-def browse_securities(path: Path, portfolio: PortfolioSnapshot | None) -> None:
+def browse_securities(
+    path: Path, portfolio: PortfolioSnapshot | None, reporting: ReportingCurrency
+) -> None:
     """
     Browse a dated portfolio and inspect documented purchases in either grouping.
 
     :param path: Path to the local database.
     :param portfolio: The selected valuation, when saved.
+    :param reporting: The reporting currency and rate for this valuation.
     """
     st.title(tr("Papiery wartościowe"))
     if portfolio is None:
@@ -469,7 +500,7 @@ def browse_securities(path: Path, portfolio: PortfolioSnapshot | None) -> None:
         st.info(tr("Żadna pozycja nie pasuje do filtrów."))
         return
 
-    _show_summary(holdings)
+    _show_summary(holdings, reporting)
     layout = st.segmented_control(
         tr("Grupowanie"),
         ["Pozycje według konta", "Według instrumentu"],
@@ -486,8 +517,8 @@ def browse_securities(path: Path, portfolio: PortfolioSnapshot | None) -> None:
 
     st.caption(tr("Wybierz wiersz, aby otworzyć szczegóły i historię zakupów."))
     event = st.dataframe(
-        _position_rows(groups, accounts, exposures, grouped=grouped),
-        column_config=_position_columns(grouped=grouped),
+        _position_rows(groups, accounts, exposures, reporting, grouped=grouped),
+        column_config=_position_columns(reporting, grouped=grouped),
         hide_index=True,
         width="stretch",
         on_select="rerun",
@@ -497,7 +528,7 @@ def browse_securities(path: Path, portfolio: PortfolioSnapshot | None) -> None:
     selected = event.selection.rows[0] if event.selection.rows else 0
     if 0 <= selected < len(groups):
         _show_details(snapshot, groups[selected], accounts)
-    _show_breakdown(holdings, exposures)
+    _show_breakdown(holdings, exposures, reporting)
 
 
 def import_securities(path: Path) -> None:
