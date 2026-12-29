@@ -68,7 +68,7 @@ showing how source data forms a portfolio valuation.
 │   └── backup.py                Backup command-line interface
 ├── tests/                       Synthetic fixtures and application tests
 ├── examples/                    Import-ready synthetic JSON template
-├── docs/                        Data model, project brief and implementation plan
+├── docs/                        Data model and project brief
 ├── .pc_config/                  Linting, typing, formatting and test configuration
 ├── .pre-commit-config.yaml       Checks run by Git hooks
 ├── pyproject.toml               Package metadata and dependencies

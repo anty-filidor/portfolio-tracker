@@ -118,5 +118,3 @@ Create a runnable local MVP and tests from synthetic data, then import the provi
 validate the totals and select securities to inspect known purchase operations. If a field is
 missing, display the uncertainty and leave it editable. Do not invent purchase lots or historical
 snapshots. Write commands to run and back up the application.
-
-See the [implementation plan](implementation-plan.md) for the commit sequence.
