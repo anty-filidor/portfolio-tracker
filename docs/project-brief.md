@@ -50,9 +50,12 @@ copy the spreadsheet layout or its complex formulas into the interface.
 
 A clear main dashboard with category totals defaulting to PLN, investable assets distinct from the
 estimated total private net worth, and restricted retirement amounts separately visible. At most
-five main asset sections. Select a security to see transaction lots below the holdings table.
-Include a historical value/performance view once there are multiple actual valuation snapshots. Show
-an obvious valuation date, currency and missing/estimate status. The valuation date and display
+five main asset sections. Select a security to see transaction lots below the holdings table. The
+overview answers how much the portfolio is worth, what makes up its net worth, and how its value
+changed since the preceding valuation when both are comparable. Composition uses property equity
+after mortgage debt. The brokerage cash benchmark and retirement amounts are in the details. Include
+a historical value/performance view once there are multiple actual valuation snapshots. Show an
+obvious valuation date, currency and missing/estimate status. The valuation date and display
 currency are shared across sections. Display conversion uses saved rates from each valuation date.
 Polish labels initially; code and schema identifiers in English.
 

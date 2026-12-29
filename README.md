@@ -18,9 +18,37 @@ walutę prezentacji. Domyślna waluta to PLN. Pozostałe waluty korzystają z ku
 wycenie z danego dnia. Znak „—” oznacza, że nie ma podstawy do pokazania kwoty, np. brakuje kursu.
 Salda i operacje źródłowe zachowują swoje waluty. Podgląd importu pokazuje sumy kontrolne w PLN.
 
-Język wybierzesz z listy na dole ustawień. Historia pojawia się po zapisaniu dwóch lub więcej dat.
-Zapis emerytalny ZUS oraz PPK są prezentowane osobno od majątku netto. Gotówka i inwestycje bez IKZE
-są pokazane jako osobne podsumowanie.
+Język wybierzesz z listy na dole ustawień.
+
+## Podsumowanie portfela
+
+U góry widać majątek netto oraz gotówkę i inwestycje poza IKZE. Jeśli obie wyceny są kompletne,
+panel pokazuje zmianę od poprzedniej zapisanej daty. Zmiana obejmuje również wpłaty i wypłaty.
+
+Struktura majątku netto obejmuje gotówkę, papiery wartościowe, obligacje i wartość nieruchomości po
+odjęciu kredytów. Kwoty emerytalne oraz wynik rachunków maklerskich mają rozwijane szczegóły.
+Historia pojawia się po zapisaniu co najmniej dwóch wycen.
+
+## Model danych i architektura
+
+[![Schemat tabel i kluczy obcych SQLite](docs/data-model.png)](docs/data-model.png)
+
+[Otwórz model w draw.io](docs/data-model.drawio). Plik zawiera schemat tabel SQLite i osobny arkusz
+pojęciowy pokazujący, jak dane źródłowe składają się na wycenę portfela.
+
+- **Wycena** jest identyfikowana datą `as_of`. Poszczególne sekcje mają własne źródła i można je
+  zapisać osobno. Nagłówek gotówki pozwala zapisać potwierdzony brak sald jako pustą sekcję. W
+  starszej bazie nagłówek uzupełni się przy najbliższym zapisie.
+- **Rachunek i pozycja** są zapisane na konkretną datę. Saldo ma też walutę, a pozycja papieru ma
+  ISIN. Wiersz wyciągu maklerskiego jest przechowywany raz według rachunku, pliku i numeru wiersza.
+  Łącznik przypisuje ten wiersz do odpowiednich wycen.
+- **Szczegóły pozostałych aktywów** mają rekordy JSON walidowane przy imporcie. Klucze obce SQLite
+  wiążą je z nagłówkiem wyceny. Pełne wersje zastąpionych wycen trafiają do archiwum korekt.
+- **Kwoty i kursy** są zapisywane jako tekst dziesiętny i odczytywane jako `Decimal`. `NULL` oznacza
+  brak wartości. Zapis wyceny lub korekty odbywa się w jednej transakcji.
+
+`app.py` składa nawigację i ustawienia. Moduły `*_ui.py` budują widoki Streamlit. Walidacja plików,
+zapis SQLite i obliczenia są w osobnych modułach. `valuation.py` można testować bez interfejsu.
 
 ## Import i korekty
 
