@@ -291,6 +291,7 @@ _ENGLISH = {
     "Wykończenie i koszty kredytu": "Fit-out and mortgage costs",
     "Szacunkowa cena sprzedaży": "Estimated sale price",
     "Wynik po kosztach": "Gain after costs",
+    "**{rate}** względem łącznych kosztów": "**{rate}** relative to total costs",
     "Po inflacji {amount}": "After inflation {amount}",
     "Ceny podobnych mieszkań w okolicy": "Prices of similar flats nearby",
     "Brak porównania cen w tej wycenie.": "This valuation has no local price comparison.",

@@ -231,6 +231,9 @@ def test_complete_dashboard_and_history(
                 "## :green[+120,00]",
                 "## +20,0%",
             ]
+            assert "**+25,0%** względem łącznych kosztów" in [
+                item.value for item in app.main.caption
+            ]
             assert app.get("link_button")[0].proto.url.endswith("moduleId=modulRCN")
             assert len(app.dataframe) == 1
         elif section == "Emerytura":
@@ -275,6 +278,7 @@ def test_property_loss_is_red_when_a_local_comparison_is_missing(
     app.sidebar.radio(key="dashboard-view").set_value("Nieruchomości").run()
     assert not app.exception
     assert [item.value for item in app.main.markdown] == ["## :red[-80,00]", "## —"]
+    assert "**-16,7%** względem łącznych kosztów" in [item.value for item in app.main.caption]
     assert app.get("link_button")[0].proto.url.endswith("moduleId=modulRCN")
 
 

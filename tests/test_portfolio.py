@@ -50,6 +50,7 @@ def test_totals_separate_retirement_and_count_broker_cash_once(
     assert property_result.equity == Decimal(500)
     assert property_result.additional_costs == Decimal(80)
     assert property_result.gain == Decimal(120)
+    assert property_result.gain_rate == Decimal("0.25")
     assert property_result.inflation_adjusted_gain is None
     result = brokerage_result(snapshot)
     assert result is not None
@@ -77,12 +78,24 @@ def test_property_uses_documented_aggregate_and_dated_cpi(
     assert result.equity == Decimal(500)
     assert result.additional_costs == Decimal(80)
     assert result.gain == Decimal(120)
+    assert result.gain_rate == Decimal("0.25")
     assert result.inflation_adjusted_gain == Decimal(24)
     assert preview_portfolio(export_seed(snapshot)) == snapshot
 
     record["cpi"]["to_month"] = "2025-01"
     with pytest.raises(SeedImportError, match="Końcowy miesiąc CPI"):
         preview_portfolio(json.dumps(portfolio_seed).encode())
+
+
+@pytest.mark.parametrize("total_cost", ["0", None])
+def test_property_gain_rate_requires_positive_documented_costs(
+    portfolio_seed: dict[str, Any], total_cost: str | None
+) -> None:
+    portfolio_seed["property"].update(purchase_price_pln=None, documented_total_cost_pln=total_cost)
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    assert snapshot.details and snapshot.details.single_property
+    result = property_results(snapshot.details.single_property)
+    assert result.gain_rate is None
 
 
 @pytest.mark.parametrize(

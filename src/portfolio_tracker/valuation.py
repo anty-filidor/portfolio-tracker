@@ -83,6 +83,7 @@ class PropertyResult:
     equity: Decimal | None
     additional_costs: Decimal | None
     gain: Decimal | None
+    gain_rate: Decimal | None
     inflation_adjusted_gain: Decimal | None
 
 
@@ -180,7 +181,7 @@ def property_results(record: PropertyValuation) -> PropertyResult:
 
     :param record: The property valuation, purchase price and documented expenses.
 
-    :returns: Equity, additional costs and nominal and estimated real gains in PLN.
+    :returns: PLN amounts and the nominal return relative to the documented costs.
     """
     total_cost = record.documented_total_cost_pln
     additional = record.fit_out_and_financing_costs_pln
@@ -199,10 +200,17 @@ def property_results(record: PropertyValuation) -> PropertyResult:
     adjusted_cost = (
         total_cost * record.cpi.factor if total_cost is not None and record.cpi else None
     )
+    gain = _difference(market, total_cost)
+    gain_rate = (
+        gain / total_cost
+        if gain is not None and total_cost is not None and total_cost > 0
+        else None
+    )
     return PropertyResult(
         equity=_difference(market, record.mortgage_debt_pln),
         additional_costs=additional,
-        gain=_difference(market, total_cost),
+        gain=gain,
+        gain_rate=gain_rate,
         inflation_adjusted_gain=_difference(market, adjusted_cost),
     )
 

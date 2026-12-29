@@ -298,6 +298,9 @@ def _show_property_result(
     if gain:
         amount = f":green[+{amount}]" if gain > 0 else f":red[{amount}]"
     st.markdown(f"## {amount}", anchors=False)
+    if result.gain_rate is not None:
+        rate = percent_text(result.gain_rate, signed=True)
+        st.caption(tr("**{rate}** względem łącznych kosztów", rate=rate))
     st.caption(tr("Wynik przed podatkiem i kosztami sprzedaży."))
     if record.cpi is not None and result.inflation_adjusted_gain is not None:
         st.caption(
@@ -319,8 +322,7 @@ def _show_property_market(record: PropertyValuation) -> None:
         st.markdown("## —", anchors=False)
         st.caption(tr("Brak porównania cen w tej wycenie."))
     else:
-        sign = "+" if comparison.change > 0 else ""
-        st.markdown(f"## {sign}{percent_text(comparison.change)}", anchors=False)
+        st.markdown(f"## {percent_text(comparison.change, signed=True)}", anchors=False)
         st.caption(
             tr(
                 "Zmiana mediany cen transakcyjnych · {start}–{end}",

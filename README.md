@@ -33,9 +33,10 @@ Historia pojawia się po zapisaniu co najmniej dwóch wycen.
 ## Nieruchomości
 
 Widok pokazuje cenę zakupu, łączne koszty wykończenia i kredytu oraz datowany szacunek ceny
-sprzedaży. Wynik po kosztach ma osobną kartę, z zieloną kwotą przy zysku i czerwoną przy stracie.
-Kapitał kredytu finansuje cenę zakupu i jest już ujęty w tej cenie. Saldo kredytu pomniejsza wartość
-nieruchomości w majątku netto. Wynik jest liczony przed podatkiem i kosztami sprzedaży.
+sprzedaży. Wynik po kosztach ma osobną kartę z kwotą oraz procentem względem łącznego kosztu zakupu,
+wykończenia i kredytu. Kwota jest zielona przy zysku i czerwona przy stracie. Kapitał kredytu
+finansuje cenę zakupu i jest już ujęty w tej cenie. Saldo kredytu pomniejsza wartość nieruchomości w
+majątku netto. Wynik jest liczony przed podatkiem i kosztami sprzedaży.
 
 Karta cen w okolicy pokazuje procentową zmianę mediany w zapisanej próbie podobnych transakcji oraz
 link do mapy Geoportalu. W `valuation_basis` porównanie korzysta z `first_median_pln` i

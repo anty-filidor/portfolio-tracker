@@ -35,9 +35,17 @@ def pln_text(amount: Decimal | None) -> str:
     return text if is_english() else text.translate(str.maketrans(",.", "\u202f,"))
 
 
-def percent_text(share: Decimal) -> str:
-    """Display a chart share as a localised percentage."""
-    text = f"{share * 100:.{CONFIG.display.chart_percent_fraction_digits}f}%"
+def percent_text(share: Decimal, *, signed: bool = False) -> str:
+    """
+    Display a fraction as a localised percentage.
+
+    :param share: The fraction where one represents 100 percent.
+    :param signed: Whether to prefix a positive percentage with a plus sign.
+
+    :returns: The percentage at the configured display precision.
+    """
+    sign = "+" if signed and share > 0 else ""
+    text = f"{sign}{share * 100:.{CONFIG.display.chart_percent_fraction_digits}f}%"
     return text if is_english() else text.replace(".", ",")
 
 
