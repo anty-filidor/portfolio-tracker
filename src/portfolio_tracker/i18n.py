@@ -111,6 +111,30 @@ _ENGLISH = {
         "Valuation saved. You can reopen it in Cash."
     ),
     "Akcje": "Shares",
+    "Złoto": "Gold",
+    "Srebro": "Silver",
+    "Typ / ekspozycja": "Type / exposure",
+    "Instrumenty": "Instruments",
+    "Udział": "Weight",
+    "Wynik w PLN": "Gain in PLN",
+    "Wynik niezrealizowany w PLN": "Unrealised gain in PLN",
+    "Wynik niezrealizowany według kursów z dnia wyceny.": (
+        "Unrealised gain using exchange rates on the valuation date."
+    ),
+    "Znany wynik niezrealizowany": "Known unrealised gain",
+    "Znana wartość w PLN": "Known value in PLN",
+    "Brak kursu z dnia wyceny do przeliczenia kosztu nabycia na PLN.": (
+        "The exchange rate on the valuation date is missing for the acquisition cost in PLN."
+    ),
+    "Szukaj pozycji": "Find a position",
+    "Nazwa, ISIN lub konto": "Name, ISIN or account",
+    "Żadna pozycja nie pasuje do filtrów.": "No positions match these filters.",
+    "Wybierz wiersz, aby otworzyć szczegóły i historię zakupów.": (
+        "Select a row to open its details and purchase history."
+    ),
+    "Szczegóły pozycji": "Position details",
+    "Konto pozycji": "Position account",
+    "Wartość w walucie": "Value in original currency",
     "Osłona": "Wrapper",
     "Osłona konta": "Account wrapper",
     "Waluta wyceny": "Valuation currency",
