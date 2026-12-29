@@ -26,8 +26,9 @@ copy the spreadsheet layout or its complex formulas into the interface.
   account-specific lots.
 - Retail bonds: group by ordinary and IKE; show series, units, purchase date or derived date,
   nominal value, current value and estimated excess above nominal. Use the series as the issue
-  identifier and record separate purchases by account and date. Keep maturity date in the details.
-  No maturity forecasts or planning simulations.
+  identifier and record separate purchases by account and date. Display maturity dates in the main
+  table and chart current value by type and recorded redemption units by calendar quarter. No
+  maturity forecasts or planning simulations.
 - Cash: personal reserve and broker cash, with account and currency. Broker cash must count exactly
   once in total assets. Account totals may include cash, but a breakdown by asset class must
   separate securities and cash.
