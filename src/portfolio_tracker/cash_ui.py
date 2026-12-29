@@ -21,6 +21,10 @@ from portfolio_tracker.storage import SnapshotConflict, save_cash_snapshot
 def _show_cash(snapshot: CashSnapshot, reporting: ReportingCurrency = ReportingCurrency()) -> None:
     """Show balances and their PLN values for a saved or proposed date."""
     positions = snapshot.positions
+    if not positions:
+        st.metric(tr("Wartość gotówki"), reporting.money(Decimal(0)))
+        st.info(tr("W tej wycenie zapisano brak sald gotówki."))
+        return
     fx_values = [position.value_pln for position in positions]
     known_values = [amount for amount in fx_values if amount is not None]
     value_column = reporting.label("Wartość w {currency}")
@@ -150,7 +154,8 @@ def browse_cash(portfolio: PortfolioSnapshot | None, reporting: ReportingCurrenc
         st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
         return
     _show_cash(portfolio.cash, reporting)
-    _show_reserve_breakdown(portfolio.cash, reporting)
+    if portfolio.cash.positions:
+        _show_reserve_breakdown(portfolio.cash, reporting)
 
 
 def import_cash(path: Path) -> None:

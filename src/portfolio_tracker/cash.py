@@ -4,9 +4,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, localcontext
-from typing import Annotated, Self
+from typing import Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, model_validator
 
 from portfolio_tracker.seed import (
     Amount,
@@ -32,7 +32,7 @@ class SeedBalance(BaseModel):
 class SeedCash(SeedHeader):
     """Read the version-one cash and FX fields from a seed JSON document."""
 
-    cash_balances: Annotated[list[SeedBalance], Field(min_length=1)]
+    cash_balances: list[SeedBalance]
 
     @model_validator(mode="after")
     def check_references(self) -> Self:

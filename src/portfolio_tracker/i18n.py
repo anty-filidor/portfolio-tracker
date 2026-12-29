@@ -102,6 +102,7 @@ _ENGLISH = {
     "Środki emerytalne PPK": "PPK retirement assets",
     # Cash and securities.
     "Wartość gotówki": "Cash value",
+    "W tej wycenie zapisano brak sald gotówki.": "This valuation records no cash balances.",
     "Znana wartość gotówki": "Known cash value",
     "Liczba pozycji bez wyceny w {currency}: {count}.": (
         "Positions without a valuation in {currency}: {count}."

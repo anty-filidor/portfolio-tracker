@@ -163,3 +163,22 @@ def test_full_import_rolls_back_if_source_conflicts(
     with pytest.raises(SnapshotConflict):
         save_portfolio(path, conflicting)
     assert list_portfolios(path) == [original]
+
+
+def test_cash_corrected_to_empty_survives_backup(
+    portfolio_seed: dict[str, Any], tmp_path: Path
+) -> None:
+    path = tmp_path / "portfolio.sqlite3"
+    original = preview_portfolio(json.dumps(portfolio_seed).encode())
+    assert save_portfolio(path, original)
+
+    portfolio_seed["cash_balances"] = []
+    corrected = preview_portfolio(json.dumps(portfolio_seed).encode())
+    assert save_portfolio(path, corrected, replace=original)
+    copy = tmp_path / "restored.sqlite3"
+    backup = preview_backup(export_backup(path))
+    assert restore_backup(copy, backup) == 1
+    assert read_portfolio(copy, corrected.as_of) == corrected
+    assert portfolio_totals(corrected).cash.amount == 0
+    assert not portfolio_totals(corrected).cash.partial
+    assert backup.revisions[0].previous == original

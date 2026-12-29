@@ -26,6 +26,7 @@ from portfolio_tracker.storage import (
     ensure_snapshot,
     initialise_snapshots,
     read_cash_section,
+    table_exists,
     write_cash_section,
 )
 
@@ -127,15 +128,6 @@ def preview_portfolio(content: bytes) -> PortfolioSnapshot:
     )
 
 
-def _table_exists(connection: sqlite3.Connection, name: str) -> bool:
-    return (
-        connection.execute(
-            "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?", (name,)
-        ).fetchone()
-        is not None
-    )
-
-
 def _initialise(connection: sqlite3.Connection) -> None:
     initialise_snapshots(connection)
     initialise_securities(connection)
@@ -158,11 +150,11 @@ def list_portfolio_dates(path: Path) -> list[date]:
     if not path.exists():
         return []
     with closing(connect_database(path)) as connection:
-        return _dates(connection) if _table_exists(connection, "snapshots") else []
+        return _dates(connection) if table_exists(connection, "snapshots") else []
 
 
 def _read_details(connection: sqlite3.Connection, as_of: date) -> AssetDetails | None:
-    if not _table_exists(connection, "detail_imports"):
+    if not table_exists(connection, "detail_imports"):
         return None
     key = (as_of.isoformat(),)
     header = connection.execute(
@@ -293,6 +285,7 @@ def save_portfolio(
             _archive(connection, replace, datetime.now(UTC).isoformat())
             tables = (
                 "cash_balances",
+                "cash_imports",
                 "security_positions",
                 "securities_snapshot_operations",
                 "securities_imports",
@@ -323,7 +316,7 @@ def export_backup(path: Path) -> bytes:
             snapshots = tuple(
                 value for day in _dates(connection) if (value := _read(connection, day))
             )
-            if _table_exists(connection, "snapshot_revisions"):
+            if table_exists(connection, "snapshot_revisions"):
                 rows = connection.execute(
                     "SELECT * FROM snapshot_revisions ORDER BY as_of, saved_at"
                 )

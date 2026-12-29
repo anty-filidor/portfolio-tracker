@@ -118,3 +118,23 @@ def test_failed_write_rolls_back_the_snapshot(seed: dict[str, Any], tmp_path: Pa
 
     assert list_cash_snapshots(path) == []
     assert save_cash_snapshot(path, snapshot)
+
+
+def test_empty_cash_valuation_survives_a_legacy_database_upgrade(
+    seed: dict[str, Any], tmp_path: Path
+) -> None:
+    path = tmp_path / "portfolio.sqlite3"
+    original = preview_cash_seed(json.dumps(seed).encode())
+    assert save_cash_snapshot(path, original)
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("DROP TABLE cash_imports")
+    assert read_cash_snapshot(path, original.as_of) == original
+
+    seed.update(as_of="2025-03-20", source_workbook="synthetic-empty.xlsx", cash_balances=[])
+    empty = preview_cash_seed(json.dumps(seed).encode())
+    assert save_cash_snapshot(path, empty)
+    assert not save_cash_snapshot(path, empty)
+    assert read_cash_snapshot(path, empty.as_of) == empty
+    assert read_cash_snapshot(path, original.as_of) == original
+    assert read_cash_snapshot(path, date(2025, 4, 20)) is None
+    assert list_cash_snapshots(path) == [empty.as_of, original.as_of]

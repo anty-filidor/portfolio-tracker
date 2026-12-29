@@ -13,6 +13,7 @@ from portfolio_tracker.storage import (
     ensure_account,
     ensure_snapshot,
     initialise_snapshots,
+    table_exists,
 )
 
 _SCHEMA = """
@@ -65,16 +66,6 @@ COMMIT;
 """
 
 
-def _has_schema(connection: sqlite3.Connection) -> bool:
-    """Detect the securities tables in a database that may contain only cash."""
-    return (
-        connection.execute(
-            "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'securities_imports'"
-        ).fetchone()
-        is not None
-    )
-
-
 def list_securities_snapshots(path: Path) -> list[date]:
     """
     Find the dates with saved securities valuations, newest first.
@@ -86,7 +77,7 @@ def list_securities_snapshots(path: Path) -> list[date]:
     if not path.exists():
         return []
     with closing(connect_database(path)) as connection:
-        if not _has_schema(connection):
+        if not table_exists(connection, "securities_imports"):
             return []
         rows = connection.execute("SELECT as_of FROM securities_imports ORDER BY as_of DESC")
         return [date.fromisoformat(row["as_of"]) for row in rows]
@@ -96,7 +87,7 @@ def read_securities_section(
     connection: sqlite3.Connection, as_of: date
 ) -> SecuritiesSnapshot | None:
     """Load the securities section in the supplied connection."""
-    if not _has_schema(connection):
+    if not table_exists(connection, "securities_imports"):
         return None
     key = (as_of.isoformat(),)
     header = connection.execute(
@@ -141,7 +132,8 @@ def read_securities_snapshot(path: Path, as_of: date) -> SecuritiesSnapshot | No
     """
     if not path.exists():
         return None
-    with closing(connect_database(path)) as connection:
+    with closing(connect_database(path)) as connection, connection:
+        connection.execute("BEGIN")
         return read_securities_section(connection, as_of)
 
 
