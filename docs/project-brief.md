@@ -24,9 +24,10 @@ copy the spreadsheet layout or its complex formulas into the interface.
   units, unit price, currency and fees when known. Multiple purchases and accounts must be
   represented separately. Provide aggregate groupings by instrument without double-counting
   account-specific lots.
-- Retail bonds: group by ordinary and IKE; show series, type, issue lot, units, purchase date or
-  derived date, nominal/assumed cost, current value and estimated excess above nominal. Keep
-  maturity date in the details. No maturity forecasts or planning simulations.
+- Retail bonds: group by ordinary and IKE; show series, units, purchase date or derived date,
+  nominal/assumed cost, current value and estimated excess above nominal. Use the series as the
+  issue identifier and record separate purchases by account and date. Keep maturity date in the
+  details. No maturity forecasts or planning simulations.
 - Cash: personal reserve and broker cash, with account and currency. Broker cash must count exactly
   once in total assets. Account totals may include cash, but a breakdown by asset class must
   separate securities and cash.

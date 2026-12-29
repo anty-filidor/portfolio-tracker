@@ -157,7 +157,6 @@ _ENGLISH = {
         "Surplus over face value for current holdings, before tax and fees."
     ),
     "Seria": "Series",
-    "Partia": "Issue lot",
     "Data zakupu": "Purchase date",
     "Data wyprowadzona": "Inferred date",
     "Nominał": "Face value",

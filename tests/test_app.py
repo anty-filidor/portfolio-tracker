@@ -157,6 +157,10 @@ def test_complete_dashboard_and_history(
         assert not app.exception
         assert app.title[0].value == section
         assert app.dataframe
+        if section == "Obligacje detaliczne":
+            assert "Seria" in app.dataframe[0].value.columns
+            assert "Typ" not in app.dataframe[0].value.columns
+            assert "Partia" not in app.dataframe[0].value.columns
 
     portfolio_seed["as_of"] = "2025-03-20"
     app.sidebar.radio[0].set_value("Import wyceny").run()
