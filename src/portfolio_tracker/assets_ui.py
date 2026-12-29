@@ -77,15 +77,9 @@ def show_bonds(details: AssetDetails) -> None:
                 tr("Rachunek"): tr(labels[row.account_id]),
                 tr("Seria"): row.series,
                 tr("Jednostki"): row.quantity,
-                tr("Data zakupu"): date_label(row.purchase_date or row.purchase_date_inferred)
-                if row.purchase_date or row.purchase_date_inferred
-                else "—",
-                tr("Data wyprowadzona"): tr("Tak")
-                if row.purchase_date is None and row.purchase_date_inferred
-                else "—",
+                tr("Data zakupu"): date_label(row.purchase_date),
                 tr("Waluta"): row.currency,
                 tr("Nominał"): decimal_text(row.nominal_total),
-                tr("Koszt"): decimal_text(row.acquisition_cost),
                 tr("Wartość"): decimal_text(row.market_value),
                 tr("Nadwyżka ponad nominał"): decimal_text(row.surplus),
             }
@@ -103,7 +97,6 @@ def show_bonds(details: AssetDetails) -> None:
                     tr("Termin wykupu"): date_label(row.maturity_date)
                     if row.maturity_date
                     else "—",
-                    tr("Założenie kosztu"): row.acquisition_cost_assumption or "—",
                     tr("Źródło"): row.source,
                 }
                 for row in selected

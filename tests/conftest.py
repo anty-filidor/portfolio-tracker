@@ -105,7 +105,7 @@ def portfolio_seed(securities_seed: dict[str, Any]) -> dict[str, Any]:
             "currency": "PLN",
             "nominal_unit_price": "100",
             "market_value": "210",
-            "purchase_date_inferred": "2025-01-20",
+            "purchase_date": "2025-01-20",
             "maturity_date": "2029-01-20",
             "source": "synthetic-bonds.pdf",
         }
