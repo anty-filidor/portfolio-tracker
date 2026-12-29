@@ -23,20 +23,34 @@ from portfolio_tracker.securities_storage import (
 from portfolio_tracker.seed import SeedAccount, SeedImportError
 from portfolio_tracker.storage import SnapshotConflict
 
+_GAIN_HELP = (
+    "Różnica między wartością posiadanych pozycji a kosztem ich nabycia, "
+    "w PLN według kursów z dnia wyceny."
+)
+
 
 def _kind_label(kind: str) -> str:
     return tr("Akcje") if kind == "stock" else tr(kind)
 
 
 def _exposure_label(row: Holding) -> str:
-    exposure = {
-        "bond": "Obligacje",
-        "equity": "Akcje",
-        "gold": "Złoto",
-        "silver": "Srebro",
-    }.get(row.exposure or "")
-    kind = _kind_label(row.instrument_type)
-    return f"{kind} · {tr(exposure)}" if exposure and row.instrument_type != "stock" else kind
+    exposure = row.exposure_category
+    if exposure is None:
+        return "—"
+    return tr(
+        {
+            "bond": "Obligacje",
+            "equity": "Akcje",
+            "gold": "Kruszce · złoto",
+            "silver": "Kruszce · srebro",
+            "precious_metals": "Kruszce",
+            "developed_markets": "Rynki rozwinięte",
+            "emerging_markets": "Rynki wschodzące",
+            "global_equities": "Akcje globalne",
+            "us_equities": "Akcje USA",
+            "technology": "Technologia",
+        }.get(exposure, exposure)
+    )
 
 
 def _account_label(account: SeedAccount) -> str:
@@ -102,7 +116,8 @@ def _position_rows(
         rows.append(
             {
                 "Instrument": first.instrument_name,
-                tr("Typ / ekspozycja"): _exposure_label(first),
+                tr("Typ"): _kind_label(first.instrument_type),
+                tr("Ekspozycja"): _exposure_label(first),
                 tr("Konta") if grouped else tr("Konto"): (
                     len(group) if grouped else _account_label(accounts[first.account_id])
                 ),
@@ -119,22 +134,25 @@ def _position_rows(
 
 def _position_columns(*, grouped: bool) -> dict[str, ColumnConfig]:
     columns = {
-        "Instrument": st.column_config.TextColumn(pinned=True, width="medium"),
-        tr("Typ / ekspozycja"): st.column_config.TextColumn(width=125),
+        "Instrument": st.column_config.TextColumn(pinned=True, width=176),
+        tr("Typ"): st.column_config.TextColumn(width=66),
+        tr("Ekspozycja"): st.column_config.TextColumn(width=140),
         tr("Jednostki"): st.column_config.NumberColumn(format="plain", width="small"),
-        tr("Wartość w PLN"): st.column_config.NumberColumn(format="%,.2f", width=120),
+        tr("Wartość w PLN"): st.column_config.NumberColumn(format="%,.2f", width=108),
         tr("Wynik niezrealizowany w PLN"): st.column_config.NumberColumn(
             label=tr("Wynik w PLN"),
             format="%+,.2f",
-            help=tr("Wynik niezrealizowany według kursów z dnia wyceny."),
-            width=114,
+            help=tr(_GAIN_HELP),
+            width=110,
         ),
-        tr("Udział"): st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1),
+        tr("Udział"): st.column_config.ProgressColumn(
+            format="percent", min_value=0, max_value=1, width=105
+        ),
     }
     if grouped:
         columns[tr("Konta")] = st.column_config.NumberColumn(format="%d", width="small")
     else:
-        columns[tr("Konto")] = st.column_config.TextColumn(width="medium")
+        columns[tr("Konto")] = st.column_config.TextColumn(width=145)
     return columns
 
 
@@ -152,6 +170,7 @@ def _show_summary(holdings: list[Holding]) -> None:
         if len(gains) == len(holdings)
         else tr("Znany wynik niezrealizowany"),
         _money(sum(gains, Decimal(0)) if gains else None, "PLN"),
+        help=tr(_GAIN_HELP),
         border=True,
     )
     count.metric(tr("Instrumenty"), len({row.isin for row in holdings}), border=True)
@@ -356,7 +375,8 @@ def import_securities(path: Path) -> None:
                 {
                     "Instrument": row.instrument_name,
                     "ISIN": row.isin,
-                    tr("Typ"): _exposure_label(row),
+                    tr("Typ"): _kind_label(row.instrument_type),
+                    tr("Ekspozycja"): _exposure_label(row),
                     tr("Konto"): _account_label(accounts[row.account_id]),
                     tr("Jednostki"): _number(row.quantity),
                     tr("Wartość"): _money(row.market_value, row.currency, exact=True),

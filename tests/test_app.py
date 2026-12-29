@@ -100,6 +100,7 @@ def test_securities_import_and_purchase_panel(
         dict(account, id="synthetic-ikze", wrapper="IKZE", name="Konto testowe IKZE")
     )
     holding = securities_seed["exchange_positions"][0]
+    holding.update(instrument_name="Syntetyczny MSCI Emerging Markets ETF", exposure="equity")
     securities_seed["exchange_positions"].append(dict(holding, account_id="synthetic-ikze"))
     operation = securities_seed["broker_operations"][0]
     securities_seed["broker_operations"].append(
@@ -115,6 +116,8 @@ def test_securities_import_and_purchase_panel(
     app.selectbox(key="import-scope").set_value("Papiery wartościowe").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(securities_seed).encode()).run()
     assert not app.exception
+    assert app.dataframe[0].value["Typ"].tolist() == ["ETF", "ETF"]
+    assert app.dataframe[0].value["Ekspozycja"].tolist() == ["Rynki wschodzące"] * 2
     assert "Podgląd wyceny na 20.02.2025" in app.markdown[0].value
     assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
 
@@ -133,6 +136,7 @@ def test_securities_import_and_purchase_panel(
     app.segmented_control(key="securities-grouping").set_value("Według instrumentu").run()
     assert app.dataframe[0].value["Jednostki"].tolist() == [8]
     assert app.dataframe[0].value["Konta"].tolist() == [2]
+    assert app.dataframe[0].value["Ekspozycja"].tolist() == ["Rynki wschodzące"]
     app.selectbox(key="security-detail-2025-02-20-ZZ0000000011").set_value("synthetic-ikze").run()
     assert app.dataframe[1].value["Jednostki"].tolist() == [3]
 
@@ -225,6 +229,7 @@ def test_language_switch_preserves_date_and_translates_dashboard(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     database = tmp_path / "private" / "portfolio.sqlite3"
+    portfolio_seed["exchange_positions"][0]["exposure"] = "technology"
     save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
     portfolio_seed["as_of"] = "2025-03-20"
     save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
@@ -254,6 +259,8 @@ def test_language_switch_preserves_date_and_translates_dashboard(
         assert app.title[0].value == title
 
     assert app.dataframe[0].value["Instrument"].tolist() == ["Syntetyczny ETF"]
+    assert app.dataframe[0].value["Type"].tolist() == ["ETF"]
+    assert app.dataframe[0].value["Exposure"].tolist() == ["Technology"]
     app.session_state["holdings-2025-03-20-Wszystkie"] = {"selection": {"rows": [0]}}
     app.run()
     assert app.subheader[-1].value == "Purchase history"
