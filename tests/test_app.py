@@ -258,7 +258,7 @@ def test_exposure_charts_combine_stocks_and_funds(
         "Nieokreślona",
         "Finanse",
     }
-    cost, gain = [
+    cost, value, gain = [
         {
             row["exposure"]: row["amount"]
             for row in ipc.open_stream(chart.proto.data.data).read_all().to_pylist()
@@ -266,6 +266,7 @@ def test_exposure_charts_combine_stocks_and_funds(
         for chart in app.get("vega_lite_chart")
     ]
     assert cost == {"Technologia": 200, "Finanse": 100}
+    assert value == {"Technologia": 215, "Nieokreślona": 125, "Finanse": 70}
     assert gain == {"Technologia": 15, "Finanse": -30}
     assert any("kwoty dostępne w PLN" in caption.value for caption in app.caption)
 
