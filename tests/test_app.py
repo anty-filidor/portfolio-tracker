@@ -214,9 +214,12 @@ def test_complete_dashboard_and_history(
             assert pie["mark"]["type"] == "arc"
             assert timeline["encoding"]["x"]["timeUnit"] == "utcyearquarter"
             assert timeline["encoding"]["y"]["field"] == "units"
+        elif section == "Emerytura":
+            assert [heading.value for heading in app.main.subheader] == ["ZUS", "PPK"]
 
     portfolio_seed["as_of"] = "2025-03-20"
     portfolio_seed["property"]["estimated_market_value_pln"] = "620"
+    portfolio_seed["cash_balances"][0]["amount"] = "125"
     app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.file_uploader[0].upload("synthetic-later.json", json.dumps(portfolio_seed).encode()).run()
     app.button[0].click().run()
@@ -224,9 +227,18 @@ def test_complete_dashboard_and_history(
     assert not app.exception
     assert any(heading.value == "Historia wycen" for heading in app.subheader)
     table = next(frame.value for frame in app.dataframe if "Majątek netto (PLN)" in frame.value)
-    assert table["Majątek netto (PLN)"].tolist() == [Decimal(980), Decimal(960)]
+    assert table["Majątek netto (PLN)"].tolist() == [Decimal(1005), Decimal(960)]
     app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 3, 20)).run()
-    assert app.metric[0].delta == "+20,00 PLN"
+    assert app.metric[0].delta == "+45,00 PLN"
+    assert app.metric[1].value == "210,00 PLN"
+    assert app.metric[1].delta == "0,00 PLN"
+    app.toggle(key="overview-include-ikze").set_value(True).run()
+    assert app.metric[0].value == "1\u202f005,00 PLN"
+    assert app.metric[1].label == "Gotówka i inwestycje z IKZE"
+    assert app.metric[1].value == "485,00 PLN"
+    assert app.metric[1].delta == "+25,00 PLN"
+    table = next(frame.value for frame in app.dataframe if "Majątek netto (PLN)" in frame.value)
+    assert table["Gotówka i inwestycje z IKZE (PLN)"].tolist() == [Decimal(485), Decimal(460)]
 
 
 def test_exposure_charts_combine_stocks_and_funds(

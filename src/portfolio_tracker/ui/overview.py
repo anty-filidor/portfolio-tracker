@@ -34,7 +34,11 @@ def _show_headline(
     totals: PortfolioTotals,
     previous: PortfolioSnapshot | None,
     reporting: ReportingCurrency,
+    investments_label: str,
+    *,
+    include_ikze: bool,
 ) -> None:
+    investments = totals.cash_and_investments(include_ikze=include_ikze)
     net_change = investable_change = None
     if previous is not None:
         earlier = portfolio_totals(previous)
@@ -42,7 +46,8 @@ def _show_headline(
             reporting.code, valuation_rates(previous).get(reporting.code)
         )
         net_change = _change(totals.net_worth, earlier.net_worth, reporting, earlier_rate)
-        investable_change = _change(totals.investable, earlier.investable, reporting, earlier_rate)
+        previous_investments = earlier.cash_and_investments(include_ikze=include_ikze)
+        investable_change = _change(investments, previous_investments, reporting, earlier_rate)
 
     net, investable = st.columns(2)
     net.metric(
@@ -56,14 +61,14 @@ def _show_headline(
     if status != tr("Dostępna"):
         net.caption(status)
     investable.metric(
-        tr("Gotówka i inwestycje bez IKZE"),
-        reporting.money(totals.investable.amount),
+        investments_label,
+        reporting.money(investments.amount),
         delta=investable_change,
         delta_color="off",
         border=True,
-        help=tr("Gotówka, obligacje i papiery wartościowe poza kontami IKZE."),
+        help=tr("Gotówka, obligacje detaliczne i papiery wartościowe."),
     )
-    status = valuation_status(totals.investable, reporting)
+    status = valuation_status(investments, reporting)
     if status != tr("Dostępna"):
         investable.caption(status)
     if previous is not None and (net_change is not None or investable_change is not None):
@@ -126,45 +131,54 @@ def _chart_value(value: Value, reporting: ReportingCurrency) -> float | None:
     return float(amount) if amount is not None and not value.partial else None
 
 
-def _show_history(snapshots: list[PortfolioSnapshot], currency: str) -> None:
+def _show_history(
+    snapshots: list[PortfolioSnapshot],
+    currency: str,
+    investments_label: str,
+    *,
+    include_ikze: bool,
+) -> None:
     st.subheader(tr("Historia wycen"))
     if currency != "PLN":
         st.caption(tr("Każda wycena korzysta z kursu zapisanego dla jej daty."))
-    dated = [
-        (
-            snapshot.as_of,
-            portfolio_totals(snapshot),
-            ReportingCurrency(currency, valuation_rates(snapshot).get(currency)),
+    dated = []
+    for snapshot in reversed(snapshots):
+        totals = portfolio_totals(snapshot)
+        dated.append(
+            (
+                snapshot.as_of,
+                totals.net_worth,
+                totals.cash_and_investments(include_ikze=include_ikze),
+                ReportingCurrency(currency, valuation_rates(snapshot).get(currency)),
+            )
         )
-        for snapshot in reversed(snapshots)
-    ]
-    net_worth = [_chart_value(totals.net_worth, rate) for _, totals, rate in dated]
-    investable = [_chart_value(totals.investable, rate) for _, totals, rate in dated]
+    net_worth = [_chart_value(net, rate) for _, net, _, rate in dated]
+    investable = [_chart_value(investments, rate) for _, _, investments, rate in dated]
     if any(sum(value is not None for value in series) >= 2 for series in (net_worth, investable)):
         st.line_chart(
             {
-                tr("Data"): [day for day, _, _ in dated],
+                tr("Data"): [day for day, _, _, _ in dated],
                 tr("Majątek netto"): net_worth,
-                tr("Gotówka i inwestycje bez IKZE"): investable,
+                investments_label: investable,
             },
             x=tr("Data"),
-            y=[tr("Majątek netto"), tr("Gotówka i inwestycje bez IKZE")],
+            y=[tr("Majątek netto"), investments_label],
             y_label=currency,
             width="stretch",
         )
     net_column = tr("Majątek netto ({currency})", currency=currency)
-    investable_column = tr("Gotówka i inwestycje bez IKZE ({currency})", currency=currency)
+    investable_column = f"{investments_label} ({currency})"
     with st.expander(tr("Zapisane wyceny")):
         st.dataframe(
             financial_table(
                 [
                     {
                         tr("Data wyceny"): day,
-                        net_column: rate.convert(totals.net_worth.amount),
-                        tr("Status wyceny"): valuation_status(totals.net_worth, rate),
-                        investable_column: rate.convert(totals.investable.amount),
+                        net_column: rate.convert(net.amount),
+                        tr("Status wyceny"): valuation_status(net, rate),
+                        investable_column: rate.convert(investments.amount),
                     }
-                    for day, totals, rate in reversed(dated)
+                    for day, net, investments, rate in reversed(dated)
                 ],
                 pln=(net_column, investable_column),
             ),
@@ -195,16 +209,20 @@ def browse_overview(
         st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON."))
         return
 
+    include_ikze = st.toggle(tr("Uwzględnij IKZE"), key="overview-include-ikze")
+    investments_label = tr(
+        "Gotówka i inwestycje z IKZE" if include_ikze else "Gotówka i inwestycje bez IKZE"
+    )
     totals = portfolio_totals(snapshot)
     previous = max(
         (row for row in history if row.as_of < snapshot.as_of),
         key=lambda row: row.as_of,
         default=None,
     )
-    _show_headline(totals, previous, reporting)
+    _show_headline(totals, previous, reporting, investments_label, include_ikze=include_ikze)
     _show_composition(totals, reporting)
     if len(history) > 1:
-        _show_history(history, reporting.code)
+        _show_history(history, reporting.code, investments_label, include_ikze=include_ikze)
 
     with st.expander(tr("Emerytura i IKZE")):
         show_valuation_table(

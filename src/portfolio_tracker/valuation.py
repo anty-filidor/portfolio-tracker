@@ -33,6 +33,18 @@ class PortfolioTotals:
     ikze: Value
     investable: Value
 
+    def cash_and_investments(self, *, include_ikze: bool) -> Value:
+        """
+        Sum cash and investments for the selected IKZE scope.
+
+        :param include_ikze: Whether to include cash and securities on IKZE accounts.
+
+        :returns: The known subtotal and its valuation status.
+        """
+        if include_ikze:
+            return _join(self.cash, self.bonds, self.securities)
+        return self.investable
+
     @property
     def net_worth_components(self) -> dict[str, Value]:
         """List the categories contributing to private net worth in PLN."""

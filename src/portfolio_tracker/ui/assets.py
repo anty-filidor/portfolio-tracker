@@ -15,7 +15,6 @@ from portfolio_tracker.valuation import (
     bond_maturities_by_quarter,
     bond_pln,
     bond_values_by_type,
-    portfolio_totals,
     property_results,
 )
 
@@ -42,8 +41,6 @@ def browse_asset(
         st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
         return
     display(snapshot.details, reporting)
-    if title == "Emerytura":
-        _show_ikze(snapshot, reporting)
 
 
 def show_bonds(details: AssetDetails, reporting: ReportingCurrency = ReportingCurrency()) -> None:
@@ -428,13 +425,3 @@ def show_retirement(
             hide_index=True,
             width="stretch",
         )
-
-
-def _show_ikze(snapshot: PortfolioSnapshot, reporting: ReportingCurrency) -> None:
-    total = portfolio_totals(snapshot).ikze
-    st.subheader("IKZE")
-    st.caption(tr("Gotówka i papiery wartościowe na kontach przeznaczonych na emeryturę."))
-    st.metric(
-        tr("Znana wartość IKZE") if total.partial else tr("Wartość IKZE"),
-        reporting.money(total.amount),
-    )

@@ -72,10 +72,10 @@ _ENGLISH = {
     ),
     # Portfolio totals and history.
     "Majątek netto": "Net worth",
+    "Uwzględnij IKZE": "Include IKZE",
     "Gotówka i inwestycje bez IKZE": "Cash and investments excluding IKZE",
-    "Gotówka, obligacje i papiery wartościowe poza kontami IKZE.": (
-        "Cash, bonds and securities held outside IKZE accounts."
-    ),
+    "Gotówka i inwestycje z IKZE": "Cash and investments including IKZE",
+    "Gotówka, obligacje detaliczne i papiery wartościowe.": "Cash, retail bonds and securities.",
     "Nieruchomości (wartość rynkowa)": "Property (market value)",
     "Emerytura (PPK)": "Retirement (PPK)",
     "Wynik rachunków maklerskich": "Brokerage performance",
@@ -102,9 +102,6 @@ _ENGLISH = {
     ),
     "Majątek netto ({currency})": "Net worth ({currency})",
     "Status wyceny": "Valuation status",
-    "Gotówka i inwestycje bez IKZE ({currency})": (
-        "Cash and investments excluding IKZE ({currency})"
-    ),
     "Zapis emerytalny ZUS": "ZUS pension record",
     "Środki emerytalne PPK": "PPK retirement assets",
     # Cash and securities.
@@ -309,11 +306,6 @@ _ENGLISH = {
     "Środki emerytalne z zasadami wypłaty właściwymi dla PPK.": (
         "Retirement assets subject to PPK withdrawal rules."
     ),
-    "Gotówka i papiery wartościowe na kontach przeznaczonych na emeryturę.": (
-        "Cash and securities in accounts earmarked for retirement."
-    ),
-    "Znana wartość IKZE": "Known IKZE value",
-    "Wartość IKZE": "IKZE value",
     "Wartość aktualna": "Current value",
     "Znana wartość aktualna": "Known current value",
     "Wartość nominalna": "Nominal value",

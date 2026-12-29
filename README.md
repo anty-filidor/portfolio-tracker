@@ -22,8 +22,9 @@ Język wybierzesz z listy na dole ustawień.
 
 ## Podsumowanie portfela
 
-U góry widać majątek netto oraz gotówkę i inwestycje poza IKZE. Jeśli obie wyceny są kompletne,
-panel pokazuje zmianę od poprzedniej zapisanej daty. Zmiana obejmuje również wpłaty i wypłaty.
+U góry widać majątek netto oraz gotówkę i inwestycje. Przełącznik **Uwzględnij IKZE** zmienia zakres
+gotówki i inwestycji, także w ich historii. Majątek netto obejmuje IKZE. Jeśli obie wyceny są
+kompletne, panel pokazuje zmianę od poprzedniej zapisanej daty wraz z wpłatami i wypłatami.
 
 Struktura majątku netto obejmuje gotówkę, papiery wartościowe, obligacje i wartość nieruchomości po
 odjęciu kredytów. Kwoty emerytalne oraz wynik rachunków maklerskich mają rozwijane szczegóły.
