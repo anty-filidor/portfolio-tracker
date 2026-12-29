@@ -147,6 +147,20 @@ def _dates(connection: sqlite3.Connection) -> list[date]:
     return [date.fromisoformat(row["as_of"]) for row in rows]
 
 
+def list_portfolio_dates(path: Path) -> list[date]:
+    """
+    List the dates available across all saved sections, newest first.
+
+    :param path: Path to the local database.
+
+    :returns: The saved dates, including partially imported dates.
+    """
+    if not path.exists():
+        return []
+    with closing(connect_database(path)) as connection:
+        return _dates(connection) if _table_exists(connection, "snapshots") else []
+
+
 def _read_details(connection: sqlite3.Connection, as_of: date) -> AssetDetails | None:
     if not _table_exists(connection, "detail_imports"):
         return None

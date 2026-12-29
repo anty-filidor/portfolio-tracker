@@ -17,6 +17,7 @@ from portfolio_tracker.formatting import (
     wrapper_label,
 )
 from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
+from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.securities import (
     Holding,
     SecuritiesSnapshot,
@@ -25,11 +26,7 @@ from portfolio_tracker.securities import (
     purchases_for,
     read_stock_sectors,
 )
-from portfolio_tracker.securities_storage import (
-    list_securities_snapshots,
-    read_securities_snapshot,
-    save_securities_snapshot,
-)
+from portfolio_tracker.securities_storage import save_securities_snapshot
 from portfolio_tracker.seed import SeedAccount, SeedImportError
 from portfolio_tracker.storage import SnapshotConflict
 
@@ -412,31 +409,26 @@ def _show_details(
         _show_purchases(snapshot, holding)
 
 
-def browse_securities(path: Path) -> None:
+def browse_securities(path: Path, portfolio: PortfolioSnapshot | None) -> None:
     """
     Browse a dated portfolio and inspect documented purchases in either grouping.
 
     :param path: Path to the local database.
+    :param portfolio: The selected valuation, when saved.
     """
     st.title(tr("Papiery wartościowe"))
-    dates = list_securities_snapshots(path)
-    if not dates:
+    if portfolio is None:
         st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON."))
         return
-
-    date_col, account_col, kind_col, search_col = st.columns([1, 1, 1, 1.6])
-    as_of = date_col.selectbox(
-        tr("Data wyceny"),
-        dates,
-        format_func=widget_label(date_label),
-        key="securities-date",
-        filter_mode=None,
-    )
-    snapshot = read_securities_snapshot(path, as_of) if as_of is not None else None
-    if snapshot is None or not snapshot.holdings:
+    snapshot = portfolio.securities
+    if snapshot is None:
+        st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
+        return
+    if not snapshot.holdings:
         st.info(tr("Brak pozycji w tej wycenie."))
         return
 
+    account_col, kind_col, search_col = st.columns([1, 1, 1.6])
     accounts = {account.id: account for account in snapshot.accounts}
     exposures = _exposures(path, snapshot)
     wrappers = {wrapper_label(accounts[row.account_id].wrapper) for row in snapshot.holdings}
