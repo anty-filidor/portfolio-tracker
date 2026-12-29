@@ -8,7 +8,7 @@ from decimal import Decimal
 import pandas as pd  # type: ignore[import-untyped]
 from pandas.io.formats.style import Styler  # type: ignore[import-untyped]
 
-from portfolio_tracker.i18n import is_english
+from portfolio_tracker.i18n import is_english, tr
 
 
 def date_label(day: date | None) -> str:
@@ -76,4 +76,36 @@ def wrapper_label(wrapper: str | None) -> str:
     """Return the stable application label for a wrapper code."""
     return {"ordinary": "Zwykłe", "none": "Bez osłony", None: "Brak oznaczenia"}.get(
         wrapper, wrapper or "Brak oznaczenia"
+    )
+
+
+def exposure_label(exposure: str | None) -> str:
+    """Translate a primary exposure code for the securities views."""
+    if exposure is None:
+        return tr("Nieokreślona")
+    return tr(
+        {
+            "bond": "Obligacje",
+            "equity": "Akcje",
+            "gold": "Kruszce · złoto",
+            "silver": "Kruszce · srebro",
+            "precious_metals": "Kruszce",
+            "developed_markets": "Rynki rozwinięte",
+            "emerging_markets": "Rynki wschodzące",
+            "global_equities": "Akcje globalne",
+            "us_equities": "Akcje USA",
+            "technology": "Technologia",
+            "financials": "Finanse",
+            "industrials": "Przemysł",
+            "health_care": "Ochrona zdrowia",
+            "consumer_discretionary": "Dobra uznaniowe",
+            "consumer_staples": "Dobra podstawowe",
+            "communication_services": "Komunikacja",
+            "energy": "Energia",
+            "materials": "Materiały",
+            "metals_mining": "Metale i górnictwo",
+            "automotive": "Motoryzacja",
+            "utilities": "Usługi komunalne",
+            "real_estate": "Nieruchomości",
+        }.get(exposure, exposure)
     )
