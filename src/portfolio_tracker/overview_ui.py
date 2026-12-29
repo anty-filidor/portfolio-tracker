@@ -51,6 +51,7 @@ def show_category_totals(totals: PortfolioTotals) -> None:
             }
             for label, amount in rows
         ],
+        column_config={tr("Wartość w PLN"): st.column_config.Column(alignment="right")},
         hide_index=True,
         width="stretch",
     )
@@ -72,6 +73,7 @@ def _show_brokerage(snapshot: PortfolioSnapshot) -> None:
                 (tr("Wypłaty zewnętrzne"), result.withdrawals),
             )
         ],
+        column_config={"PLN": st.column_config.Column(alignment="right")},
         hide_index=True,
         width="stretch",
     )
@@ -115,6 +117,14 @@ def _show_history(snapshots: list[PortfolioSnapshot]) -> None:
             }
             for snapshot, totals, result in reversed(dated)
         ],
+        column_config={
+            tr(label): st.column_config.Column(alignment="right")
+            for label in (
+                "Majątek netto (PLN)",
+                "Gotówka i inwestycje bez IKZE (PLN)",
+                "Wynik maklerski (PLN)",
+            )
+        },
         hide_index=True,
         width="stretch",
     )

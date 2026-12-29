@@ -208,6 +208,7 @@ def _show_purchases(snapshot: SecuritiesSnapshot, holding: Holding) -> None:
             ),
             tr("Jednostki"): st.column_config.NumberColumn(format="plain"),
             tr("Cena jednostkowa"): st.column_config.NumberColumn(format="plain"),
+            tr("Prowizja"): st.column_config.Column(alignment="right"),
         },
         hide_index=True,
         width="stretch",
@@ -402,6 +403,15 @@ def import_securities(path: Path) -> None:
             column_config={
                 tr("Jednostki"): st.column_config.NumberColumn(format="plain"),
                 tr("Wartość w PLN"): st.column_config.NumberColumn(format="%,.2f"),
+                **{
+                    tr(label): st.column_config.Column(alignment="right")
+                    for label in (
+                        "Wartość",
+                        "Koszt nabycia",
+                        "Średnia cena zakupu",
+                        "Wynik niezrealizowany",
+                    )
+                },
             },
             hide_index=True,
             width="stretch",

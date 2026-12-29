@@ -73,6 +73,8 @@ def test_cash_pane_shows_reserve_currency_chart_without_estimate_column(
     assert not app.exception
     assert "Szacunek" not in app.dataframe[0].value.columns
     assert "Źródło" not in app.dataframe[0].value.columns
+    columns = json.loads(app.dataframe[0].proto.columns)
+    assert all(columns[name]["alignment"] == "right" for name in ("Saldo", "Wartość w PLN"))
     assert app.subheader[0].value == "Udział walut w rezerwie gotówkowej"
     assert app.caption[0].value == "Salda osobiste i maklerskie według wartości w PLN."
     charts = app.get("vega_lite_chart")

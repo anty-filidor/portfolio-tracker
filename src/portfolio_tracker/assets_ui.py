@@ -96,6 +96,10 @@ def show_bonds(details: AssetDetails) -> None:
             }
             for row in selected
         ],
+        column_config={
+            tr(label): st.column_config.Column(alignment="right")
+            for label in ("Nominał", "Wartość", "Nadwyżka ponad nominał")
+        },
         hide_index=True,
         width="stretch",
     )
@@ -250,6 +254,7 @@ def _show_bond_maturities(lots: list[RetailBond], color: dict[str, object]) -> N
 def _pln_rows(rows: list[tuple[str, Decimal | None]]) -> None:
     st.dataframe(
         [{tr("Pozycja"): label, "PLN": pln_text(value)} for label, value in rows],
+        column_config={"PLN": st.column_config.Column(alignment="right")},
         hide_index=True,
         width="stretch",
     )
@@ -379,6 +384,7 @@ def show_retirement(details: AssetDetails) -> None:
                 }
                 for row in ppk
             ],
+            column_config={"PLN": st.column_config.Column(alignment="right")},
             hide_index=True,
             width="stretch",
         )
