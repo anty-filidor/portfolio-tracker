@@ -122,16 +122,28 @@ def test_securities_import_and_purchase_panel(
     assert "Wycena zapisana" in app.success[0].value
     app.sidebar.radio[0].set_value("Papiery wartościowe").run()
     assert len(app.dataframe[0].value) == 2
+    assert app.dataframe[0].value["Wartość w PLN"].dtype.kind == "f"
 
     app.session_state["holdings-2025-02-20-Wszystkie"] = {"selection": {"rows": [1]}}
     app.run()
     assert not app.exception
-    assert app.subheader[0].value == "Historia zakupów"
-    assert app.dataframe[1].value["Jednostki"].tolist() == ["3"]
+    assert app.subheader[-1].value == "Historia zakupów"
+    assert app.dataframe[1].value["Jednostki"].tolist() == [3]
 
-    app.radio(key="securities-grouping").set_value("Według instrumentu").run()
-    assert app.dataframe[0].value["Jednostki"].tolist() == ["8"]
+    app.segmented_control(key="securities-grouping").set_value("Według instrumentu").run()
+    assert app.dataframe[0].value["Jednostki"].tolist() == [8]
     assert app.dataframe[0].value["Konta"].tolist() == [2]
+    app.selectbox(key="security-detail-2025-02-20-ZZ0000000011").set_value("synthetic-ikze").run()
+    assert app.dataframe[1].value["Jednostki"].tolist() == [3]
+
+    app.selectbox(key="securities-wrapper").set_value("IKZE").run()
+    assert app.dataframe[0].value["Konta"].tolist() == [1]
+    assert app.dataframe[1].value["Jednostki"].tolist() == [3]
+    app.text_input(key="securities-search").set_value(" zz0000000011 ").run()
+    assert app.dataframe[0].value["Jednostki"].tolist() == [4]
+    app.text_input(key="securities-search").set_value("no matches").run()
+    assert not app.exception
+    assert not app.dataframe
 
 
 def test_complete_dashboard_and_history(
@@ -244,11 +256,11 @@ def test_language_switch_preserves_date_and_translates_dashboard(
     assert app.dataframe[0].value["Instrument"].tolist() == ["Syntetyczny ETF"]
     app.session_state["holdings-2025-03-20-Wszystkie"] = {"selection": {"rows": [0]}}
     app.run()
-    assert app.subheader[0].value == "Purchase history"
-    assert app.dataframe[1].value["Settlement date"].tolist() == ["2025-02-15"]
+    assert app.subheader[-1].value == "Purchase history"
+    assert app.dataframe[1].value["Settlement date"].tolist() == [date(2025, 2, 15)]
     app.sidebar.selectbox(key="dashboard-language").set_value("pl").run()
     assert app.title[0].value == "Papiery wartościowe"
-    assert app.subheader[0].value == "Historia zakupów"
+    assert app.subheader[-1].value == "Historia zakupów"
 
 
 def test_english_preference_in_link_translates_import_errors(

@@ -25,9 +25,9 @@ Wybierz **Polski** lub **English** w polu **Język / Language** na pasku bocznym
 1. W widoku **Import wyceny** wybierz **Cały portfel** i wskaż `private/seed.json` lub nowy plik z
    datą wyceny.
 2. Sprawdź kategorię, kwoty i datę w podglądzie, a następnie kliknij **Zapisz wycenę portfela**.
-3. W **Papierach wartościowych** wybierz pozycję, aby zobaczyć udokumentowane zakupy. Grupowanie
-   **Według instrumentu** łączy pozycje o tym samym ISIN. Daty w historii zakupów pochodzą z
-   rozliczeń.
+3. W **Papierach wartościowych** wyszukaj pozycję po nazwie, ISIN lub koncie. Wybierz wiersz, aby
+   zobaczyć koszt nabycia, średnią cenę i udokumentowane zakupy. Widok **Według instrumentu** łączy
+   pozycje o tym samym ISIN i pozwala wybrać konto w szczegółach. Daty zakupów pochodzą z rozliczeń.
 
 Kolejne pliki JSON przygotuj na podstawie źródłowych wyciągów i eksportów. W pliku podaj właściwą
 datę wyceny. Brak danych oznacz `null`, a potwierdzony brak pozycji pustą listą. Pole
