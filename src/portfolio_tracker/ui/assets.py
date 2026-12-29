@@ -294,43 +294,75 @@ def _show_amounts(rows: list[tuple[str, Decimal | None]], reporting: ReportingCu
     )
 
 
-def _show_property_result(
+def _show_property_amounts(
     record: PropertyValuation, result: PropertyResult, reporting: ReportingCurrency
 ) -> None:
-    st.caption(f"{tr('Wynik po kosztach')} · {reporting.code}")
-    gain = reporting.convert(result.gain)
-    amount = pln_text(gain)
-    if gain:
-        amount = f":green[+{amount}]" if gain > 0 else f":red[{amount}]"
-    st.markdown(f"## {amount}", anchors=False)
+    total_label = tr("Łączne wydatki")
+    gain_label = tr("Wynik po kosztach")
     if result.gain_rate is not None:
-        rate = percent_text(result.gain_rate, signed=True)
-        st.caption(tr("**{rate}** względem łącznych kosztów", rate=rate))
+        gain_label = f"{gain_label} ({percent_text(result.gain_rate, signed=True)})"
+    amounts = [
+        (tr("Cena zakupu"), record.purchase_price_pln),
+        (tr("Wykończenie i koszty kredytu"), result.additional_costs),
+        (total_label, result.total_cost),
+        (tr("Szacunkowa cena sprzedaży"), record.estimated_market_value_pln),
+        (gain_label, result.gain),
+    ]
+    if result.inflation_adjusted_gain is not None:
+        amounts.append((tr("Wynik po inflacji"), result.inflation_adjusted_gain))
+
+    row_indices = {label: index for index, (label, _) in enumerate(amounts)}
+    gain_row = row_indices[gain_label]
+    sum_rows = [row_indices[total_label], gain_row]
+    table = financial_table(
+        [
+            {
+                tr("Pozycja"): label,
+                reporting.code: reporting.convert(amount),
+            }
+            for label, amount in amounts
+        ],
+        pln=(reporting.code,),
+    )
+    table.format(
+        lambda amount: f"+{pln_text(amount)}" if amount > 0 else pln_text(amount),
+        subset=([gain_row], [reporting.code]),
+        na_rep="—",
+    )
+    table.set_properties(subset=(sum_rows, slice(None)), **{"font-weight": "bold"})
+    if result.gain:
+        colours = CONFIG.display.securities_chart
+        colour = colours.gain_colour if result.gain > 0 else colours.loss_colour
+        table.set_properties(subset=([gain_row], [reporting.code]), color=colour)
+    st.dataframe(
+        table,
+        column_config={reporting.code: st.column_config.NumberColumn(alignment="right")},
+        hide_index=True,
+        width="stretch",
+    )
     st.caption(tr("Wynik przed podatkiem i kosztami sprzedaży."))
     if record.cpi is not None and result.inflation_adjusted_gain is not None:
         st.caption(
-            tr("Po inflacji {amount}", amount=reporting.money(result.inflation_adjusted_gain)),
-            help=tr(
-                "Szacunek po inflacji przelicza cały koszt od miesiąca zakupu. "
-                "CPI za okres {start}–{end}, źródło {source}.",
+            tr(
+                "Korekta CPI · {start}–{end} · {source}",
                 start=record.cpi.from_month,
                 end=record.cpi.to_month,
                 source=record.cpi.source,
             ),
+            help=tr("Korekta o inflację przelicza cały koszt od miesiąca zakupu."),
         )
 
 
 def _show_property_market(record: PropertyValuation) -> None:
-    st.caption(tr("Ceny podobnych mieszkań w okolicy"))
+    st.subheader(tr("Ceny podobnych mieszkań w okolicy"))
     comparison = property_price_comparison(record)
     if comparison is None:
-        st.markdown("## —", anchors=False)
         st.caption(tr("Brak porównania cen w tej wycenie."))
     else:
-        st.markdown(f"## {percent_text(comparison.change, signed=True)}", anchors=False)
-        st.caption(
+        st.markdown(
             tr(
-                "Zmiana mediany cen transakcyjnych · {start}–{end}",
+                "**{rate}** · zmiana mediany cen transakcyjnych · {start}–{end}",
+                rate=percent_text(comparison.change, signed=True),
                 start=date_label(comparison.period_start),
                 end=date_label(comparison.period_end),
             )
@@ -392,6 +424,7 @@ def show_property(
             (tr("Po odjęciu kredytów"), equity),
         ],
         reporting,
+        show_estimate_status=False,
     )
     date_notes: list[str] = []
     if record.purchase_date is not None:
@@ -403,25 +436,13 @@ def show_property(
     elif record.purchase_period:
         date_notes.append(tr("Zakup w okresie {period}", period=record.purchase_period))
     valuation_day = (
-        tr("Szacunek na {day}", day=date_label(record.valuation_date))
+        tr("Wycena na {day}", day=date_label(record.valuation_date))
         if record.valuation_date is not None
-        else tr("Brak daty szacunku")
+        else tr("Brak daty wyceny")
     )
     st.caption(" · ".join([*date_notes, valuation_day]))
-    result = property_results(record)
-    gain_panel, market_panel = st.columns(2, border=True)
-    with gain_panel:
-        _show_property_result(record, result, reporting)
-    with market_panel:
-        _show_property_market(record)
-    _show_amounts(
-        [
-            (tr("Cena zakupu"), record.purchase_price_pln),
-            (tr("Wykończenie i koszty kredytu"), result.additional_costs),
-            (tr("Szacunkowa cena sprzedaży"), record.estimated_market_value_pln),
-        ],
-        reporting,
-    )
+    _show_property_amounts(record, property_results(record), reporting)
+    _show_property_market(record)
 
 
 def show_retirement(

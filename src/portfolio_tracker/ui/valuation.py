@@ -1,6 +1,7 @@
 """Render valuation amounts and data coverage consistently across views."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -33,12 +34,18 @@ def valuation_status(value: Value, reporting: ReportingCurrency) -> str:
     return tr("Szacunek") if value.estimate else tr("Dostępna")
 
 
-def show_valuation_metrics(rows: Sequence[tuple[str, Value]], reporting: ReportingCurrency) -> None:
+def show_valuation_metrics(
+    rows: Sequence[tuple[str, Value]],
+    reporting: ReportingCurrency,
+    *,
+    show_estimate_status: bool = True,
+) -> None:
     """
     Render labelled valuation cards with relevant coverage and estimate notes.
 
     :param rows: The localised labels and PLN valuations to present.
     :param reporting: The reporting currency and rate for this valuation.
+    :param show_estimate_status: Whether the cards need to identify estimated values.
     """
     for column, (label, value) in zip(st.columns(len(rows)), rows, strict=True):
         column.metric(
@@ -46,7 +53,8 @@ def show_valuation_metrics(rows: Sequence[tuple[str, Value]], reporting: Reporti
             pln_text(reporting.convert(value.amount)),
             border=True,
         )
-        status = valuation_status(value, reporting)
+        coverage = value if show_estimate_status else replace(value, estimate=False)
+        status = valuation_status(coverage, reporting)
         if status != tr("Dostępna"):
             column.caption(status)
 

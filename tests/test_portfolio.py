@@ -49,6 +49,7 @@ def test_totals_separate_retirement_and_count_broker_cash_once(
     property_result = property_results(snapshot.details.single_property)
     assert property_result.equity == Decimal(500)
     assert property_result.additional_costs == Decimal(80)
+    assert property_result.total_cost == Decimal(480)
     assert property_result.gain == Decimal(120)
     assert property_result.gain_rate == Decimal("0.25")
     assert property_result.inflation_adjusted_gain is None
@@ -77,6 +78,7 @@ def test_property_uses_documented_aggregate_and_dated_cpi(
     result = property_results(snapshot.details.single_property)
     assert result.equity == Decimal(500)
     assert result.additional_costs == Decimal(80)
+    assert result.total_cost == Decimal(480)
     assert result.gain == Decimal(120)
     assert result.gain_rate == Decimal("0.25")
     assert result.inflation_adjusted_gain == Decimal(24)

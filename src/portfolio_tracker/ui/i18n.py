@@ -297,10 +297,6 @@ _ENGLISH = {
     "W tej wycenie zapisano brak kruszców fizycznych.": (
         "This valuation records no physical precious metal holdings."
     ),
-    "Źródło wyceny · {sources}": "Valuation source · {sources}",
-    "Szacunek wartości kruszcu przed kosztami sprzedaży.": (
-        "Estimated metal value before selling costs."
-    ),
     "Saldo kredytu": "Mortgage balance",
     "Wartość netto": "Equity",
     "Cena zakupu": "Purchase price",
@@ -325,26 +321,23 @@ _ENGLISH = {
     "październik": "October",
     "listopad": "November",
     "grudzień": "December",
-    "Szacunek na {day}": "Estimate as of {day}",
-    "Brak daty szacunku": "Estimate date unavailable",
+    "Wycena na {day}": "Valuation as of {day}",
+    "Brak daty wyceny": "Valuation date unavailable",
     "Wykończenie i koszty kredytu": "Fit-out and mortgage costs",
     "Szacunkowa cena sprzedaży": "Estimated sale price",
     "Wynik po kosztach": "Gain after costs",
-    "**{rate}** względem łącznych kosztów": "**{rate}** relative to total costs",
-    "Po inflacji {amount}": "After inflation {amount}",
+    "Łączne wydatki": "Total expenses",
+    "Wynik po inflacji": "Inflation-adjusted gain",
     "Ceny podobnych mieszkań w okolicy": "Prices of similar flats nearby",
     "Brak porównania cen w tej wycenie.": "This valuation has no local price comparison.",
-    "Zmiana mediany cen transakcyjnych · {start}–{end}": (
-        "Change in median transaction prices · {start}–{end}"
+    "**{rate}** · zmiana mediany cen transakcyjnych · {start}–{end}": (
+        "**{rate}** · change in median transaction prices · {start}–{end}"
     ),
     "Geoportal · ceny transakcyjne": "Geoportal · transaction prices",
     "Wynik przed podatkiem i kosztami sprzedaży.": "Gain before tax and selling costs.",
-    (
-        "Szacunek po inflacji przelicza cały koszt od miesiąca zakupu. "
-        "CPI za okres {start}–{end}, źródło {source}."
-    ): (
-        "The inflation estimate adjusts the entire cost from the month of purchase. "
-        "CPI for {start}–{end}, source {source}."
+    "Korekta CPI · {start}–{end} · {source}": "CPI adjustment · {start}–{end} · {source}",
+    "Korekta o inflację przelicza cały koszt od miesiąca zakupu.": (
+        "The inflation adjustment applies to the entire cost from the month of purchase."
     ),
     "Brak zapisu ZUS w tej wycenie.": "This valuation has no ZUS record.",
     "Zapis emerytalny. Kwoty nie są dostępne do wypłaty jak oszczędności.": (

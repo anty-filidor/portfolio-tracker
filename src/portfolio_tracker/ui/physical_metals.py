@@ -3,7 +3,7 @@
 import streamlit as st
 
 from portfolio_tracker.assets import AssetDetails
-from portfolio_tracker.ui.formatting import date_label, financial_table
+from portfolio_tracker.ui.formatting import financial_table
 from portfolio_tracker.ui.i18n import tr
 from portfolio_tracker.ui.reporting import ReportingCurrency
 from portfolio_tracker.ui.valuation import show_valuation_metrics
@@ -41,6 +41,7 @@ def show_physical_metals(details: AssetDetails, reporting: ReportingCurrency) ->
             (tr("Wynik niezrealizowany"), totals.gain),
         ],
         reporting,
+        show_estimate_status=False,
     )
     weight = tr("Waga (g)")
     cost = reporting.label("Koszt zakupu w {currency}")
@@ -69,14 +70,3 @@ def show_physical_metals(details: AssetDetails, reporting: ReportingCurrency) ->
         hide_index=True,
         width="stretch",
     )
-    sources = sorted(
-        {
-            f"{row.valuation_source} ({date_label(row.valuation_date or details.as_of)})"
-            for row in holdings
-            if row.valuation_source is not None
-        }
-    )
-    if sources:
-        st.caption(tr("Źródło wyceny · {sources}", sources=" · ".join(sources)))
-    if totals.market_value.estimate:
-        st.caption(tr("Szacunek wartości kruszcu przed kosztami sprzedaży."))

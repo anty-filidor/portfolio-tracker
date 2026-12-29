@@ -55,15 +55,14 @@ wartości rynkowej i wartość po odjęciu kredytów dla wszystkich nieruchomoś
 możesz podać kilka rekordów, każdy z własnym `id` i opcjonalną nazwą `name` widoczną na liście.
 Jeśli znasz miesiąc uzgodnienia ceny, podaj go w `price_agreed_month` w formacie `RRRR-MM`.
 
-Widok pokazuje cenę zakupu, łączne koszty wykończenia i kredytu oraz datowany szacunek ceny
-sprzedaży. Wynik po kosztach ma osobną kartę z kwotą oraz procentem względem łącznego kosztu zakupu,
-wykończenia i kredytu. Kwota jest zielona przy zysku i czerwona przy stracie. Kapitał kredytu
-finansuje cenę zakupu i jest już ujęty w tej cenie. Saldo kredytu pomniejsza wartość nieruchomości w
-majątku netto. Wynik jest liczony przed podatkiem i kosztami sprzedaży.
+Tabela pokazuje cenę zakupu, wykończenie i koszty kredytu, sumę wydatków, szacunkową cenę sprzedaży
+oraz wynik w kwocie i procentach względem wydatków. Kapitał kredytu finansuje cenę zakupu i jest już
+ujęty w tej cenie. Saldo kredytu pomniejsza wartość nieruchomości w majątku netto. Wynik jest
+liczony przed podatkiem i kosztami sprzedaży.
 
-Karta cen w okolicy pokazuje procentową zmianę mediany w zapisanej próbie podobnych transakcji oraz
-link do mapy Geoportalu. W `valuation_basis` porównanie korzysta z `first_median_pln` i
-`last_median_pln` oraz dat `period_start` i `period_end`. Dane opisują okres wskazany przy wyniku.
+Pod tabelą jest zmiana mediany cen podobnych transakcji oraz link do mapy Geoportalu. W
+`valuation_basis` porównanie korzysta z `first_median_pln` i `last_median_pln` oraz dat
+`period_start` i `period_end`. Dane opisują okres wskazany przy wyniku.
 
 W nowej wycenie można podać wydatki łącznie w `fit_out_and_financing_costs_pln`. Do korekty o
 inflację można opcjonalnie podać w rekordzie nieruchomości obiekt `cpi` z polami `from_month`,

@@ -96,6 +96,7 @@ class PropertyResult:
 
     equity: Decimal | None
     additional_costs: Decimal | None
+    total_cost: Decimal | None
     gain: Decimal | None
     gain_rate: Decimal | None
     inflation_adjusted_gain: Decimal | None
@@ -235,6 +236,7 @@ def property_results(record: PropertyValuation) -> PropertyResult:
     return PropertyResult(
         equity=_difference(market, record.mortgage_debt_pln),
         additional_costs=additional,
+        total_cost=total_cost,
         gain=gain,
         gain_rate=gain_rate,
         inflation_adjusted_gain=_difference(market, adjusted_cost),

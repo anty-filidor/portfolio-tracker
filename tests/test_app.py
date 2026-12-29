@@ -227,21 +227,22 @@ def test_complete_dashboard_and_history(
                 ("Po odjęciu kredytów · PLN", "500,00"),
             ]
             assert app.selectbox(key="property-record").options == ["Miejscowość testowa"]
-            assert "Cena ustalona (sierpień 2020) · Szacunek na 19.02.2025" in [
+            captions = [item.value for item in app.main.caption]
+            assert "Szacunek" not in captions
+            assert "Cena ustalona (sierpień 2020) · Wycena na 19.02.2025" in [
                 item.value for item in app.main.caption
             ]
-            assert app.dataframe[0].value["Pozycja"].tolist() == [
+            table = app.main.dataframe[0].value
+            assert table["Pozycja"].tolist() == [
                 "Cena zakupu",
                 "Wykończenie i koszty kredytu",
+                "Łączne wydatki",
                 "Szacunkowa cena sprzedaży",
+                "Wynik po kosztach (+25,0%)",
             ]
-            assert app.dataframe[0].value["PLN"].tolist() == [400, 80, 600]
+            assert table["PLN"].tolist() == [400, 80, 480, 600, 120]
             assert [item.value for item in app.main.markdown] == [
-                "## :green[+120,00]",
-                "## +20,0%",
-            ]
-            assert "**+25,0%** względem łącznych kosztów" in [
-                item.value for item in app.main.caption
+                "**+20,0%** · zmiana mediany cen transakcyjnych · 01.01.2022–19.02.2025",
             ]
             assert app.get("link_button")[0].proto.url.endswith("moduleId=modulRCN")
             assert len(app.dataframe) == 1
@@ -315,7 +316,7 @@ def test_ppk_shows_reported_results_separately_for_each_account(
     assert table["Stan na"].iloc[0] == date(2025, 2, 21)
 
 
-def test_property_loss_is_red_when_a_local_comparison_is_missing(
+def test_property_table_shows_loss_when_a_local_comparison_is_missing(
     portfolio_seed: dict[str, Any],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -329,8 +330,10 @@ def test_property_loss_is_red_when_a_local_comparison_is_missing(
     app = AppTest.from_file(_APP).run()
     app.sidebar.radio(key="dashboard-view").set_value("Nieruchomości").run()
     assert not app.exception
-    assert [item.value for item in app.main.markdown] == ["## :red[-80,00]", "## —"]
-    assert "**-16,7%** względem łącznych kosztów" in [item.value for item in app.main.caption]
+    grid = app.main.dataframe[0]
+    assert grid.value["PLN"].tolist() == [400, 80, 480, 400, -80]
+    assert grid.value["Pozycja"].iloc[-1] == "Wynik po kosztach (-16,7%)"
+    assert "Brak porównania cen w tej wycenie." in [item.value for item in app.main.caption]
     assert app.get("link_button")[0].proto.url.endswith("moduleId=modulRCN")
 
 
@@ -360,13 +363,12 @@ def test_property_selector_uses_names_and_available_properties_for_each_date(
         "1\u202f200,00",
         "1\u202f000,00",
     ]
-    assert app.main.markdown[0].value == "## :green[+20,00]"
-    assert app.dataframe[0].value["PLN"].tolist() == [500, 80, 600]
+    assert app.dataframe[0].value["PLN"].tolist() == [500, 80, 580, 600, 20]
 
     app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 2, 20)).run()
     assert not app.exception
     assert app.selectbox(key="property-record").value == "test-property"
-    assert app.main.markdown[0].value == "## :green[+120,00]"
+    assert app.main.dataframe[0].value["PLN"].iloc[-1] == Decimal(120)
 
 
 def test_physical_metals_pane_shows_a_partial_purchase_date_and_gain(
@@ -407,7 +409,7 @@ def test_physical_metals_pane_shows_a_partial_purchase_date_and_gain(
     assert table["Waga (g)"].tolist() == [Decimal("2.5")]
     assert table["Data zakupu"].tolist() == ["2021"]
     assert table["Wynik niezrealizowany w PLN"].tolist() == [Decimal("130.20")]
-    assert any("Przykładowy cennik" in item.value for item in app.main.caption)
+    assert not app.main.caption
 
 
 def test_exposure_charts_combine_stocks_and_funds(
