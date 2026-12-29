@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" type="device" version="27.0.0">
-  <diagram id="sqlite" name="Baza SQLite">
+  <diagram id="sqlite" name="SQLite schema">
     <mxGraphModel dx="1430" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1488" pageHeight="970" math="0" shadow="0" background="#F5F8FC">
       <root>
         <mxCell id="0" />
@@ -8,10 +8,10 @@
         <mxCell id="canvas" value="" style="fillColor=#F5F8FC;strokeColor=none;locked=1;" vertex="1" parent="1">
           <mxGeometry x="0" y="0" width="1488" height="970" as="geometry" />
         </mxCell>
-        <mxCell id="heading" value="Model danych portfela" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=31;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="1">
+        <mxCell id="heading" value="Portfolio data model" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=31;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="44" y="24" width="1390" height="42" as="geometry" />
         </mxCell>
-        <mxCell id="strapline" value="Schemat SQLite   ·   Klucze, pochodzenie danych i relacje między sekcjami wyceny" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
+        <mxCell id="strapline" value="SQLite schema · Keys, provenance and relationships between valuation sections" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="46" y="72" width="1365" height="32" as="geometry" />
         </mxCell>
         <mxCell id="snapshots" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -44,7 +44,7 @@
         <mxCell id="cash_imports-line-1" value="source_workbook" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash_imports">
           <mxGeometry x="17" y="75" width="224" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="cash_imports-line-2" value="Znacznik zapisanej sekcji gotówki" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash_imports">
+        <mxCell id="cash_imports-line-2" value="Records a saved cash section" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash_imports">
           <mxGeometry x="17" y="99" width="224" height="22" as="geometry" />
         </mxCell>
         <mxCell id="snapshot_accounts" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -80,7 +80,7 @@
         <mxCell id="securities_imports-line-1" value="source_workbook" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities_imports">
           <mxGeometry x="17" y="75" width="223" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="securities_imports-line-2" value="Nagłówek sekcji papierów" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities_imports">
+        <mxCell id="securities_imports-line-2" value="Securities section header" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities_imports">
           <mxGeometry x="17" y="99" width="223" height="22" as="geometry" />
         </mxCell>
         <mxCell id="detail_imports" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -98,7 +98,7 @@
         <mxCell id="detail_imports-line-1" value="metadata · JSON" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_imports">
           <mxGeometry x="17" y="75" width="224" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="detail_imports-line-2" value="Kursy, emerytura i kontekst" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_imports">
+        <mxCell id="detail_imports-line-2" value="FX, retirement and provenance" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_imports">
           <mxGeometry x="17" y="99" width="224" height="22" as="geometry" />
         </mxCell>
         <mxCell id="snapshot_revisions" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -119,7 +119,7 @@
         <mxCell id="snapshot_revisions-line-2" value="previous · JSON" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="snapshot_revisions">
           <mxGeometry x="17" y="99" width="212" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="snapshot_revisions-line-3" value="Pełna poprzednia wycena" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="snapshot_revisions">
+        <mxCell id="snapshot_revisions-line-3" value="Complete previous snapshot" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="snapshot_revisions">
           <mxGeometry x="17" y="123" width="212" height="22" as="geometry" />
         </mxCell>
         <mxCell id="cash_balances" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -140,7 +140,7 @@
         <mxCell id="cash_balances-line-2" value="amount, fx_to_pln · TEXT" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash_balances">
           <mxGeometry x="17" y="99" width="224" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="cash_balances-line-3" value="source · odwołanie do wyciągu" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash_balances">
+        <mxCell id="cash_balances-line-3" value="source · statement reference" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash_balances">
           <mxGeometry x="17" y="123" width="224" height="22" as="geometry" />
         </mxCell>
         <mxCell id="security_positions" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -158,13 +158,13 @@
         <mxCell id="security_positions-line-1" value="FK  as_of + account_id" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="security_positions">
           <mxGeometry x="17" y="75" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="security_positions-line-2" value="FK  as_of do securities_imports" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="security_positions">
+        <mxCell id="security_positions-line-2" value="FK  as_of → securities_imports" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="security_positions">
           <mxGeometry x="17" y="99" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="security_positions-line-3" value="Typ, ekspozycja, jednostki, waluty" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="security_positions">
+        <mxCell id="security_positions-line-3" value="Type, exposure, units, currencies" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="security_positions">
           <mxGeometry x="17" y="123" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="security_positions-line-4" value="Wycena, koszt, kursy i źródło" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="security_positions">
+        <mxCell id="security_positions-line-4" value="Value, cost, FX and source" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="security_positions">
           <mxGeometry x="17" y="147" width="230" height="22" as="geometry" />
         </mxCell>
         <mxCell id="securities_snapshot_operations" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -179,13 +179,13 @@
         <mxCell id="securities_snapshot_operations-line-0" value="PK  as_of + operation_id" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="securities_snapshot_operations">
           <mxGeometry x="17" y="51" width="254" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="securities_snapshot_operations-line-1" value="FK  as_of" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities_snapshot_operations">
+        <mxCell id="securities_snapshot_operations-line-1" value="FK  as_of → securities_imports" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities_snapshot_operations">
           <mxGeometry x="17" y="75" width="254" height="22" as="geometry" />
         </mxCell>
         <mxCell id="securities_snapshot_operations-line-2" value="FK  operation_id" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities_snapshot_operations">
           <mxGeometry x="17" y="99" width="254" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="securities_snapshot_operations-line-3" value="Operacje powiązane z daną wyceną" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities_snapshot_operations">
+        <mxCell id="securities_snapshot_operations-line-3" value="Operations linked to the snapshot" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities_snapshot_operations">
           <mxGeometry x="17" y="123" width="254" height="22" as="geometry" />
         </mxCell>
         <mxCell id="detail_rows" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -200,16 +200,16 @@
         <mxCell id="detail_rows-line-0" value="PK  as_of + section + position" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="detail_rows">
           <mxGeometry x="17" y="51" width="224" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="detail_rows-line-1" value="FK  as_of do detail_imports" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
+        <mxCell id="detail_rows-line-1" value="FK  as_of → detail_imports" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
           <mxGeometry x="17" y="75" width="224" height="22" as="geometry" />
         </mxCell>
         <mxCell id="detail_rows-line-2" value="data · JSON" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
           <mxGeometry x="17" y="99" width="224" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="detail_rows-line-3" value="Obligacje, nieruchomości, kruszce" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
+        <mxCell id="detail_rows-line-3" value="Bonds, property, physical metals" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
           <mxGeometry x="17" y="123" width="224" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="detail_rows-line-4" value="i przepływy maklerskie" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
+        <mxCell id="detail_rows-line-4" value="and brokerage cash flows" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
           <mxGeometry x="17" y="147" width="224" height="22" as="geometry" />
         </mxCell>
         <mxCell id="broker_operations" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -227,13 +227,13 @@
         <mxCell id="broker_operations-line-1" value="UNIQUE  account_id + source_file + source_row" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="broker_operations">
           <mxGeometry x="17" y="75" width="317" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="broker_operations-line-2" value="Data, nazwa operacji, waluta, kwota i prowizja" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="broker_operations">
+        <mxCell id="broker_operations-line-2" value="Date, description, currency, amount and fee" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="broker_operations">
           <mxGeometry x="17" y="99" width="317" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="readable-amounts" value="Kwoty i kursy są zapisywane jako TEXT&#10;i odczytywane w Pythonie jako Decimal." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
+        <mxCell id="readable-amounts" value="Amounts and FX rates are stored as TEXT&#10;and read as Decimal in Python." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="971" y="775" width="400" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="legend" value="Linia ciągła oznacza klucz obcy. Linia przerywana oznacza powiązanie logiczne." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=15;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
+        <mxCell id="legend" value="Solid lines are foreign keys. Dashed lines are logical links." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=15;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="46" y="920" width="1325" height="23" as="geometry" />
         </mxCell>
         <mxCell id="s-c" value="" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;strokeWidth=1.6;strokeColor=#526E88;exitX=0.1;exitY=1;entryX=0.5;entryY=0;exitPerimeter=1;entryPerimeter=1;startArrow=ERone;endArrow=ERzeroToOne;" edge="1" parent="1" source="snapshots" target="cash_imports">
@@ -310,7 +310,7 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="portfolio" name="Pojęcia portfela">
+  <diagram id="portfolio" name="Portfolio concepts">
     <mxGraphModel dx="1430" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1488" pageHeight="970" math="0" shadow="0" background="#F5F8FC">
       <root>
         <mxCell id="0" />
@@ -318,10 +318,10 @@
         <mxCell id="canvas" value="" style="fillColor=#F5F8FC;strokeColor=none;locked=1;" vertex="1" parent="1">
           <mxGeometry x="0" y="0" width="1488" height="970" as="geometry" />
         </mxCell>
-        <mxCell id="heading" value="Jak wycena składa się w portfel" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=31;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="1">
+        <mxCell id="heading" value="How a portfolio valuation is assembled" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=31;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="44" y="24" width="1390" height="42" as="geometry" />
         </mxCell>
-        <mxCell id="strapline" value="Model pojęciowy   ·   Dane źródłowe, wartości z dnia wyceny i podsumowania" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
+        <mxCell id="strapline" value="Conceptual model · Source records, dated valuations and portfolio totals" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="46" y="72" width="1365" height="32" as="geometry" />
         </mxCell>
         <mxCell id="valuation" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -330,13 +330,13 @@
         <mxCell id="valuation-accent" value="" style="rounded=1;arcSize=12;fillColor=#E7EFFC;strokeColor=none;" vertex="1" parent="valuation">
           <mxGeometry x="9" y="9" width="371" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="valuation-name" value="Wycena na wybraną datę" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#1C4E8B;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="valuation">
+        <mxCell id="valuation-name" value="Dated snapshot" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#1C4E8B;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="valuation">
           <mxGeometry x="18" y="9" width="353" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="valuation-line-0" value="as_of identyfikuje stan portfela" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="valuation">
+        <mxCell id="valuation-line-0" value="as_of identifies a portfolio valuation." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="valuation">
           <mxGeometry x="17" y="51" width="359" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="valuation-line-1" value="Każda sekcja ma własne źródło." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="valuation">
+        <mxCell id="valuation-line-1" value="Each imported section has its own source." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="valuation">
           <mxGeometry x="17" y="75" width="359" height="22" as="geometry" />
         </mxCell>
         <mxCell id="account" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -345,13 +345,13 @@
         <mxCell id="account-accent" value="" style="rounded=1;arcSize=12;fillColor=#E7EFFC;strokeColor=none;" vertex="1" parent="account">
           <mxGeometry x="9" y="9" width="342" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="account-name" value="Konto na dzień wyceny" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#1C4E8B;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="account">
+        <mxCell id="account-name" value="Account at valuation date" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#1C4E8B;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="account">
           <mxGeometry x="18" y="9" width="324" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="account-line-0" value="Identyfikator rachunku, rodzaj i osłona" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="account">
+        <mxCell id="account-line-0" value="Account identifier, type and wrapper" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="account">
           <mxGeometry x="17" y="51" width="330" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="account-line-1" value="Cel jest oddzielny od klasy aktywów." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="account">
+        <mxCell id="account-line-1" value="Intended use is separate from asset class." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="account">
           <mxGeometry x="17" y="75" width="330" height="22" as="geometry" />
         </mxCell>
         <mxCell id="rates" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -360,13 +360,13 @@
         <mxCell id="rates-accent" value="" style="rounded=1;arcSize=12;fillColor=#E7EFFC;strokeColor=none;" vertex="1" parent="rates">
           <mxGeometry x="9" y="9" width="332" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="rates-name" value="Kursy z dnia wyceny" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#1C4E8B;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="rates">
+        <mxCell id="rates-name" value="Dated exchange rates" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#1C4E8B;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="rates">
           <mxGeometry x="18" y="9" width="314" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="rates-line-0" value="Kurs jednostki waluty do PLN" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="rates">
+        <mxCell id="rates-line-0" value="PLN per unit of foreign currency" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="rates">
           <mxGeometry x="17" y="51" width="320" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="rates-line-1" value="Waluta prezentacji służy do przeliczenia wyceny." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="rates">
+        <mxCell id="rates-line-1" value="Dated rates convert displayed values." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="rates">
           <mxGeometry x="17" y="75" width="320" height="22" as="geometry" />
         </mxCell>
         <mxCell id="cash" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -375,16 +375,16 @@
         <mxCell id="cash-accent" value="" style="rounded=1;arcSize=12;fillColor=#DAF1EC;strokeColor=none;" vertex="1" parent="cash">
           <mxGeometry x="9" y="9" width="232" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="cash-name" value="Gotówka" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#125B50;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="cash">
+        <mxCell id="cash-name" value="Cash" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#125B50;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="cash">
           <mxGeometry x="18" y="9" width="214" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="cash-line-0" value="Saldo = konto × waluta" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="cash">
+        <mxCell id="cash-line-0" value="Balance = account × currency" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="cash">
           <mxGeometry x="17" y="51" width="220" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="cash-line-1" value="Prywatna i maklerska" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash">
+        <mxCell id="cash-line-1" value="Personal and brokerage cash" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash">
           <mxGeometry x="17" y="75" width="220" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="cash-line-2" value="Potwierdzony brak sald to zero." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash">
+        <mxCell id="cash-line-2" value="Confirmed empty means zero." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="cash">
           <mxGeometry x="17" y="99" width="220" height="22" as="geometry" />
         </mxCell>
         <mxCell id="securities" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -393,16 +393,16 @@
         <mxCell id="securities-accent" value="" style="rounded=1;arcSize=12;fillColor=#DAF1EC;strokeColor=none;" vertex="1" parent="securities">
           <mxGeometry x="9" y="9" width="252" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="securities-name" value="Papiery wartościowe" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#125B50;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="securities">
+        <mxCell id="securities-name" value="Securities" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#125B50;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="securities">
           <mxGeometry x="18" y="9" width="234" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="securities-line-0" value="Pozycja = konto × ISIN" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="securities">
+        <mxCell id="securities-line-0" value="Position = account × ISIN" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="securities">
           <mxGeometry x="17" y="51" width="240" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="securities-line-1" value="Jednostki, koszt i wycena" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities">
+        <mxCell id="securities-line-1" value="Units, acquisition cost and value" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities">
           <mxGeometry x="17" y="75" width="240" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="securities-line-2" value="Zakupy z operacji rozliczeniowych" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities">
+        <mxCell id="securities-line-2" value="Purchases from statement records" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="securities">
           <mxGeometry x="17" y="99" width="240" height="22" as="geometry" />
         </mxCell>
         <mxCell id="bonds" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -411,16 +411,16 @@
         <mxCell id="bonds-accent" value="" style="rounded=1;arcSize=12;fillColor=#FFF0D7;strokeColor=none;" vertex="1" parent="bonds">
           <mxGeometry x="9" y="9" width="225" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="bonds-name" value="Obligacje detaliczne" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#754610;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="bonds">
+        <mxCell id="bonds-name" value="Retail bonds" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#754610;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="bonds">
           <mxGeometry x="18" y="9" width="207" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="bonds-line-0" value="Partia na rachunku według serii" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="bonds">
+        <mxCell id="bonds-line-0" value="Lot by account and series" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="bonds">
           <mxGeometry x="17" y="51" width="213" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="bonds-line-1" value="Jednostki, wykup, nominał" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="bonds">
+        <mxCell id="bonds-line-1" value="Units, maturity, face value" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="bonds">
           <mxGeometry x="17" y="75" width="213" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="bonds-line-2" value="i bieżąca wycena" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="bonds">
+        <mxCell id="bonds-line-2" value="and current valuation" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="bonds">
           <mxGeometry x="17" y="99" width="213" height="22" as="geometry" />
         </mxCell>
         <mxCell id="real" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -429,16 +429,16 @@
         <mxCell id="real-accent" value="" style="rounded=1;arcSize=12;fillColor=#FFF0D7;strokeColor=none;" vertex="1" parent="real">
           <mxGeometry x="9" y="9" width="226" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="real-name" value="Nieruchomości" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#754610;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="real">
+        <mxCell id="real-name" value="Property" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#754610;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="real">
           <mxGeometry x="18" y="9" width="208" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="real-line-0" value="Wycena i zadłużenie każdej" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="real">
+        <mxCell id="real-line-0" value="Valuation and debt" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="real">
           <mxGeometry x="17" y="51" width="214" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="real-line-1" value="nieruchomości" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="real">
+        <mxCell id="real-line-1" value="for each property" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="real">
           <mxGeometry x="17" y="75" width="214" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="real-line-2" value="Wartość netto uwzględnia kredyt." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="real">
+        <mxCell id="real-line-2" value="Equity deducts the mortgage." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="real">
           <mxGeometry x="17" y="99" width="214" height="22" as="geometry" />
         </mxCell>
         <mxCell id="pension" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -447,16 +447,16 @@
         <mxCell id="pension-accent" value="" style="rounded=1;arcSize=12;fillColor=#EEEAF9;strokeColor=none;" vertex="1" parent="pension">
           <mxGeometry x="9" y="9" width="244" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="pension-name" value="Emerytura" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#564185;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="pension">
+        <mxCell id="pension-name" value="Retirement" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#564185;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="pension">
           <mxGeometry x="18" y="9" width="226" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="pension-line-0" value="ZUS i rachunki PPK" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="pension">
+        <mxCell id="pension-line-0" value="ZUS and PPK accounts" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="pension">
           <mxGeometry x="17" y="51" width="232" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="pension-line-1" value="Zapis ZUS i majątek PPK" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="pension">
+        <mxCell id="pension-line-1" value="ZUS accrual and PPK assets" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="pension">
           <mxGeometry x="17" y="75" width="232" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="pension-line-2" value="pokazywane osobno." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="pension">
+        <mxCell id="pension-line-2" value="are shown separately." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="pension">
           <mxGeometry x="17" y="99" width="232" height="22" as="geometry" />
         </mxCell>
         <mxCell id="evidence" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -465,16 +465,16 @@
         <mxCell id="evidence-accent" value="" style="rounded=1;arcSize=12;fillColor=#ECF0F5;strokeColor=none;" vertex="1" parent="evidence">
           <mxGeometry x="9" y="9" width="255" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="evidence-name" value="Dowody operacji" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#43566B;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="evidence">
+        <mxCell id="evidence-name" value="Transaction evidence" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#43566B;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="evidence">
           <mxGeometry x="18" y="9" width="237" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="evidence-line-0" value="Konto × plik × wiersz" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="evidence">
+        <mxCell id="evidence-line-0" value="Account × file × row" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="evidence">
           <mxGeometry x="17" y="51" width="243" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="evidence-line-1" value="Źródło transakcji pozostaje dostępne" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="evidence">
+        <mxCell id="evidence-line-1" value="Source records can be linked" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="evidence">
           <mxGeometry x="17" y="75" width="243" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="evidence-line-2" value="w kolejnych wycenach." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="evidence">
+        <mxCell id="evidence-line-2" value="to later valuations." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="evidence">
           <mxGeometry x="17" y="99" width="243" height="22" as="geometry" />
         </mxCell>
         <mxCell id="net" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -483,13 +483,13 @@
         <mxCell id="net-accent" value="" style="rounded=1;arcSize=12;fillColor=#DAF1EC;strokeColor=none;" vertex="1" parent="net">
           <mxGeometry x="9" y="9" width="504" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="net-name" value="Majątek netto" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#125B50;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="net">
+        <mxCell id="net-name" value="Net worth" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#125B50;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="net">
           <mxGeometry x="18" y="9" width="486" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="net-line-0" value="Gotówka + papiery + obligacje + kruszce fizyczne" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="net">
+        <mxCell id="net-line-0" value="Cash, securities, bonds, physical metals and property equity." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="net">
           <mxGeometry x="17" y="51" width="492" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="net-line-1" value="oraz wartość nieruchomości po odjęciu kredytów." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="net">
+        <mxCell id="net-line-1" value="Views can include or exclude IKZE cash and securities." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="net">
           <mxGeometry x="17" y="75" width="492" height="22" as="geometry" />
         </mxCell>
         <mxCell id="separate" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -498,16 +498,16 @@
         <mxCell id="separate-accent" value="" style="rounded=1;arcSize=12;fillColor=#EEEAF9;strokeColor=none;" vertex="1" parent="separate">
           <mxGeometry x="9" y="9" width="258" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="separate-name" value="Kwoty emerytalne" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#564185;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="separate">
+        <mxCell id="separate-name" value="Retirement and IKZE" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#564185;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="separate">
           <mxGeometry x="18" y="9" width="240" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="separate-line-0" value="ZUS i PPK mają osobne wartości." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="separate">
+        <mxCell id="separate-line-0" value="ZUS and PPK shown separately." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="separate">
           <mxGeometry x="17" y="51" width="246" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="separate-line-1" value="IKZE wynika z osłony konta." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="separate">
+        <mxCell id="separate-line-1" value="IKZE totals use account wrappers." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="separate">
           <mxGeometry x="17" y="75" width="246" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="caution" value="Brak udokumentowanej kwoty pozostaje pustą wartością. Każda wycena opisuje konkretną datę." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
+        <mxCell id="caution" value="Unknown amounts remain null. Each snapshot records a valuation for a specific date." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="50" y="840" width="1390" height="40" as="geometry" />
         </mxCell>
         <mxCell id="account-evidence" value="" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;strokeWidth=1.6;strokeColor=#526E88;exitX=0.35;exitY=1;entryX=0.4;entryY=0;exitPerimeter=1;entryPerimeter=1;endArrow=block;endFill=1;dashed=1;dashPattern=5 4;strokeColor=#8B6B42;" edge="1" parent="1" source="account" target="cash">
@@ -588,16 +588,16 @@
         <mxCell id="metals-accent" value="" style="rounded=1;arcSize=12;fillColor=#FFF0D7;strokeColor=none;" vertex="1" parent="metals">
           <mxGeometry x="9" y="9" width="232" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="metals-name" value="Kruszce fizyczne" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#754610;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="metals">
+        <mxCell id="metals-name" value="Physical metals" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#754610;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="metals">
           <mxGeometry x="18" y="9" width="214" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="metals-line-0" value="Sztabki i monety" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="metals">
+        <mxCell id="metals-line-0" value="Bars and coins" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="metals">
           <mxGeometry x="17" y="51" width="220" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="metals-line-1" value="Waga, koszt zakupu i datowana" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="metals">
+        <mxCell id="metals-line-1" value="Weight, purchase cost" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="metals">
           <mxGeometry x="17" y="75" width="220" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="metals-line-2" value="wycena z podanym źródłem" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="metals">
+        <mxCell id="metals-line-2" value="and dated valuation source" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="metals">
           <mxGeometry x="17" y="99" width="220" height="22" as="geometry" />
         </mxCell>
         <mxCell id="valuation-metals" value="" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;strokeWidth=1.6;strokeColor=#526E88;exitX=0.03;exitY=1;entryX=0.2;entryY=0;exitPerimeter=1;entryPerimeter=1;endArrow=block;endFill=1;" edge="1" parent="1" source="valuation" target="metals">
