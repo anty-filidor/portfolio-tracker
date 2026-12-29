@@ -22,6 +22,10 @@ Język wybierzesz z listy na dole ustawień.
 
 ## Podsumowanie portfela
 
+Kliknięcie napisu **Portfel** u góry paska bocznego otwiera podsumowanie. Przy uruchomieniu
+aplikacja wybiera najnowszą pełną wycenę, jeśli jest dostępna. Daty z importem częściowym pozostają
+dostępne na liście.
+
 U góry widać majątek netto oraz gotówkę i inwestycje. Przełącznik **Uwzględnij IKZE** zmienia zakres
 gotówki i inwestycji, także w ich historii. Majątek netto obejmuje IKZE. Jeśli obie wyceny są
 kompletne, panel pokazuje zmianę od poprzedniej zapisanej daty wraz z wpłatami i wypłatami.

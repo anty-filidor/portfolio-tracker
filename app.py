@@ -1,6 +1,7 @@
 """Run the local portfolio dashboard."""
 
 import sqlite3
+from datetime import date
 
 import streamlit as st
 
@@ -27,6 +28,26 @@ from portfolio_tracker.ui.reporting import ReportingCurrency, valuation_rates
 from portfolio_tracker.ui.securities import browse_securities, import_securities
 
 _DATABASE = CONFIG.database_path
+_HOME_TITLE_STYLE = """
+<style>
+.st-key-dashboard-home button {
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 0;
+    color: inherit;
+}
+.st-key-dashboard-home button p {
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+.st-key-dashboard-home button:hover {
+    color: inherit;
+    background: transparent;
+    text-decoration: underline;
+}
+</style>
+"""
 
 
 def _show_import() -> None:
@@ -70,8 +91,37 @@ def _select_reporting_currency(snapshot: PortfolioSnapshot | None) -> ReportingC
     return ReportingCurrency(code, rate)
 
 
-def _clear_navigation(key: str) -> None:
-    st.session_state[key] = None
+def _clear_navigation(*keys: str) -> None:
+    for key in keys:
+        st.session_state[key] = None
+
+
+def _select_valuation_date(dates: list[date], history: list[PortfolioSnapshot]) -> date | None:
+    key = "dashboard-date"
+    initialised = "dashboard-date-initialised"
+    previous = st.session_state.get(key)
+    if dates:
+        legacy_default = not st.session_state.get(initialised) and previous == dates[0]
+        if previous not in dates or legacy_default:
+            valuations = history or list_portfolios(_DATABASE)
+            st.session_state[key] = next(
+                (
+                    row.as_of
+                    for row in valuations
+                    if row.cash is not None
+                    and row.securities is not None
+                    and row.details is not None
+                ),
+                dates[0],
+            )
+        st.session_state[initialised] = True
+    return st.sidebar.selectbox(
+        tr("Data wyceny"),
+        dates,
+        format_func=widget_label(date_label),
+        key=key,
+        filter_mode=None,
+    )
 
 
 def _refresh_translated_selections() -> None:
@@ -84,7 +134,17 @@ def _refresh_translated_selections() -> None:
 def _show_dashboard(language: Language) -> None:
     """Render the current route with a consistent language for this run."""
     st.set_page_config(page_title=tr("Portfel"), layout="wide")
-    st.sidebar.title(tr("Portfel"))
+    if st.session_state.get("dashboard-view") == "Podsumowanie":
+        _clear_navigation("dashboard-view")
+    st.sidebar.html(_HOME_TITLE_STYLE)
+    st.sidebar.button(
+        tr("Portfel"),
+        key="dashboard-home",
+        help=tr("Podsumowanie portfela"),
+        on_click=_clear_navigation,
+        args=("dashboard-view", "dashboard-data-view"),
+        type="tertiary",
+    )
     assets = {
         "Obligacje detaliczne": show_bonds,
         "Nieruchomości": show_property,
@@ -93,11 +153,11 @@ def _show_dashboard(language: Language) -> None:
     portfolio_view = st.sidebar.radio(
         tr("Widok"),
         [
-            "Podsumowanie",
             "Gotówka",
             "Papiery wartościowe",
             *assets,
         ],
+        index=None,
         format_func=widget_label(tr),
         key="dashboard-view",
         on_change=_clear_navigation,
@@ -124,18 +184,9 @@ def _show_dashboard(language: Language) -> None:
             manage_backups(_DATABASE)
 
         dates = list_portfolio_dates(_DATABASE)
-        if dates and st.session_state.get("dashboard-date") not in dates:
-            st.session_state["dashboard-date"] = dates[0]
-        as_of = st.sidebar.selectbox(
-            tr("Data wyceny"),
-            dates,
-            format_func=widget_label(date_label),
-            key="dashboard-date",
-            filter_mode=None,
-        )
-        history = []
-        if view == "Podsumowanie" and as_of is not None:
-            history = list_portfolios(_DATABASE)
+        history = list_portfolios(_DATABASE) if view == "Podsumowanie" and dates else []
+        as_of = _select_valuation_date(dates, history)
+        if history:
             snapshot = next((row for row in history if row.as_of == as_of), None)
         else:
             snapshot = read_portfolio(_DATABASE, as_of) if as_of is not None else None

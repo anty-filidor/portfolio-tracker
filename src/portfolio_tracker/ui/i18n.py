@@ -20,7 +20,6 @@ _ENGLISH = {
     "Dane": "Data",
     "Ustawienia": "Settings",
     "Widok": "View",
-    "Podsumowanie": "Overview",
     "Podsumowanie portfela": "Portfolio overview",
     "Gotówka": "Cash",
     "Papiery wartościowe": "Securities",

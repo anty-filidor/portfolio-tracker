@@ -38,7 +38,7 @@ def test_preview_requires_confirmation_before_persisting(
     assert app.metric[0].value == "47,00 PLN"
     assert not database.exists()
 
-    app.button[0].click().run()
+    app.main.button[0].click().run()
     assert database.is_file()
     assert "Wycena zapisana" in app.success[0].value
 
@@ -61,7 +61,7 @@ def test_invalid_file_shows_an_error_and_leaves_no_database(
 
     assert not app.exception
     assert len(app.error) == 1
-    assert not app.button
+    assert not app.main.button
     assert not (tmp_path / "private").exists()
 
 
@@ -138,7 +138,7 @@ def test_securities_import_and_purchase_panel(
     assert "Podgląd wyceny na 20.02.2025" in app.markdown[0].value
     assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
 
-    app.button[0].click().run()
+    app.main.button[0].click().run()
     assert "Wycena zapisana" in app.success[0].value
     app.sidebar.radio[0].set_value("Papiery wartościowe").run()
     assert len(app.dataframe[0].value) == 2
@@ -185,9 +185,9 @@ def test_complete_dashboard_and_history(
     app.file_uploader[0].upload("synthetic.json", json.dumps(portfolio_seed).encode()).run()
     assert not app.exception
     assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
-    app.button[0].click().run()
+    app.main.button[0].click().run()
     assert "Wycena zapisana" in app.success[0].value
-    app.sidebar.radio[0].set_value("Podsumowanie").run()
+    app.sidebar.button(key="dashboard-home").click().run()
     assert app.metric[0].value == "960,00 PLN"
     assert app.metric[1].value == "210,00 PLN"
     breakdown = app.dataframe[0].value
@@ -249,8 +249,8 @@ def test_complete_dashboard_and_history(
     portfolio_seed["cash_balances"][0]["amount"] = "125"
     app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.file_uploader[0].upload("synthetic-later.json", json.dumps(portfolio_seed).encode()).run()
-    app.button[0].click().run()
-    app.sidebar.radio[0].set_value("Podsumowanie").run()
+    app.main.button[0].click().run()
+    app.sidebar.button(key="dashboard-home").click().run()
     assert not app.exception
     assert any(heading.value == "Historia wycen" for heading in app.subheader)
     table = next(frame.value for frame in app.dataframe if "Majątek netto (PLN)" in frame.value)
@@ -431,17 +431,17 @@ def test_correction_requires_separate_confirmation(
     app = AppTest.from_file(_APP, default_timeout=30).run()
     app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(portfolio_seed).encode()).run()
-    app.button[0].click().run()
+    app.main.button[0].click().run()
     portfolio_seed["property"]["estimated_market_value_pln"] = "610"
     app.file_uploader[0].upload(
         "synthetic-correction.json", json.dumps(portfolio_seed).encode()
     ).run()
     assert not app.exception
-    assert app.button[0].label == "Zapisz korektę"
-    assert app.button[0].disabled
+    assert app.main.button[0].label == "Zapisz korektę"
+    assert app.main.button[0].disabled
     app.checkbox[0].check().run()
-    app.button[0].click().run()
-    app.sidebar.radio[0].set_value("Podsumowanie").run()
+    app.main.button[0].click().run()
+    app.sidebar.button(key="dashboard-home").click().run()
     assert app.metric[0].value == "970,00 PLN"
 
 
@@ -501,6 +501,45 @@ def test_language_switch_preserves_date_and_translates_dashboard(
     assert any(heading.value == "Historia zakupów" for heading in app.subheader)
 
 
+def test_portfolio_home_returns_from_either_navigation_group(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    database = tmp_path / "private" / "portfolio.sqlite3"
+    portfolio_seed["fx_rates_pln_per_unit"]["EUR"] = "5"
+    save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+    portfolio_seed["as_of"] = "2025-03-20"
+    save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+
+    app = AppTest.from_file(_APP)
+    app.session_state["dashboard-view"] = "Podsumowanie"
+    app.run()
+    assert not app.exception
+    assert app.sidebar.radio(key="dashboard-view").value is None
+    assert app.sidebar.button(key="dashboard-home").proto.type == "tertiary"
+
+    day = date(2025, 2, 20)
+    app.sidebar.selectbox(key="dashboard-date").set_value(day).run()
+    app.sidebar.selectbox(key="dashboard-currency").set_value("EUR").run()
+    app.sidebar.selectbox(key="dashboard-language").set_value("en").run()
+    for key, pane in (("dashboard-view", "Gotówka"), ("dashboard-data-view", "Import wyceny")):
+        app.sidebar.radio(key=key).set_value(pane).run()
+        home = app.sidebar.button(key="dashboard-home")
+        assert home.label == "Portfolio"
+        assert home.proto.type == "tertiary"
+        assert not home.proto.icon
+        home.click().run()
+        assert not app.exception
+        assert app.title[0].value == "Portfolio overview"
+        assert app.sidebar.radio(key="dashboard-view").value is None
+        assert app.sidebar.radio(key="dashboard-data-view").value is None
+        assert app.sidebar.selectbox(key="dashboard-date").value == day
+        assert app.sidebar.selectbox(key="dashboard-currency").value == "EUR"
+        assert app.sidebar.selectbox(key="dashboard-language").value == "en"
+
+
 def test_shared_date_keeps_partially_imported_valuations_separate(
     portfolio_seed: dict[str, Any],
     tmp_path: Path,
@@ -512,16 +551,30 @@ def test_shared_date_keeps_partially_imported_valuations_separate(
     portfolio_seed["as_of"] = "2025-03-20"
     save_cash_snapshot(database, preview_cash_seed(json.dumps(portfolio_seed).encode()))
 
+    full_day = date(2025, 2, 20)
+    partial_day = date(2025, 3, 20)
     app = AppTest.from_file(_APP, default_timeout=30).run()
-    app.sidebar.radio(key="dashboard-view").set_value("Papiery wartościowe").run()
-    assert app.sidebar.selectbox(key="dashboard-date").value == date(2025, 3, 20)
-    assert app.info[0].value == "Brak danych z tej kategorii dla wybranej daty."
+    assert app.sidebar.selectbox(key="dashboard-date").value == full_day
+    assert app.metric[0].value == "960,00 PLN"
 
-    app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 2, 20)).run()
+    legacy_app = AppTest.from_file(_APP, default_timeout=30)
+    legacy_app.session_state["dashboard-date"] = partial_day
+    legacy_app.run()
+    assert not legacy_app.exception
+    assert legacy_app.sidebar.selectbox(key="dashboard-date").value == full_day
+
+    app.sidebar.radio(key="dashboard-view").set_value("Papiery wartościowe").run()
+    app.sidebar.selectbox(key="dashboard-date").set_value(partial_day).run()
+    assert app.info[0].value == "Brak danych z tej kategorii dla wybranej daty."
+    app.sidebar.button(key="dashboard-home").click().run()
+    assert app.sidebar.selectbox(key="dashboard-date").value == partial_day
+
+    app.sidebar.radio(key="dashboard-view").set_value("Papiery wartościowe").run()
+    app.sidebar.selectbox(key="dashboard-date").set_value(full_day).run()
     assert app.dataframe[0].value["Instrument"].tolist() == ["Syntetyczny ETF"]
     app.sidebar.radio(key="dashboard-view").set_value("Gotówka").run()
     assert not app.exception
-    assert app.sidebar.selectbox(key="dashboard-date").value == date(2025, 2, 20)
+    assert app.sidebar.selectbox(key="dashboard-date").value == full_day
     assert app.metric[0].value == "100,00 PLN"
 
 
