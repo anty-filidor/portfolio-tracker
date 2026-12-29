@@ -172,6 +172,12 @@ def test_complete_dashboard_and_history(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    portfolio_seed["property"]["valuation_basis"].update(
+        first_median_pln=400,
+        last_median_pln=480,
+        period_start="2022-01-01",
+        period_end="2025-02-19",
+    )
     monkeypatch.chdir(tmp_path)
     app = AppTest.from_file(_APP, default_timeout=30).run()
     app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
@@ -219,9 +225,14 @@ def test_complete_dashboard_and_history(
                 "Cena zakupu",
                 "Wykończenie i koszty kredytu",
                 "Szacunkowa cena sprzedaży",
-                "Wynik po kosztach",
             ]
-            assert app.dataframe[0].value["PLN"].tolist() == [400, 80, 600, 120]
+            assert app.dataframe[0].value["PLN"].tolist() == [400, 80, 600]
+            assert [item.value for item in app.main.markdown] == [
+                "## :green[+120,00]",
+                "## +20,0%",
+            ]
+            assert app.get("link_button")[0].proto.url.endswith("moduleId=modulRCN")
+            assert len(app.dataframe) == 1
         elif section == "Emerytura":
             assert [heading.value for heading in app.main.subheader] == ["ZUS", "PPK"]
 
@@ -247,6 +258,24 @@ def test_complete_dashboard_and_history(
     assert app.metric[1].delta == "+25,00 PLN"
     table = next(frame.value for frame in app.dataframe if "Majątek netto (PLN)" in frame.value)
     assert table["Gotówka i inwestycje z IKZE (PLN)"].tolist() == [Decimal(485), Decimal(460)]
+
+
+def test_property_loss_is_red_when_a_local_comparison_is_missing(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    portfolio_seed["property"]["estimated_market_value_pln"] = "400"
+    save_portfolio(
+        tmp_path / "private/portfolio.sqlite3",
+        preview_portfolio(json.dumps(portfolio_seed).encode()),
+    )
+    app = AppTest.from_file(_APP).run()
+    app.sidebar.radio(key="dashboard-view").set_value("Nieruchomości").run()
+    assert not app.exception
+    assert [item.value for item in app.main.markdown] == ["## :red[-80,00]", "## —"]
+    assert app.get("link_button")[0].proto.url.endswith("moduleId=modulRCN")
 
 
 def test_exposure_charts_combine_stocks_and_funds(

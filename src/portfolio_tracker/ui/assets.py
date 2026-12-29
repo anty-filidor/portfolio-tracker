@@ -6,16 +6,24 @@ from decimal import Decimal
 
 import streamlit as st
 
-from portfolio_tracker.assets import AssetDetails, RetailBond
+from portfolio_tracker.assets import AssetDetails, PropertyValuation, RetailBond
 from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
-from portfolio_tracker.ui.formatting import date_label, financial_table, table_date_format
+from portfolio_tracker.ui.formatting import (
+    date_label,
+    financial_table,
+    percent_text,
+    pln_text,
+    table_date_format,
+)
 from portfolio_tracker.ui.i18n import tr, widget_label
 from portfolio_tracker.ui.reporting import ReportingCurrency
 from portfolio_tracker.valuation import (
+    PropertyResult,
     bond_maturities_by_quarter,
     bond_pln,
     bond_values_by_type,
+    property_price_comparison,
     property_results,
 )
 
@@ -281,6 +289,53 @@ def _show_amounts(rows: list[tuple[str, Decimal | None]], reporting: ReportingCu
     )
 
 
+def _show_property_result(
+    record: PropertyValuation, result: PropertyResult, reporting: ReportingCurrency
+) -> None:
+    st.caption(f"{tr('Wynik po kosztach')} · {reporting.code}")
+    gain = reporting.convert(result.gain)
+    amount = pln_text(gain)
+    if gain:
+        amount = f":green[+{amount}]" if gain > 0 else f":red[{amount}]"
+    st.markdown(f"## {amount}", anchors=False)
+    st.caption(tr("Wynik przed podatkiem i kosztami sprzedaży."))
+    if record.cpi is not None and result.inflation_adjusted_gain is not None:
+        st.caption(
+            tr("Po inflacji {amount}", amount=reporting.money(result.inflation_adjusted_gain)),
+            help=tr(
+                "Szacunek po inflacji przelicza cały koszt od miesiąca zakupu. "
+                "CPI za okres {start}–{end}, źródło {source}.",
+                start=record.cpi.from_month,
+                end=record.cpi.to_month,
+                source=record.cpi.source,
+            ),
+        )
+
+
+def _show_property_market(record: PropertyValuation) -> None:
+    st.caption(tr("Ceny podobnych mieszkań w okolicy"))
+    comparison = property_price_comparison(record)
+    if comparison is None:
+        st.markdown("## —", anchors=False)
+        st.caption(tr("Brak porównania cen w tej wycenie."))
+    else:
+        sign = "+" if comparison.change > 0 else ""
+        st.markdown(f"## {sign}{percent_text(comparison.change)}", anchors=False)
+        st.caption(
+            tr(
+                "Zmiana mediany cen transakcyjnych · {start}–{end}",
+                start=date_label(comparison.period_start),
+                end=date_label(comparison.period_end),
+            )
+        )
+    st.link_button(
+        tr("Geoportal · ceny transakcyjne"),
+        str(CONFIG.display.geoportal_rcn_url),
+        icon=":material/open_in_new:",
+        type="tertiary",
+    )
+
+
 def show_property(
     details: AssetDetails, reporting: ReportingCurrency = ReportingCurrency()
 ) -> None:
@@ -326,48 +381,19 @@ def show_property(
     date_notes = [tr("Zakup w okresie {period}", period=purchase_day)] if purchase_day else []
     st.caption(" · ".join([*date_notes, valuation_day]))
     result = property_results(record)
-    amounts = [
-        (tr("Cena zakupu"), record.purchase_price_pln),
-        (tr("Wykończenie i koszty kredytu"), result.additional_costs),
-        (tr("Szacunkowa cena sprzedaży"), record.estimated_market_value_pln),
-        (tr("Wynik po kosztach"), result.gain),
-    ]
-    if result.inflation_adjusted_gain is not None:
-        amounts.append((tr("Wynik po uwzględnieniu inflacji"), result.inflation_adjusted_gain))
-    _show_amounts(amounts, reporting)
-    st.caption(tr("Wynik przed podatkiem i kosztami sprzedaży."))
-    if record.cpi is None:
-        st.caption(tr("Do korekty o inflację potrzebny jest CPI od zakupu do daty wyceny."))
-    elif result.inflation_adjusted_gain is not None:
-        st.caption(
-            tr(
-                "Szacunek po inflacji przelicza cały koszt od miesiąca zakupu. "
-                "CPI za okres {start}–{end}, źródło {source}.",
-                start=record.cpi.from_month,
-                end=record.cpi.to_month,
-                source=record.cpi.source,
-            )
-        )
-    if record.valuation_basis:
-        with st.expander(tr("Podstawa wyceny")):
-            fields = {
-                "method": tr("Metoda"),
-                "source": tr("Źródło"),
-                "transactions": tr("Liczba transakcji"),
-                "radius_m": tr("Promień (m)"),
-                "market": tr("Rynek"),
-                "period_start": tr("Początek okresu"),
-                "period_end": tr("Koniec okresu"),
-            }
-            st.dataframe(
-                [
-                    {tr("Parametr"): label, tr("Wartość"): str(record.valuation_basis[key])}
-                    for key, label in fields.items()
-                    if record.valuation_basis.get(key) is not None
-                ],
-                hide_index=True,
-                width="stretch",
-            )
+    gain_panel, market_panel = st.columns(2, border=True)
+    with gain_panel:
+        _show_property_result(record, result, reporting)
+    with market_panel:
+        _show_property_market(record)
+    _show_amounts(
+        [
+            (tr("Cena zakupu"), record.purchase_price_pln),
+            (tr("Wykończenie i koszty kredytu"), result.additional_costs),
+            (tr("Szacunkowa cena sprzedaży"), record.estimated_market_value_pln),
+        ],
+        reporting,
+    )
 
 
 def show_retirement(

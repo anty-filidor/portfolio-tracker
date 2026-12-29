@@ -6,7 +6,7 @@ from pathlib import Path
 from re import Pattern
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt, StrictBool, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, PositiveInt, StrictBool, ValidationError
 
 _Name = Annotated[str, Field(min_length=1)]
 _Colour = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
@@ -79,6 +79,7 @@ class _Display(_Config):
     bond_value_height_px: PositiveInt
     bond_maturities_height_px: PositiveInt
     bond_colour_scheme: _Name
+    geoportal_rcn_url: HttpUrl
 
 
 class AppConfig(_Config):

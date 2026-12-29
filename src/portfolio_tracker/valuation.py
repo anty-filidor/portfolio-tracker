@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from portfolio_tracker.assets import AssetDetails, BrokerageFlow, PropertyValuation, RetailBond
 from portfolio_tracker.config import CONFIG
@@ -84,6 +84,15 @@ class PropertyResult:
     additional_costs: Decimal | None
     gain: Decimal | None
     inflation_adjusted_gain: Decimal | None
+
+
+@dataclass(frozen=True)
+class PropertyPriceComparison:
+    """Change between documented median transaction prices within the sampled period."""
+
+    change: Decimal
+    period_start: date
+    period_end: date
 
 
 def _value(amounts: Iterable[Decimal | None], *, estimate: bool = False) -> Value:
@@ -196,6 +205,29 @@ def property_results(record: PropertyValuation) -> PropertyResult:
         gain=_difference(market, total_cost),
         inflation_adjusted_gain=_difference(market, adjusted_cost),
     )
+
+
+def property_price_comparison(record: PropertyValuation) -> PropertyPriceComparison | None:
+    """
+    Compare the earlier and later median prices from the same valuation source.
+
+    :param record: The property estimate and its documented comparison data.
+
+    :returns: The relative change and the source period, when the comparison is usable.
+    """
+    source = record.valuation_basis
+    try:
+        first = Decimal(str(source["first_median_pln"]))
+        last = Decimal(str(source["last_median_pln"]))
+        start = date.fromisoformat(str(source["period_start"]))
+        end = date.fromisoformat(str(source["period_end"]))
+    except (InvalidOperation, KeyError, ValueError):
+        return None
+    if not all(price.is_finite() and price > 0 for price in (first, last)):
+        return None
+    if start >= end or (record.valuation_date is not None and end > record.valuation_date):
+        return None
+    return PropertyPriceComparison(last / first - 1, start, end)
 
 
 def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:

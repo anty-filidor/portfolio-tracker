@@ -23,6 +23,7 @@ from portfolio_tracker.valuation import (
     bond_values_by_type,
     brokerage_result,
     portfolio_totals,
+    property_price_comparison,
     property_results,
 )
 
@@ -82,6 +83,40 @@ def test_property_uses_documented_aggregate_and_dated_cpi(
     record["cpi"]["to_month"] = "2025-01"
     with pytest.raises(SeedImportError, match="Końcowy miesiąc CPI"):
         preview_portfolio(json.dumps(portfolio_seed).encode())
+
+
+@pytest.mark.parametrize(
+    ("earlier", "later", "period_end", "change"),
+    [
+        ("500.50", "400.40", "2025-02-19", Decimal("-0.20")),
+        ("0", "400", "2025-02-19", None),
+        ("500", "NaN", "2025-02-19", None),
+        ("500", "400", "2025-02-20", None),
+    ],
+)
+def test_property_price_comparison_uses_dated_medians(
+    portfolio_seed: dict[str, Any],
+    earlier: str,
+    later: str,
+    period_end: str,
+    change: Decimal | None,
+) -> None:
+    portfolio_seed["property"]["valuation_basis"] = {
+        "first_median_pln": earlier,
+        "last_median_pln": later,
+        "period_start": "2022-01-01",
+        "period_end": period_end,
+    }
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    assert snapshot.details and snapshot.details.single_property
+    comparison = property_price_comparison(snapshot.details.single_property)
+    if change is None:
+        assert comparison is None
+    else:
+        assert comparison is not None
+        assert comparison.change == change
+        assert comparison.period_start == date(2022, 1, 1)
+        assert comparison.period_end == date(2025, 2, 19)
 
 
 def test_brokerage_benchmark_includes_cash_from_legacy_brokerage_accounts(

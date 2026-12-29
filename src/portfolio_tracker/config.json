@@ -95,6 +95,7 @@
     },
     "bond_value_height_px": 235,
     "bond_maturities_height_px": 240,
-    "bond_colour_scheme": "tableau10"
+    "bond_colour_scheme": "tableau10",
+    "geoportal_rcn_url": "https://mapy.geoportal.gov.pl/imapnext/imap/index.html?moduleId=modulRCN"
   }
 }

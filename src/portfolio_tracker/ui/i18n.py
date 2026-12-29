@@ -291,11 +291,14 @@ _ENGLISH = {
     "Wykończenie i koszty kredytu": "Fit-out and mortgage costs",
     "Szacunkowa cena sprzedaży": "Estimated sale price",
     "Wynik po kosztach": "Gain after costs",
-    "Wynik po uwzględnieniu inflacji": "Inflation-adjusted gain",
-    "Wynik przed podatkiem i kosztami sprzedaży.": "Gain before tax and selling costs.",
-    "Do korekty o inflację potrzebny jest CPI od zakupu do daty wyceny.": (
-        "An inflation adjustment requires the CPI from purchase to valuation."
+    "Po inflacji {amount}": "After inflation {amount}",
+    "Ceny podobnych mieszkań w okolicy": "Prices of similar flats nearby",
+    "Brak porównania cen w tej wycenie.": "This valuation has no local price comparison.",
+    "Zmiana mediany cen transakcyjnych · {start}–{end}": (
+        "Change in median transaction prices · {start}–{end}"
     ),
+    "Geoportal · ceny transakcyjne": "Geoportal · transaction prices",
+    "Wynik przed podatkiem i kosztami sprzedaży.": "Gain before tax and selling costs.",
     (
         "Szacunek po inflacji przelicza cały koszt od miesiąca zakupu. "
         "CPI za okres {start}–{end}, źródło {source}."
@@ -303,14 +306,6 @@ _ENGLISH = {
         "The inflation estimate adjusts the entire cost from the month of purchase. "
         "CPI for {start}–{end}, source {source}."
     ),
-    "Podstawa wyceny": "Valuation basis",
-    "Metoda": "Method",
-    "Liczba transakcji": "Transaction count",
-    "Promień (m)": "Radius (m)",
-    "Rynek": "Market",
-    "Początek okresu": "Period start",
-    "Koniec okresu": "Period end",
-    "Parametr": "Parameter",
     "Brak zapisu ZUS w tej wycenie.": "This valuation has no ZUS record.",
     "Zapis emerytalny. Kwoty nie są dostępne do wypłaty jak oszczędności.": (
         "Accrued pension entitlement. These amounts are payable as a pension."

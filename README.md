@@ -32,10 +32,14 @@ Historia pojawia się po zapisaniu co najmniej dwóch wycen.
 
 ## Nieruchomości
 
-Widok pokazuje cenę zakupu, łączne koszty wykończenia i kredytu, datowany szacunek ceny sprzedaży
-oraz wynik po kosztach. Kapitał kredytu finansuje cenę zakupu i jest już ujęty w tej cenie. Saldo
-kredytu pomniejsza wartość nieruchomości w majątku netto. Wynik jest liczony przed podatkiem i
-kosztami sprzedaży.
+Widok pokazuje cenę zakupu, łączne koszty wykończenia i kredytu oraz datowany szacunek ceny
+sprzedaży. Wynik po kosztach ma osobną kartę, z zieloną kwotą przy zysku i czerwoną przy stracie.
+Kapitał kredytu finansuje cenę zakupu i jest już ujęty w tej cenie. Saldo kredytu pomniejsza wartość
+nieruchomości w majątku netto. Wynik jest liczony przed podatkiem i kosztami sprzedaży.
+
+Karta cen w okolicy pokazuje procentową zmianę mediany w zapisanej próbie podobnych transakcji oraz
+link do mapy Geoportalu. W `valuation_basis` porównanie korzysta z `first_median_pln` i
+`last_median_pln` oraz dat `period_start` i `period_end`. Dane opisują okres wskazany przy wyniku.
 
 W nowej wycenie można podać wydatki łącznie w `fit_out_and_financing_costs_pln`. Do korekty o
 inflację można opcjonalnie podać w rekordzie nieruchomości obiekt `cpi` z polami `from_month`,
