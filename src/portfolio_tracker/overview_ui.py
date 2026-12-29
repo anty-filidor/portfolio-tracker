@@ -4,7 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from portfolio_tracker.formatting import date_label, pln_text
+from portfolio_tracker.formatting import date_label, financial_table, pln_text, table_date_format
 from portfolio_tracker.i18n import tr, widget_label
 from portfolio_tracker.portfolio import PortfolioSnapshot, list_portfolios
 from portfolio_tracker.valuation import (
@@ -43,15 +43,18 @@ def show_category_totals(totals: PortfolioTotals) -> None:
         (tr("Emerytura (PPK)"), totals.ppk),
     )
     st.dataframe(
-        [
-            {
-                tr("Kategoria"): label,
-                tr("Wartość w PLN"): pln_text(amount.amount),
-                "Status": _status(amount),
-            }
-            for label, amount in rows
-        ],
-        column_config={tr("Wartość w PLN"): st.column_config.Column(alignment="right")},
+        financial_table(
+            [
+                {
+                    tr("Kategoria"): label,
+                    tr("Wartość w PLN"): amount.amount,
+                    "Status": _status(amount),
+                }
+                for label, amount in rows
+            ],
+            pln=(tr("Wartość w PLN"),),
+        ),
+        column_config={tr("Wartość w PLN"): st.column_config.NumberColumn(alignment="right")},
         hide_index=True,
         width="stretch",
     )
@@ -65,15 +68,18 @@ def _show_brokerage(snapshot: PortfolioSnapshot) -> None:
         return
     st.metric(tr("Wynik względem nieoprocentowanej gotówki"), f"{pln_text(result.gain)} PLN")
     st.dataframe(
-        [
-            {tr("Pozycja"): label, "PLN": pln_text(amount)}
-            for label, amount in (
-                (tr("Wartość rachunków z gotówką"), result.ending_value),
-                (tr("Wpłaty zewnętrzne"), result.deposits),
-                (tr("Wypłaty zewnętrzne"), result.withdrawals),
-            )
-        ],
-        column_config={"PLN": st.column_config.Column(alignment="right")},
+        financial_table(
+            [
+                {tr("Pozycja"): label, "PLN": amount}
+                for label, amount in (
+                    (tr("Wartość rachunków z gotówką"), result.ending_value),
+                    (tr("Wpłaty zewnętrzne"), result.deposits),
+                    (tr("Wypłaty zewnętrzne"), result.withdrawals),
+                )
+            ],
+            pln=("PLN",),
+        ),
+        column_config={"PLN": st.column_config.NumberColumn(alignment="right")},
         hide_index=True,
         width="stretch",
     )
@@ -106,24 +112,31 @@ def _show_history(snapshots: list[PortfolioSnapshot]) -> None:
             y_label="PLN",
             width="stretch",
         )
+    amount_columns = tuple(
+        tr(label)
+        for label in (
+            "Majątek netto (PLN)",
+            "Gotówka i inwestycje bez IKZE (PLN)",
+            "Wynik maklerski (PLN)",
+        )
+    )
     st.dataframe(
-        [
-            {
-                tr("Data wyceny"): date_label(snapshot.as_of),
-                tr("Majątek netto (PLN)"): pln_text(totals.net_worth.amount),
-                tr("Status wyceny"): _status(totals.net_worth),
-                tr("Gotówka i inwestycje bez IKZE (PLN)"): pln_text(totals.investable.amount),
-                tr("Wynik maklerski (PLN)"): pln_text(result.gain if result is not None else None),
-            }
-            for snapshot, totals, result in reversed(dated)
-        ],
+        financial_table(
+            [
+                {
+                    tr("Data wyceny"): snapshot.as_of,
+                    tr("Majątek netto (PLN)"): totals.net_worth.amount,
+                    tr("Status wyceny"): _status(totals.net_worth),
+                    tr("Gotówka i inwestycje bez IKZE (PLN)"): totals.investable.amount,
+                    tr("Wynik maklerski (PLN)"): result.gain if result is not None else None,
+                }
+                for snapshot, totals, result in reversed(dated)
+            ],
+            pln=amount_columns,
+        ),
         column_config={
-            tr(label): st.column_config.Column(alignment="right")
-            for label in (
-                "Majątek netto (PLN)",
-                "Gotówka i inwestycje bez IKZE (PLN)",
-                "Wynik maklerski (PLN)",
-            )
+            tr("Data wyceny"): st.column_config.DateColumn(format=table_date_format()),
+            **{name: st.column_config.NumberColumn(alignment="right") for name in amount_columns},
         },
         hide_index=True,
         width="stretch",

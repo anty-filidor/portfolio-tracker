@@ -6,7 +6,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from portfolio_tracker.formatting import date_label, pln_text
+from portfolio_tracker.formatting import date_label, pln_text, table_date_format
 from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
 from portfolio_tracker.overview_ui import show_category_totals
 from portfolio_tracker.portfolio import (
@@ -169,7 +169,8 @@ def manage_backups(path: Path) -> None:
         st.error(diagnostic_text(error))
         return
     st.dataframe(
-        [{tr("Data wyceny"): date_label(row.as_of)} for row in backup.snapshots],
+        [{tr("Data wyceny"): row.as_of} for row in backup.snapshots],
+        column_config={tr("Data wyceny"): st.column_config.DateColumn(format=table_date_format())},
         hide_index=True,
         width="stretch",
     )

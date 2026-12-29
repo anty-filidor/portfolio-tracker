@@ -1,7 +1,12 @@
 """Format the local interface's dates and financial amounts."""
 
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
+
+import pandas as pd  # type: ignore[import-untyped]
+from pandas.io.formats.style import Styler  # type: ignore[import-untyped]
 
 from portfolio_tracker.i18n import is_english
 
@@ -27,6 +32,44 @@ def pln_text(amount: Decimal | None) -> str:
         return "—"
     text = f"{amount:,.2f}"
     return text if is_english() else text.translate(str.maketrans(",.", "\u202f,"))
+
+
+def table_date_format() -> str:
+    """Display table dates in the selected language without converting them to text."""
+    return "YYYY-MM-DD" if is_english() else "DD.MM.YYYY"
+
+
+def financial_table(
+    rows: Sequence[Mapping[str, object]],
+    *,
+    decimals: Sequence[str] = (),
+    pln: Sequence[str] = (),
+    currencies: Mapping[str, Sequence[str | None]] | None = None,
+) -> Styler:
+    """
+    Format financial cells for display while preserving the original values for sorting.
+
+    :param rows: Table records containing numeric amounts and dates.
+    :param decimals: Columns that display the full decimal precision.
+    :param pln: Columns that display PLN amounts to two decimal places.
+    :param currencies: Currency codes by row for amount columns with mixed currencies.
+
+    :returns: The formatted dataframe as a Styler.
+    """
+    formats = {name: decimal_text for name in decimals} | {name: pln_text for name in pln}
+    styler = pd.DataFrame(rows).style.format(formats, na_rep="—")
+    for column, codes in (currencies or {}).items():
+        by_currency: dict[str, list[int]] = defaultdict(list)
+        for index, code in enumerate(codes):
+            if code is not None:
+                by_currency[code].append(index)
+        for currency, indices in by_currency.items():
+            styler.format(
+                lambda value, code=currency: f"{decimal_text(value)} {code}",
+                subset=(indices, [column]),
+                na_rep="—",
+            )
+    return styler
 
 
 def wrapper_label(wrapper: str | None) -> str:
