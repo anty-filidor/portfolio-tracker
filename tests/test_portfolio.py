@@ -8,6 +8,7 @@ import pytest
 
 from portfolio_tracker.config import CONFIG, read_config
 from portfolio_tracker.portfolio import export_seed, preview_portfolio
+from portfolio_tracker.securities import purchases_for
 from portfolio_tracker.seed import SeedImportError
 from portfolio_tracker.storage.portfolio import (
     export_backup,
@@ -336,12 +337,13 @@ def test_editable_export_omits_defaults_and_repeated_rates(
     holding = portfolio_seed["exchange_positions"][0]
     holding["cost_currency"] = "EUR"
     holding["cost_fx_pln_at_valuation"] = "4.25"
-    holding["valuation_fx_pln"] = portfolio_seed["fx_rates_pln_per_unit"]["USD"]
+    holding["valuation_fx_pln"] = f"{portfolio_seed['fx_rates_pln_per_unit']['USD']}0"
     snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
 
     compact = export_seed(snapshot)
     document = json.loads(compact)
     assert "default_currency" not in document
+    assert "PLN" not in document["fx_rates_pln_per_unit"]
     assert "broker_operations" not in document
     assert "amount" not in document["cash_balances"][0]
     assert document["retail_bond_lots"] == []
@@ -352,6 +354,24 @@ def test_editable_export_omits_defaults_and_repeated_rates(
     assert position["cost_fx_pln_at_valuation"] == "4.25"
     assert position["market_value_pln_rounded"] == "150"
     assert preview_portfolio(compact) == snapshot
+
+
+def test_synthetic_portfolio_template_round_trips(tmp_path: Path) -> None:
+    example = Path(__file__).resolve().parents[1] / "examples" / "portfolio.json"
+    content = example.read_bytes()
+    snapshot = preview_portfolio(content)
+    assert snapshot.securities is not None
+    (holding,) = snapshot.securities.holdings
+    (purchase,) = purchases_for(snapshot.securities, holding)
+    assert purchase.quantity == holding.quantity
+
+    path = tmp_path / "example.sqlite3"
+    assert save_portfolio(path, snapshot)
+    assert not save_portfolio(path, snapshot)
+    saved = read_portfolio(path, snapshot.as_of)
+    assert saved == snapshot
+    assert saved is not None
+    assert json.loads(export_seed(saved)) == json.loads(content)
 
 
 def test_full_import_rolls_back_if_source_conflicts(

@@ -230,8 +230,8 @@
         <mxCell id="broker_operations-line-2" value="Date, description, currency, amount and fee" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="broker_operations">
           <mxGeometry x="17" y="99" width="317" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="readable-amounts" value="Amounts and FX rates are stored as TEXT&#10;and read as Decimal in Python." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
-          <mxGeometry x="971" y="775" width="400" height="58" as="geometry" />
+        <mxCell id="readable-amounts" value="Amounts and FX rates are stored as TEXT&#10;and read as Decimal in Python.&#10;The PLN base rate is implied." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="971" y="775" width="400" height="76" as="geometry" />
         </mxCell>
         <mxCell id="legend" value="Solid lines are foreign keys. Dashed lines are logical links." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=15;fontColor=#4B6076;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="46" y="920" width="1325" height="23" as="geometry" />
@@ -366,7 +366,7 @@
         <mxCell id="rates-line-0" value="PLN per unit of foreign currency" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="rates">
           <mxGeometry x="17" y="51" width="320" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="rates-line-1" value="Dated rates convert displayed values." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="rates">
+        <mxCell id="rates-line-1" value="The PLN base rate of 1 is implied." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="rates">
           <mxGeometry x="17" y="75" width="320" height="22" as="geometry" />
         </mxCell>
         <mxCell id="cash" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">

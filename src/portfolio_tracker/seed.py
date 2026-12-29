@@ -76,6 +76,7 @@ class SeedHeader(BaseModel):
             raise ValueError("Plik zawiera powtórzone identyfikatory kont.")
         if self.fx_rates_pln_per_unit.get("PLN") not in (None, Decimal(1)):
             raise ValueError("Kurs PLN do PLN musi wynosić 1.")
+        self.fx_rates_pln_per_unit.pop("PLN", None)
         return self
 
 

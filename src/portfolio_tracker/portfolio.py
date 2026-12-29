@@ -94,8 +94,8 @@ def export_seed(snapshot: PortfolioSnapshot) -> bytes:
             ("valuation_fx_pln", row.currency),
             ("cost_fx_pln_at_valuation", row.cost_currency),
         ):
-            if position.get(field) == str(details.rate_for(currency)):
-                del position[field]
+            if getattr(row, field) == details.rate_for(currency):
+                position.pop(field, None)
         positions.append(position)
     document["exchange_positions"] = positions
     if snapshot.securities.operations:
