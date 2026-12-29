@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from portfolio_tracker.cash import CashImportError, personal_reserve_by_currency, preview_cash_seed
+from portfolio_tracker.cash import CashImportError, cash_by_currency, preview_cash_seed
 from portfolio_tracker.storage import (
     SnapshotConflict,
     list_cash_snapshots,
@@ -41,19 +41,26 @@ def test_legacy_cash_estimates_are_ignored(seed: dict[str, Any], tmp_path: Path)
     assert not save_cash_snapshot(path, original)
 
 
-def test_personal_reserve_groups_currency_and_excludes_brokerage(
+def test_currency_breakdown_includes_personal_and_brokerage_balances(
     seed_with_reserve: dict[str, Any],
 ) -> None:
-    snapshot = preview_cash_seed(json.dumps(seed_with_reserve).encode())
-    values, missing = personal_reserve_by_currency(snapshot)
-    assert values == {"PLN": Decimal(80), "USD": Decimal(40)}
-    assert not missing
-
-    seed_with_reserve["cash_balances"][-1]["amount"] = None
-    values, missing = personal_reserve_by_currency(
-        preview_cash_seed(json.dumps(seed_with_reserve).encode())
+    seed_with_reserve["fx_rates_pln_per_unit"]["EUR"] = "5"
+    seed_with_reserve["cash_balances"].append(
+        {
+            "account_id": "synthetic-broker",
+            "currency": "EUR",
+            "amount": "4",
+            "source": "synthetic",
+        }
     )
-    assert values == {"PLN": Decimal(80)}
+    snapshot = preview_cash_seed(json.dumps(seed_with_reserve).encode())
+    values, missing = cash_by_currency(snapshot)
+    assert values == {"PLN": Decimal(80), "USD": Decimal("88.056"), "EUR": Decimal(20)}
+    assert missing  # The broker also has a PLN balance with an unknown amount.
+
+    del seed_with_reserve["fx_rates_pln_per_unit"]["EUR"]
+    values, missing = cash_by_currency(preview_cash_seed(json.dumps(seed_with_reserve).encode()))
+    assert values == {"PLN": Decimal(80), "USD": Decimal("88.056")}
     assert missing
 
 

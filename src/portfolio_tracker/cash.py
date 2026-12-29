@@ -88,19 +88,17 @@ class CashSnapshot:
     positions: tuple[CashPosition, ...]
 
 
-def personal_reserve_by_currency(snapshot: CashSnapshot) -> tuple[dict[str, Decimal], bool]:
+def cash_by_currency(snapshot: CashSnapshot) -> tuple[dict[str, Decimal], bool]:
     """
-    Aggregate positive net personal-reserve balances by original currency.
+    Aggregate positive net cash balances across accounts by original currency.
 
     :param snapshot: The selected cash snapshot with dated FX rates.
 
-    :returns: The known PLN amounts by currency and whether any personal values are missing.
+    :returns: The known PLN amounts by currency and whether any values are missing.
     """
     balances: defaultdict[str, Decimal] = defaultdict(Decimal)
     missing = False
     for position in snapshot.positions:
-        if position.account_category != "cash":
-            continue
         value = position.value_pln
         if value is None:
             missing = True

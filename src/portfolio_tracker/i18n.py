@@ -95,10 +95,12 @@ _ENGLISH = {
     "Liczba pozycji bez wyceny w PLN: {count}.": "Positions without a PLN valuation: {count}.",
     "Saldo": "Balance",
     "Udział walut w rezerwie gotówkowej": "Currency mix of the cash reserve",
-    "Rezerwa osobista według wartości w PLN.": "Personal cash reserve by PLN value.",
+    "Salda osobiste i maklerskie według wartości w PLN.": (
+        "Personal and brokerage cash balances by PLN value."
+    ),
     "Udział w rezerwie": "Share of reserve",
-    "Brak dodatnich, wycenionych sald rezerwy osobistej w tej wycenie.": (
-        "This valuation has no positive, valued personal reserve balances."
+    "Brak dodatnich, wycenionych sald gotówki w tej wycenie.": (
+        "This valuation has no positive cash balances with a known value."
     ),
     "Udziały obejmują tylko salda z dostępną wyceną w PLN.": (
         "Shares cover balances with a known PLN value."

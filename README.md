@@ -18,7 +18,7 @@ po zapisaniu dwóch lub więcej dat. Zapis emerytalny ZUS oraz PPK są prezentow
 netto. Gotówka i inwestycje bez IKZE są pokazane jako osobne podsumowanie.
 
 Wybierz **Polski** lub **English** w polu **Język / Language** na pasku bocznym. Na dole widoku
-**Gotówka** wykres pokazuje udział walut w rezerwie osobistej według wartości w PLN.
+**Gotówka** wykres pokazuje udział walut w gotówce osobistej i maklerskiej według wartości w PLN.
 
 ## Import i korekty
 

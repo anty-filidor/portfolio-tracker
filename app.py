@@ -10,7 +10,7 @@ from portfolio_tracker.assets_ui import browse_asset, show_bonds, show_property,
 from portfolio_tracker.cash import (
     CashImportError,
     CashSnapshot,
-    personal_reserve_by_currency,
+    cash_by_currency,
     preview_cash_seed,
 )
 from portfolio_tracker.formatting import date_label, decimal_text, pln_text, wrapper_label
@@ -65,14 +65,14 @@ def _show_cash(snapshot: CashSnapshot) -> None:
 
 
 def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
-    """Show the currency weights of the personal cash reserve below the balances."""
+    """Show the currency weights across the accounts in the cash table."""
     st.subheader(tr("Udział walut w rezerwie gotówkowej"))
-    balances, missing = personal_reserve_by_currency(snapshot)
+    balances, missing = cash_by_currency(snapshot)
     if not balances:
-        st.info(tr("Brak dodatnich, wycenionych sald rezerwy osobistej w tej wycenie."))
+        st.info(tr("Brak dodatnich, wycenionych sald gotówki w tej wycenie."))
         return
 
-    st.caption(tr("Rezerwa osobista według wartości w PLN."))
+    st.caption(tr("Salda osobiste i maklerskie według wartości w PLN."))
     if missing:
         st.warning(tr("Udziały obejmują tylko salda z dostępną wyceną w PLN."))
 
