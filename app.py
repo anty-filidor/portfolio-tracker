@@ -30,13 +30,14 @@ from portfolio_tracker.i18n import (
 )
 from portfolio_tracker.import_ui import import_portfolio, manage_backups
 from portfolio_tracker.overview_ui import browse_overview
-from portfolio_tracker.securities_ui import browse_securities, import_securities
-from portfolio_tracker.storage import (
-    SnapshotConflict,
-    list_cash_snapshots,
-    read_cash_snapshot,
-    save_cash_snapshot,
+from portfolio_tracker.portfolio import (
+    PortfolioSnapshot,
+    list_portfolio_dates,
+    list_portfolios,
+    read_portfolio,
 )
+from portfolio_tracker.securities_ui import browse_securities, import_securities
+from portfolio_tracker.storage import SnapshotConflict, save_cash_snapshot
 
 _DATABASE = Path("private/portfolio.sqlite3")
 
@@ -160,27 +161,17 @@ def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
     )
 
 
-def _browse_cash() -> None:
-    """Display a saved snapshot, or guide the user to the first import."""
+def _browse_cash(portfolio: PortfolioSnapshot | None) -> None:
+    """Display cash for the shared valuation date."""
     st.title(tr("Gotówka"))
-    dates = list_cash_snapshots(_DATABASE)
-    if not dates:
+    if portfolio is None:
         st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON."))
         return
-
-    as_of = st.selectbox(
-        tr("Data wyceny"),
-        dates,
-        format_func=widget_label(date_label),
-        key="cash-date",
-        filter_mode=None,
-    )
-    if as_of is None:
+    if portfolio.cash is None:
+        st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
         return
-    snapshot = read_cash_snapshot(_DATABASE, as_of)
-    if snapshot is not None:
-        _show_cash(snapshot)
-        _show_reserve_breakdown(snapshot)
+    _show_cash(portfolio.cash)
+    _show_reserve_breakdown(portfolio.cash)
 
 
 def _import_cash() -> None:
@@ -252,6 +243,7 @@ def _show_dashboard(language: Language) -> None:
         key="dashboard-view",
         label_visibility="collapsed",
     )
+    st.sidebar.subheader(tr("Ustawienia"))
     st.sidebar.selectbox(
         "Język / Language",
         list(LANGUAGE_NAMES),
@@ -265,14 +257,31 @@ def _show_dashboard(language: Language) -> None:
             _show_import()
         elif view == "Kopie zapasowe":
             manage_backups(_DATABASE)
-        elif view == "Papiery wartościowe":
-            browse_securities(_DATABASE)
+
+        dates = list_portfolio_dates(_DATABASE)
+        if dates and st.session_state.get("dashboard-date") not in dates:
+            st.session_state["dashboard-date"] = dates[0]
+        as_of = st.sidebar.selectbox(
+            tr("Data wyceny"),
+            dates,
+            format_func=widget_label(date_label),
+            key="dashboard-date",
+            filter_mode=None,
+        )
+        if view in ("Import wyceny", "Kopie zapasowe"):
+            return
+        if view == "Podsumowanie":
+            history = list_portfolios(_DATABASE) if as_of is not None else []
+            snapshot = next((row for row in history if row.as_of == as_of), None)
+            browse_overview(snapshot, history)
+            return
+        snapshot = read_portfolio(_DATABASE, as_of) if as_of is not None else None
+        if view == "Papiery wartościowe":
+            browse_securities(_DATABASE, snapshot)
         elif view == "Gotówka":
-            _browse_cash()
+            _browse_cash(snapshot)
         elif view in assets:
-            browse_asset(_DATABASE, view, assets[view])
-        else:
-            browse_overview(_DATABASE)
+            browse_asset(snapshot, view, assets[view])
     except (OSError, sqlite3.Error):
         st.error(tr("Nie udało się otworzyć lub zapisać lokalnej bazy danych."))
 

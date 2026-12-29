@@ -33,7 +33,7 @@ def test_preview_requires_confirmation_before_persisting(
     app.selectbox(key="import-scope").set_value("Gotówka").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(seed).encode()).run()
     assert not app.exception
-    assert app.subheader[-1].value == "Podgląd wyceny na 20.02.2025"
+    assert app.main.subheader[-1].value == "Podgląd wyceny na 20.02.2025"
     assert app.metric[0].value == "47,00 PLN"
     assert not database.exists()
 
@@ -43,7 +43,7 @@ def test_preview_requires_confirmation_before_persisting(
 
     app.sidebar.radio[0].set_value("Gotówka").run()
     assert not app.exception
-    assert app.selectbox[0].value == date(2025, 2, 20)
+    assert app.sidebar.selectbox(key="dashboard-date").value == date(2025, 2, 20)
     assert len(app.dataframe) == 1
     assert app.metric[0].value == "47,00 PLN"
 
@@ -338,12 +338,12 @@ def test_language_switch_preserves_date_and_translates_dashboard(
 
     app = AppTest.from_file(_APP, default_timeout=30).run()
     selected_date = date(2025, 2, 20)
-    app.selectbox(key="overview-date").set_value(selected_date).run()
+    app.sidebar.selectbox(key="dashboard-date").set_value(selected_date).run()
     app.sidebar.selectbox(key="dashboard-language").set_value("en").run()
     assert not app.exception
     assert app.title[0].value == "Portfolio overview"
-    assert app.selectbox(key="overview-date").value == selected_date
-    assert "2025-02-20" in app.selectbox(key="overview-date").options
+    assert app.sidebar.selectbox(key="dashboard-date").value == selected_date
+    assert "2025-02-20" in app.sidebar.selectbox(key="dashboard-date").options
     assert app.metric[0].value == "960.00 PLN"
     assert "Category" in app.dataframe[0].value.columns
     assert any(heading.value == "Valuation history" for heading in app.subheader)
@@ -359,17 +359,43 @@ def test_language_switch_preserves_date_and_translates_dashboard(
         app.sidebar.radio(key="dashboard-view").set_value(pane).run()
         assert not app.exception
         assert app.title[0].value == title
+        assert app.sidebar.selectbox(key="dashboard-date").value == selected_date
+        assert all(widget.label != "Valuation date" for widget in app.main.selectbox)
 
     assert app.dataframe[0].value["Instrument"].tolist() == ["Syntetyczny ETF"]
     assert app.dataframe[0].value["Type"].tolist() == ["ETF"]
     assert app.dataframe[0].value["Exposure"].tolist() == ["Technology"]
-    app.session_state["holdings-2025-03-20-Wszystkie"] = {"selection": {"rows": [0]}}
+    app.session_state["holdings-2025-02-20-Wszystkie"] = {"selection": {"rows": [0]}}
     app.run()
     assert any(heading.value == "Purchase history" for heading in app.subheader)
     assert app.dataframe[1].value["Settlement date"].tolist() == [date(2025, 2, 15)]
     app.sidebar.selectbox(key="dashboard-language").set_value("pl").run()
     assert app.title[0].value == "Papiery wartościowe"
     assert any(heading.value == "Historia zakupów" for heading in app.subheader)
+
+
+def test_shared_date_keeps_partially_imported_valuations_separate(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    database = tmp_path / "private" / "portfolio.sqlite3"
+    save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+    portfolio_seed["as_of"] = "2025-03-20"
+    save_cash_snapshot(database, preview_cash_seed(json.dumps(portfolio_seed).encode()))
+
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.radio(key="dashboard-view").set_value("Papiery wartościowe").run()
+    assert app.sidebar.selectbox(key="dashboard-date").value == date(2025, 3, 20)
+    assert app.info[0].value == "Brak danych z tej kategorii dla wybranej daty."
+
+    app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 2, 20)).run()
+    assert app.dataframe[0].value["Instrument"].tolist() == ["Syntetyczny ETF"]
+    app.sidebar.radio(key="dashboard-view").set_value("Gotówka").run()
+    assert not app.exception
+    assert app.sidebar.selectbox(key="dashboard-date").value == date(2025, 2, 20)
+    assert app.metric[0].value == "100,00 PLN"
 
 
 def test_english_preference_in_link_translates_import_errors(

@@ -3,14 +3,13 @@
 import json
 from collections.abc import Callable
 from decimal import Decimal
-from pathlib import Path
 
 import streamlit as st
 
 from portfolio_tracker.assets import AssetDetails, RetailBond
 from portfolio_tracker.formatting import date_label, financial_table, pln_text, table_date_format
 from portfolio_tracker.i18n import tr, widget_label
-from portfolio_tracker.portfolio import PortfolioSnapshot, list_portfolios
+from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.valuation import (
     bond_maturities_by_quarter,
     bond_pln,
@@ -20,34 +19,26 @@ from portfolio_tracker.valuation import (
 )
 
 
-def browse_asset(path: Path, title: str, display: Callable[[AssetDetails], None]) -> None:
+def browse_asset(
+    snapshot: PortfolioSnapshot | None, title: str, display: Callable[[AssetDetails], None]
+) -> None:
     """
-    Select a dated valuation and display its requested asset category.
+    Display the requested asset category for the shared valuation date.
 
-    :param path: Path to the local database.
+    :param snapshot: The selected valuation, when saved.
     :param title: The category title and widget identity.
     :param display: The function for the category's saved details.
     """
     st.title(tr(title))
-    snapshots = {snapshot.as_of: snapshot for snapshot in list_portfolios(path)}
-    if not snapshots:
+    if snapshot is None:
         st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny."))
         return
-    day = st.selectbox(
-        tr("Data wyceny"),
-        list(snapshots),
-        format_func=widget_label(date_label),
-        key=f"date-{title}",
-        filter_mode=None,
-    )
-    if day is None or snapshots[day].details is None:
+    if snapshot.details is None:
         st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
         return
-    details = snapshots[day].details
-    if details is not None:
-        display(details)
+    display(snapshot.details)
     if title == "Emerytura":
-        _show_ikze(snapshots[day])
+        _show_ikze(snapshot)
 
 
 def show_bonds(details: AssetDetails) -> None:

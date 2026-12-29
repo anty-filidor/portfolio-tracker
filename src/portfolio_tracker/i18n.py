@@ -13,6 +13,7 @@ _LANGUAGE: ContextVar[Language] = ContextVar("dashboard_language", default="pl")
 _ENGLISH = {
     # Navigation and shared labels.
     "Portfel": "Portfolio",
+    "Ustawienia": "Settings",
     "Widok": "View",
     "Podsumowanie": "Overview",
     "Podsumowanie portfela": "Portfolio overview",

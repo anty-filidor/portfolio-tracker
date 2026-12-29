@@ -1,12 +1,10 @@
 """Render the portfolio overview and history from confirmed snapshots."""
 
-from pathlib import Path
-
 import streamlit as st
 
-from portfolio_tracker.formatting import date_label, financial_table, pln_text, table_date_format
-from portfolio_tracker.i18n import tr, widget_label
-from portfolio_tracker.portfolio import PortfolioSnapshot, list_portfolios
+from portfolio_tracker.formatting import financial_table, pln_text, table_date_format
+from portfolio_tracker.i18n import tr
+from portfolio_tracker.portfolio import PortfolioSnapshot
 from portfolio_tracker.valuation import (
     PortfolioTotals,
     Value,
@@ -143,28 +141,17 @@ def _show_history(snapshots: list[PortfolioSnapshot]) -> None:
     )
 
 
-def browse_overview(path: Path) -> None:
+def browse_overview(snapshot: PortfolioSnapshot | None, history: list[PortfolioSnapshot]) -> None:
     """
     Show the dated portfolio totals, restricted assets and actual valuation history.
 
-    :param path: Path to the local database.
+    :param snapshot: The selected valuation, when saved.
+    :param history: Available valuations newest first.
     """
     st.title(tr("Podsumowanie portfela"))
-    snapshots = list_portfolios(path)
-    if not snapshots:
+    if snapshot is None:
         st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON."))
         return
-    by_day = {snapshot.as_of: snapshot for snapshot in snapshots}
-    selected = st.selectbox(
-        tr("Data wyceny"),
-        list(by_day),
-        format_func=widget_label(date_label),
-        key="overview-date",
-        filter_mode=None,
-    )
-    if selected is None:
-        return
-    snapshot = by_day[selected]
     totals = portfolio_totals(snapshot)
     col_net, col_investable, col_ikze = st.columns(3)
     col_net.metric(tr("Majątek netto"), _label(totals.net_worth))
@@ -184,5 +171,5 @@ def browse_overview(path: Path) -> None:
     col_zus.metric(tr("Zapis emerytalny ZUS"), _label(totals.zus))
     col_ppk.metric(tr("Środki emerytalne PPK"), _label(totals.ppk))
     _show_brokerage(snapshot)
-    if len(snapshots) > 1:
-        _show_history(snapshots)
+    if len(history) > 1:
+        _show_history(history)
