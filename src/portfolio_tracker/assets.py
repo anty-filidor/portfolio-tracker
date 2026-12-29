@@ -158,12 +158,13 @@ class ZusRecord(BaseModel):
 
 
 class PpkRecord(BaseModel):
-    """A separate PPK account and its dated value when available."""
+    """A separate PPK account and its dated values from the provider."""
 
     id: str | None = None
     name: str | None = None
     observation_date: ISODate | None = None
     market_value_pln: Amount | None = None
+    gain_pln: Amount | None = None
     status: str | None = None
 
 

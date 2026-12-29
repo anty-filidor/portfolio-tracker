@@ -151,6 +151,9 @@ pominąć nieznane `amount` lub podać `null`.
   dzień wyceny, a wykaz operacji dokumentuje m.in. zakupy. `reconciliation_reference` jest
   opcjonalną kontrolą wyniku i sum przy imporcie. `broker_statement_totals` i `caveats` są
   opcjonalnymi metadanymi źródłowymi.
+- W `retirement.ppk` podaj osobny rekord dla każdego rachunku. W polu `gain_pln` możesz zapisać
+  wynik podany przez instytucję PPK obok `market_value_pln` i daty `observation_date`. Pole `name`
+  może zawierać nazwę pracodawcy lub rachunku.
 
 Import przyjmuje również starsze pliki z `property` dla pojedynczej nieruchomości i
 `purchase_date_inferred` dla daty zakupu obligacji. Eksport edytowalny pomija pola domyślne i kursy,

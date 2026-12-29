@@ -440,21 +440,26 @@ def show_retirement(
         st.info(tr("W tej wycenie zapisano brak kont PPK."))
     else:
         st.caption(tr("Środki emerytalne z zasadami wypłaty właściwymi dla PPK."))
+        value_column = reporting.label("Wartość w {currency}")
+        gain_column = reporting.label("Wynik finansowy w {currency}")
         st.dataframe(
             financial_table(
                 [
                     {
                         tr("Konto"): row.name or row.id or "PPK",
-                        reporting.code: reporting.convert(row.market_value_pln),
+                        value_column: reporting.convert(row.market_value_pln),
+                        gain_column: reporting.convert(row.gain_pln),
                         tr("Stan na"): row.observation_date,
-                        "Status": row.status or "—",
                     }
                     for row in ppk
                 ],
-                pln=(reporting.code,),
+                pln=(value_column, gain_column),
             ),
             column_config={
-                reporting.code: st.column_config.NumberColumn(alignment="right"),
+                value_column: st.column_config.NumberColumn(alignment="right"),
+                gain_column: st.column_config.NumberColumn(
+                    alignment="right", help=tr("Wynik podany przez instytucję PPK.")
+                ),
                 tr("Stan na"): st.column_config.DateColumn(format=table_date_format()),
             },
             hide_index=True,

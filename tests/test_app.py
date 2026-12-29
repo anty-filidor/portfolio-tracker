@@ -264,6 +264,30 @@ def test_complete_dashboard_and_history(
     assert table["Gotówka i inwestycje z IKZE (PLN)"].tolist() == [Decimal(485), Decimal(460)]
 
 
+def test_ppk_shows_reported_results_separately_for_each_account(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    portfolio_seed["retirement"]["ppk"] = [
+        {"id": "test-ppk", "name": "Konto A", "market_value_pln": "70", "gain_pln": "-3.52"},
+        {"id": "another-ppk", "name": "Konto B", "market_value_pln": "24", "status": "legacy"},
+    ]
+    path = tmp_path / "private/portfolio.sqlite3"
+    save_portfolio(path, preview_portfolio(json.dumps(portfolio_seed).encode()))
+
+    app = AppTest.from_file(_APP).run()
+    app.sidebar.radio(key="dashboard-view").set_value("Emerytura").run()
+    assert not app.exception
+    table = app.main.dataframe[-1].value
+    assert table.columns.tolist() == ["Konto", "Wartość w PLN", "Wynik finansowy w PLN", "Stan na"]
+    assert table["Konto"].tolist() == ["Konto A", "Konto B"]
+    assert table["Wartość w PLN"].tolist() == [70, 24]
+    assert table["Wynik finansowy w PLN"].iloc[0] == Decimal("-3.52")
+    assert table["Wynik finansowy w PLN"].isna().tolist() == [False, True]
+
+
 def test_property_loss_is_red_when_a_local_comparison_is_missing(
     portfolio_seed: dict[str, Any],
     tmp_path: Path,

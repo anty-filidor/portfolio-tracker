@@ -322,6 +322,8 @@ _ENGLISH = {
     "Środki emerytalne z zasadami wypłaty właściwymi dla PPK.": (
         "Retirement assets subject to PPK withdrawal rules."
     ),
+    "Wynik finansowy w {currency}": "Financial result in {currency}",
+    "Wynik podany przez instytucję PPK.": "Result reported by the PPK provider.",
     "Wartość aktualna": "Current value",
     "Znana wartość aktualna": "Known current value",
     "Wartość nominalna": "Nominal value",
