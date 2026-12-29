@@ -14,8 +14,6 @@ class RetailBond(BaseModel):
 
     account_id: NonEmpty
     series: NonEmpty
-    bond_type: str | None = None
-    issue_lot: str | None = None
     quantity: Annotated[int, Field(strict=True, ge=0)] | None = None
     purchase_date: ISODate | None = None
     purchase_date_inferred: ISODate | None = None
@@ -176,7 +174,6 @@ class AssetDetails(SeedHeader):
             (
                 row.account_id,
                 row.series,
-                row.issue_lot,
                 row.purchase_date or row.purchase_date_inferred,
                 row.maturity_date,
             )

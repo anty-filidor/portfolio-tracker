@@ -34,6 +34,8 @@ datę wyceny. Brak danych oznacz `null`, a potwierdzony brak pozycji pustą list
 `brokerage_cash_flow_complete` ustaw na `true`, gdy plik ma pełną historię przepływów maklerskich od
 początku inwestowania. Gotowe potwierdzenie podglądu zapisuje dane w `private/portfolio.sqlite3`.
 
+Dla obligacji detalicznych podaj oznaczenie emisji w polu `series`, np. `COI0129`.
+
 Aby skorygować istniejącą datę, pobierz jej edytowalną wycenę z widoku **Kopie zapasowe**, zmień
 JSON i użyj **Import wyceny**. Zapis korekty wymaga zaznaczenia potwierdzenia. Poprzednia wersja
 jest zapisywana w archiwum i trafia do kopii zapasowej.

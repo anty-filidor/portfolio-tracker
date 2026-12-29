@@ -83,8 +83,13 @@ def test_atomic_import_keeps_previous_cash_and_refuses_unconfirmed_correction(
         save_portfolio(path, original, replace=original)
     assert read_portfolio(path, changed.as_of) == changed
     exported_seed = export_seed(changed)
-    assert all("estimate" not in row for row in json.loads(exported_seed)["cash_balances"])
+    exported_document = json.loads(exported_seed)
+    assert all("estimate" not in row for row in exported_document["cash_balances"])
+    for row in exported_document["retail_bond_lots"]:
+        assert "bond_type" not in row and "issue_lot" not in row
     assert preview_portfolio(exported_seed) == changed
+    exported_document["retail_bond_lots"][0].update(bond_type="COI", issue_lot="legacy")
+    assert preview_portfolio(json.dumps(exported_document).encode()) == changed
     backup = preview_backup(export_backup(path))
     assert backup.revisions[0].previous == original
 

@@ -76,8 +76,6 @@ def show_bonds(details: AssetDetails) -> None:
             {
                 tr("Rachunek"): tr(labels[row.account_id]),
                 tr("Seria"): row.series,
-                tr("Typ"): row.bond_type or "—",
-                tr("Partia"): row.issue_lot or "—",
                 tr("Jednostki"): row.quantity,
                 tr("Data zakupu"): date_label(row.purchase_date or row.purchase_date_inferred)
                 if row.purchase_date or row.purchase_date_inferred
