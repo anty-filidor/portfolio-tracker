@@ -276,6 +276,7 @@ _ENGLISH = {
     "Miejsca postojowe": "Parking spaces",
     "Parking w cenie": "Parking included in purchase price",
     "Wartość rynkowa": "Market value",
+    "Po odjęciu kredytów": "After deducting mortgages",
     "Saldo kredytu": "Mortgage balance",
     "Wartość netto": "Equity",
     "Cena zakupu": "Purchase price",
@@ -331,6 +332,7 @@ _ENGLISH = {
     "Subkonto": "Subaccount",
     "Kapitał początkowy": "Initial capital",
     "ZUS łącznie": "Total ZUS",
+    "PPK łącznie": "Total PPK",
     "Brak danych PPK w tej wycenie.": "This valuation has no PPK data.",
     "W tej wycenie zapisano brak kont PPK.": "This valuation records no PPK accounts.",
     "Środki emerytalne z zasadami wypłaty właściwymi dla PPK.": (

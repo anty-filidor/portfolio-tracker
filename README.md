@@ -36,6 +36,9 @@ Historia pojawia się po zapisaniu co najmniej dwóch wycen.
 
 ## Nieruchomości
 
+W nagłówku widać łączną wartość rynkową wszystkich nieruchomości z wybranej daty oraz ich łączną
+wartość po odjęciu kredytów.
+
 Lista rozwijana pokazuje nieruchomości z wybranej daty. W kluczu `properties` możesz podać kilka
 rekordów, każdy z własnym `id` i opcjonalną nazwą `name` widoczną na liście. Jeśli znasz miesiąc
 uzgodnienia ceny, podaj go w `price_agreed_month` w formacie `RRRR-MM`.
@@ -56,6 +59,11 @@ inflację można opcjonalnie podać w rekordzie nieruchomości obiekt `cpi` z po
 `"1.20"` dla wzrostu cen o 20%. Końcowy miesiąc odpowiada dacie szacunku. Wynik po inflacji jest
 przybliżony, bo stosuje jeden mnożnik do całego kosztu od miesiąca zakupu. Źródłem CPI mogą być
 [miesięczne wskaźniki GUS](https://stat.gov.pl/obszary-tematyczne/ceny-handel/wskazniki-cen/wskazniki-cen-towarow-i-uslug-konsumpcyjnych-pot-inflacja-/miesieczne-wskazniki-cen-towarow-i-uslug-konsumpcyjnych-od-1982-roku).
+
+## Emerytura
+
+Nagłówek pokazuje osobno zapis emerytalny ZUS oraz łączną wartość rachunków PPK. Pod nim są
+szczegóły ZUS i poszczególnych rachunków PPK.
 
 ## Model danych i architektura
 

@@ -6,7 +6,13 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from portfolio_tracker.assets import AssetDetails, BrokerageFlow, PropertyValuation, RetailBond
+from portfolio_tracker.assets import (
+    AssetDetails,
+    BrokerageFlow,
+    PropertyValuation,
+    RetailBond,
+    RetirementRecords,
+)
 from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
 
@@ -18,6 +24,9 @@ class Value:
     amount: Decimal | None
     partial: bool = False
     estimate: bool = False
+
+
+_UNAVAILABLE = Value(None, partial=True)
 
 
 @dataclass(frozen=True)
@@ -238,6 +247,39 @@ def property_price_comparison(record: PropertyValuation) -> PropertyPriceCompari
     return PropertyPriceComparison(last / first - 1, start, end)
 
 
+def property_totals(properties: list[PropertyValuation] | None) -> tuple[Value, Value]:
+    """
+    Aggregate market value and equity for all properties in one valuation.
+
+    :param properties: The reported properties, when known.
+
+    :returns: The property market value and equity in PLN.
+    """
+    if properties is None:
+        return _UNAVAILABLE, _UNAVAILABLE
+    approximate = any(row.approximate for row in properties)
+    return (
+        _value((row.estimated_market_value_pln for row in properties), estimate=approximate),
+        _value((property_results(row).equity for row in properties), estimate=approximate),
+    )
+
+
+def retirement_totals(retirement: RetirementRecords | None) -> tuple[Value, Value]:
+    """
+    Aggregate the pension entitlement and the PPK accounts separately.
+
+    :param retirement: The reported retirement records, when known.
+
+    :returns: The reported ZUS value and the subtotal of PPK account values in PLN.
+    """
+    if retirement is None:
+        return _UNAVAILABLE, _UNAVAILABLE
+    accounts = retirement.ppk_accounts
+    zus = _value((retirement.zus.total,)) if retirement.zus is not None else _UNAVAILABLE
+    ppk = _value(row.market_value_pln for row in accounts) if accounts is not None else _UNAVAILABLE
+    return zus, ppk
+
+
 def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
     """
     Combine dated values with one contribution per asset and explicit coverage.
@@ -246,11 +288,10 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
 
     :returns: Known PLN subtotals and estimate or missing flags.
     """
-    unavailable = Value(None, partial=True)
     holdings = snapshot.securities.holdings if snapshot.securities is not None else None
     accounts = {a.id: a for a in snapshot.securities.accounts} if snapshot.securities else {}
     positions = snapshot.cash.positions if snapshot.cash is not None else None
-    cash = investable_cash = ikze_cash = unavailable
+    cash = investable_cash = ikze_cash = _UNAVAILABLE
     if positions is not None:
 
         def balances(ikze: bool | None) -> Value:
@@ -258,7 +299,7 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
             return _value(p.value_pln for p in rows)
 
         cash, investable_cash, ikze_cash = balances(None), balances(False), balances(True)
-    securities = investable_securities = ikze_securities = unavailable
+    securities = investable_securities = ikze_securities = _UNAVAILABLE
     if holdings is not None:
         securities = _value(row.value_pln for row in holdings)
         investable_securities = _value(
@@ -269,29 +310,13 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
         )
 
     details = snapshot.details
-    bonds = market = equity = zus = ppk = unavailable
-    if details is not None:
-        if details.retail_bond_lots is not None:
-            bonds = _value(
-                bond_pln(row.market_value, row.currency, details)
-                for row in details.retail_bond_lots
-            )
-        properties = details.properties_reported
-        if properties is not None:
-            approximate = any(row.approximate for row in properties)
-            market = _value(
-                (row.estimated_market_value_pln for row in properties), estimate=approximate
-            )
-            equity = _value(
-                (property_results(row).equity for row in properties), estimate=approximate
-            )
-        retirement = details.retirement
-        if retirement is not None:
-            if retirement.zus is not None:
-                zus = _value((retirement.zus.total,))
-            ppk_accounts = retirement.ppk_accounts
-            if ppk_accounts is not None:
-                ppk = _value(row.market_value_pln for row in ppk_accounts)
+    bonds = _UNAVAILABLE
+    if details is not None and details.retail_bond_lots is not None:
+        bonds = _value(
+            bond_pln(row.market_value, row.currency, details) for row in details.retail_bond_lots
+        )
+    market, equity = property_totals(details.properties_reported if details is not None else None)
+    zus, ppk = retirement_totals(details.retirement if details is not None else None)
 
     return PortfolioTotals(
         cash,

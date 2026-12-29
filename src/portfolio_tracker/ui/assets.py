@@ -20,6 +20,7 @@ from portfolio_tracker.ui.formatting import (
 )
 from portfolio_tracker.ui.i18n import tr, widget_label
 from portfolio_tracker.ui.reporting import ReportingCurrency
+from portfolio_tracker.ui.valuation import show_later_ppk_dates, show_valuation_metrics
 from portfolio_tracker.valuation import (
     PropertyResult,
     bond_maturities_by_quarter,
@@ -27,6 +28,8 @@ from portfolio_tracker.valuation import (
     bond_values_by_type,
     property_price_comparison,
     property_results,
+    property_totals,
+    retirement_totals,
 )
 
 
@@ -353,6 +356,14 @@ def show_property(
     if properties is None:
         st.info(tr("Brak danych o nieruchomościach w tej wycenie."))
         return
+    market, equity = property_totals(properties)
+    show_valuation_metrics(
+        [
+            (tr("Wartość rynkowa"), market),
+            (tr("Po odjęciu kredytów"), equity),
+        ],
+        reporting,
+    )
     if not properties:
         st.info(tr("W tej wycenie zapisano brak nieruchomości."))
         return
@@ -420,8 +431,14 @@ def show_retirement(
     :param details: Saved details for the selected date.
     :param reporting: The reporting currency and rate for this valuation.
     """
-    st.subheader("ZUS")
     records = details.retirement
+    if records is not None:
+        zus_total, ppk_total = retirement_totals(records)
+        show_valuation_metrics(
+            [(tr("ZUS łącznie"), zus_total), (tr("PPK łącznie"), ppk_total)], reporting
+        )
+        show_later_ppk_dates(records, details.as_of)
+    st.subheader("ZUS")
     pension = records.zus if records is not None else None
     if pension is None:
         st.info(tr("Brak zapisu ZUS w tej wycenie."))

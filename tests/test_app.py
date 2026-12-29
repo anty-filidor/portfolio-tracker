@@ -222,6 +222,10 @@ def test_complete_dashboard_and_history(
             assert timeline["encoding"]["x"]["timeUnit"] == "utcyearquarter"
             assert timeline["encoding"]["y"]["field"] == "units"
         elif section == "Nieruchomości":
+            assert [(metric.label, metric.value) for metric in app.main.metric] == [
+                ("Wartość rynkowa · PLN", "600,00"),
+                ("Po odjęciu kredytów · PLN", "500,00"),
+            ]
             assert app.selectbox(key="property-record").options == ["Miejscowość testowa"]
             assert "Cena ustalona (sierpień 2020) · Szacunek na 19.02.2025" in [
                 item.value for item in app.main.caption
@@ -242,6 +246,10 @@ def test_complete_dashboard_and_history(
             assert app.get("link_button")[0].proto.url.endswith("moduleId=modulRCN")
             assert len(app.dataframe) == 1
         elif section == "Emerytura":
+            assert [(metric.label, metric.value) for metric in app.main.metric] == [
+                ("ZUS łącznie · PLN", "650,00"),
+                ("PPK łącznie · PLN", "70,00"),
+            ]
             assert [heading.value for heading in app.main.subheader] == ["ZUS", "PPK"]
 
     portfolio_seed["as_of"] = "2025-03-20"
@@ -294,6 +302,10 @@ def test_ppk_shows_reported_results_separately_for_each_account(
     )
     app.sidebar.radio(key="dashboard-view").set_value("Emerytura").run()
     assert not app.exception
+    assert [metric.value for metric in app.main.metric] == ["650,00", "94,00"]
+    assert any(
+        item.value == "PPK według późniejszych raportów · 21.02.2025" for item in app.main.caption
+    )
     table = app.main.dataframe[-1].value
     assert table.columns.tolist() == ["Konto", "Wartość w PLN", "Wynik finansowy w PLN", "Stan na"]
     assert table["Konto"].tolist() == ["Konto A", "Konto B"]
@@ -342,6 +354,10 @@ def test_property_selector_uses_names_and_available_properties_for_each_date(
     assert selector.options == ["Miejscowość testowa", "Drugie mieszkanie"]
     selector.set_value("second-property").run()
     assert not app.exception
+    assert [metric.value for metric in app.main.metric] == [
+        "1\u202f200,00",
+        "1\u202f000,00",
+    ]
     assert app.main.markdown[0].value == "## :green[+20,00]"
     assert app.dataframe[0].value["PLN"].tolist() == [500, 80, 600]
 

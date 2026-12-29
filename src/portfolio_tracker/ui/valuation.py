@@ -1,11 +1,13 @@
 """Render valuation amounts and data coverage consistently across views."""
 
 from collections.abc import Sequence
+from datetime import date
 from decimal import Decimal
 
 import streamlit as st
 
-from portfolio_tracker.ui.formatting import financial_table
+from portfolio_tracker.assets import RetirementRecords
+from portfolio_tracker.ui.formatting import date_label, financial_table, pln_text
 from portfolio_tracker.ui.i18n import tr
 from portfolio_tracker.ui.reporting import ReportingCurrency
 from portfolio_tracker.valuation import Value
@@ -29,6 +31,47 @@ def valuation_status(value: Value, reporting: ReportingCurrency) -> str:
     if value.partial:
         return tr("Częściowa")
     return tr("Szacunek") if value.estimate else tr("Dostępna")
+
+
+def show_valuation_metrics(rows: Sequence[tuple[str, Value]], reporting: ReportingCurrency) -> None:
+    """
+    Render labelled valuation cards with relevant coverage and estimate notes.
+
+    :param rows: The localised labels and PLN valuations to present.
+    :param reporting: The reporting currency and rate for this valuation.
+    """
+    for column, (label, value) in zip(st.columns(len(rows)), rows, strict=True):
+        column.metric(
+            f"{label} · {reporting.code}",
+            pln_text(reporting.convert(value.amount)),
+            border=True,
+        )
+        status = valuation_status(value, reporting)
+        if status != tr("Dostępna"):
+            column.caption(status)
+
+
+def show_later_ppk_dates(retirement: RetirementRecords, as_of: date) -> None:
+    """
+    Identify later PPK report dates attached to the selected valuation.
+
+    :param retirement: The reported retirement records.
+    :param as_of: The selected valuation date.
+    """
+    dates = sorted(
+        {
+            row.observation_date
+            for row in retirement.ppk_accounts or ()
+            if row.observation_date is not None and row.observation_date > as_of
+        }
+    )
+    if dates:
+        st.caption(
+            tr(
+                "PPK według późniejszych raportów · {dates}",
+                dates=" · ".join(date_label(day) for day in dates),
+            )
+        )
 
 
 def show_valuation_table(
