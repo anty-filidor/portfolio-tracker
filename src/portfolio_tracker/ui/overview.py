@@ -237,6 +237,22 @@ def browse_overview(
             reporting,
         )
         st.caption(tr("IKZE jest częścią majątku netto. ZUS i PPK są wykazane osobno."))
+        retirement = snapshot.details.retirement if snapshot.details is not None else None
+        if retirement is not None:
+            later_dates = sorted(
+                {
+                    row.observation_date
+                    for row in retirement.ppk_accounts or ()
+                    if row.observation_date is not None and row.observation_date > snapshot.as_of
+                }
+            )
+            if later_dates:
+                st.caption(
+                    tr(
+                        "PPK według późniejszych raportów · {dates}",
+                        dates=" · ".join(date_label(day) for day in later_dates),
+                    )
+                )
 
     result = brokerage_result(snapshot)
     if result is not None:

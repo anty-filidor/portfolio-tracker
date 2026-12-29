@@ -132,6 +132,22 @@ def test_property_price_comparison_uses_dated_medians(
         assert comparison.period_end == date(2025, 2, 19)
 
 
+def test_ppk_report_can_be_explicitly_attached_to_an_earlier_valuation(
+    portfolio_seed: dict[str, Any],
+) -> None:
+    record = portfolio_seed["retirement"]["ppk"][0]
+    record.update(observation_date="2025-02-21", gain_pln="2.50", source="Synthetic PPK report")
+    with pytest.raises(SeedImportError, match="późniejszą od daty wyceny"):
+        preview_portfolio(json.dumps(portfolio_seed).encode())
+
+    record["include_later_observation"] = True
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    assert snapshot.as_of == date(2025, 2, 20)
+    assert preview_portfolio(export_seed(snapshot)) == snapshot
+    assert portfolio_totals(snapshot).ppk.amount == Decimal(70)
+    assert portfolio_totals(snapshot).net_worth.amount == Decimal(960)
+
+
 def test_brokerage_benchmark_includes_cash_from_legacy_brokerage_accounts(
     portfolio_seed: dict[str, Any],
 ) -> None:

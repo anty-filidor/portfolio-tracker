@@ -275,13 +275,23 @@ def test_ppk_shows_reported_results_separately_for_each_account(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     portfolio_seed["retirement"]["ppk"] = [
-        {"id": "test-ppk", "name": "Konto A", "market_value_pln": "70", "gain_pln": "-3.52"},
+        {
+            "id": "test-ppk",
+            "name": "Konto A",
+            "market_value_pln": "70",
+            "gain_pln": "-3.52",
+            "observation_date": "2025-02-21",
+            "include_later_observation": True,
+        },
         {"id": "another-ppk", "name": "Konto B", "market_value_pln": "24", "status": "legacy"},
     ]
     path = tmp_path / "private/portfolio.sqlite3"
     save_portfolio(path, preview_portfolio(json.dumps(portfolio_seed).encode()))
 
     app = AppTest.from_file(_APP).run()
+    assert any(
+        "PPK według późniejszych raportów · 21.02.2025" == item.value for item in app.caption
+    )
     app.sidebar.radio(key="dashboard-view").set_value("Emerytura").run()
     assert not app.exception
     table = app.main.dataframe[-1].value
@@ -290,6 +300,7 @@ def test_ppk_shows_reported_results_separately_for_each_account(
     assert table["Wartość w PLN"].tolist() == [70, 24]
     assert table["Wynik finansowy w PLN"].iloc[0] == Decimal("-3.52")
     assert table["Wynik finansowy w PLN"].isna().tolist() == [False, True]
+    assert table["Stan na"].iloc[0] == date(2025, 2, 21)
 
 
 def test_property_loss_is_red_when_a_local_comparison_is_missing(

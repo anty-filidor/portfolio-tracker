@@ -174,6 +174,8 @@ class PpkRecord(BaseModel):
     observation_date: ISODate | None = None
     market_value_pln: Amount | None = None
     gain_pln: Amount | None = None
+    source: NonEmpty | None = None
+    include_later_observation: StrictBool = False
     status: str | None = None
 
 
@@ -269,7 +271,11 @@ class AssetDetails(SeedHeader):
         dates.extend(row.valuation_date for row in properties if row.valuation_date is not None)
         if self.retirement is not None:
             accounts_ppk = self.retirement.ppk_accounts or []
-            dates.extend(row.observation_date for row in accounts_ppk if row.observation_date)
+            dates.extend(
+                row.observation_date
+                for row in accounts_ppk
+                if row.observation_date is not None and not row.include_later_observation
+            )
             ids = [row.id for row in accounts_ppk if row.id is not None]
             if len(set(ids)) != len(ids):
                 raise ValueError("Plik zawiera powtórzone konto PPK.")

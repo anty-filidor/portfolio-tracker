@@ -158,7 +158,10 @@ pominąć nieznane `amount` lub podać `null`.
   opcjonalnymi metadanymi źródłowymi.
 - W `retirement.ppk` podaj osobny rekord dla każdego rachunku. W polu `gain_pln` możesz zapisać
   wynik podany przez instytucję PPK obok `market_value_pln` i daty `observation_date`. Pole `name`
-  może zawierać nazwę pracodawcy lub rachunku.
+  może zawierać nazwę pracodawcy lub rachunku. Jeśli dołączasz późniejszy raport PPK do
+  wcześniejszej wyceny portfela, wpisz jego rzeczywistą datę w `observation_date`, nazwę dokumentu w
+  `source` i ustaw `include_later_observation` na `true`. Podsumowanie oznacza datę dołączonego
+  raportu.
 
 Import przyjmuje również starsze pliki z `property` dla pojedynczej nieruchomości i
 `purchase_date_inferred` dla daty zakupu obligacji. Eksport edytowalny pomija pola domyślne i kursy,

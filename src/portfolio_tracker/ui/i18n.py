@@ -107,6 +107,7 @@ _ENGLISH = {
     "Status wyceny": "Valuation status",
     "Zapis emerytalny ZUS": "ZUS pension record",
     "Środki emerytalne PPK": "PPK retirement assets",
+    "PPK według późniejszych raportów · {dates}": "PPK from later reports · {dates}",
     # Cash and securities.
     "Wartość gotówki": "Cash value",
     "W tej wycenie zapisano brak sald gotówki.": "This valuation records no cash balances.",
