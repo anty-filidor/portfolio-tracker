@@ -4,10 +4,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pyarrow import ipc  # type: ignore[import-untyped]
 from streamlit.testing.v1 import AppTest
 
 from portfolio_tracker.cash import preview_cash_seed
 from portfolio_tracker.portfolio import preview_portfolio, save_portfolio
+from portfolio_tracker.securities import preview_securities_seed
+from portfolio_tracker.securities_storage import save_securities_snapshot
 from portfolio_tracker.storage import save_cash_snapshot
 
 _APP = Path(__file__).resolve().parents[1] / "app.py"
@@ -133,7 +136,7 @@ def test_securities_import_and_purchase_panel(
     app.session_state["holdings-2025-02-20-Wszystkie"] = {"selection": {"rows": [1]}}
     app.run()
     assert not app.exception
-    assert app.subheader[-1].value == "Historia zakupów"
+    assert any(heading.value == "Historia zakupów" for heading in app.subheader)
     assert app.dataframe[1].value["Jednostki"].tolist() == [3]
 
     app.segmented_control(key="securities-grouping").set_value("Według instrumentu").run()
@@ -206,6 +209,67 @@ def test_complete_dashboard_and_history(
     assert len(app.dataframe[-1].value) == 2
 
 
+def test_exposure_charts_combine_stocks_and_funds(
+    securities_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    private = tmp_path / "private"
+    private.mkdir()
+    (private / "stock-sectors.json").write_text('{"ZZ0000000022": "technology"}', encoding="utf-8")
+    fund = securities_seed["exchange_positions"][0]
+    fund.update(exposure="technology", currency="PLN", cost_basis="100", market_value="125")
+    securities_seed["exchange_positions"].extend(
+        [
+            dict(
+                fund,
+                isin="ZZ0000000022",
+                instrument_type="stock",
+                exposure="equity",
+                market_value="90",
+            ),
+            dict(
+                fund,
+                isin="ZZ0000000033",
+                instrument_type="stock",
+                exposure="equity",
+                cost_basis=None,
+            ),
+            dict(
+                fund,
+                isin="ZZ0000000044",
+                instrument_type="stock",
+                exposure="financials",
+                market_value="70",
+            ),
+        ]
+    )
+    save_securities_snapshot(
+        private / "portfolio.sqlite3", preview_securities_seed(json.dumps(securities_seed).encode())
+    )
+
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.radio(key="dashboard-view").set_value("Papiery wartościowe").run()
+    assert not app.exception
+    table = app.dataframe[0].value
+    assert set(table.loc[table["Typ"] == "Akcje", "Ekspozycja"]) == {
+        "Technologia",
+        "Nieokreślona",
+        "Finanse",
+    }
+    cost, gain = [
+        {
+            row["exposure"]: row["amount"]
+            for row in ipc.open_stream(chart.proto.data.data).read_all().to_pylist()
+        }
+        for chart in app.get("vega_lite_chart")
+    ]
+    assert cost == {"Technologia": 200, "Finanse": 100}
+    assert gain == {"Technologia": 15, "Finanse": -30}
+    assert any("kwoty dostępne w PLN" in caption.value for caption in app.caption)
+
+
 def test_correction_requires_separate_confirmation(
     portfolio_seed: dict[str, Any],
     tmp_path: Path,
@@ -270,11 +334,11 @@ def test_language_switch_preserves_date_and_translates_dashboard(
     assert app.dataframe[0].value["Exposure"].tolist() == ["Technology"]
     app.session_state["holdings-2025-03-20-Wszystkie"] = {"selection": {"rows": [0]}}
     app.run()
-    assert app.subheader[-1].value == "Purchase history"
+    assert any(heading.value == "Purchase history" for heading in app.subheader)
     assert app.dataframe[1].value["Settlement date"].tolist() == [date(2025, 2, 15)]
     app.sidebar.selectbox(key="dashboard-language").set_value("pl").run()
     assert app.title[0].value == "Papiery wartościowe"
-    assert app.subheader[-1].value == "Historia zakupów"
+    assert any(heading.value == "Historia zakupów" for heading in app.subheader)
 
 
 def test_english_preference_in_link_translates_import_errors(

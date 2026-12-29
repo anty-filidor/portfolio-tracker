@@ -29,7 +29,8 @@ from portfolio_tracker.storage import SnapshotConflict, read_cash_snapshot, save
         ("ETF", "Example MSCI World ETF", "technology", "technology"),
         ("ETF", "Example Unlabelled ETF", None, None),
         ("ETC", "Example Gold ETC", "gold", "gold"),
-        ("stock", "Example Technology Company", "equity", "equity"),
+        ("stock", "Example Technology Company", "equity", None),
+        ("stock", "Example Technology Company", "technology", "technology"),
     ],
 )
 def test_exposure_category(

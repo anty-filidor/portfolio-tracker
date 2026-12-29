@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import streamlit as st
+from pydantic import ValidationError
 from streamlit.elements.lib.column_types import ColumnConfig
 
 from portfolio_tracker.formatting import date_label, decimal_text, pln_text, wrapper_label
@@ -12,8 +13,10 @@ from portfolio_tracker.i18n import diagnostic_text, is_english, tr, widget_label
 from portfolio_tracker.securities import (
     Holding,
     SecuritiesSnapshot,
+    exposures_by_isin,
     preview_securities_seed,
     purchases_for,
+    read_stock_sectors,
 )
 from portfolio_tracker.securities_storage import (
     list_securities_snapshots,
@@ -33,10 +36,9 @@ def _kind_label(kind: str) -> str:
     return tr("Akcje") if kind == "stock" else tr(kind)
 
 
-def _exposure_label(row: Holding) -> str:
-    exposure = row.exposure_category
+def _exposure_label(exposure: str | None) -> str:
     if exposure is None:
-        return "—"
+        return tr("Nieokreślona")
     return tr(
         {
             "bond": "Obligacje",
@@ -49,8 +51,27 @@ def _exposure_label(row: Holding) -> str:
             "global_equities": "Akcje globalne",
             "us_equities": "Akcje USA",
             "technology": "Technologia",
+            "financials": "Finanse",
+            "industrials": "Przemysł",
+            "health_care": "Ochrona zdrowia",
+            "consumer_discretionary": "Dobra uznaniowe",
+            "consumer_staples": "Dobra podstawowe",
+            "communication_services": "Komunikacja",
+            "energy": "Energia",
+            "materials": "Materiały",
+            "utilities": "Usługi komunalne",
+            "real_estate": "Nieruchomości",
         }.get(exposure, exposure)
     )
+
+
+def _exposures(path: Path, snapshot: SecuritiesSnapshot) -> dict[str, str | None]:
+    try:
+        stock_sectors = read_stock_sectors(path.with_name("stock-sectors.json"))
+    except (OSError, ValidationError):
+        st.warning(tr("Sprawdź format lokalnego pliku stock-sectors.json."))
+        stock_sectors = {}
+    return exposures_by_isin(snapshot.holdings, stock_sectors)
 
 
 def _account_label(account: SeedAccount) -> str:
@@ -101,6 +122,7 @@ def _groups(holdings: list[Holding], grouped: bool) -> list[tuple[Holding, ...]]
 def _position_rows(
     groups: list[tuple[Holding, ...]],
     accounts: dict[str, SeedAccount],
+    exposures: dict[str, str | None],
     *,
     grouped: bool,
 ) -> list[dict[str, str | int | float | None]]:
@@ -117,7 +139,7 @@ def _position_rows(
             {
                 "Instrument": first.instrument_name,
                 tr("Typ"): _kind_label(first.instrument_type),
-                tr("Ekspozycja"): _exposure_label(first),
+                tr("Ekspozycja"): _exposure_label(exposures[first.isin]),
                 tr("Konta") if grouped else tr("Konto"): (
                     len(group) if grouped else _account_label(accounts[first.account_id])
                 ),
@@ -174,6 +196,88 @@ def _show_summary(holdings: list[Holding]) -> None:
         border=True,
     )
     count.metric(tr("Instrumenty"), len({row.isin for row in holdings}), border=True)
+
+
+def _show_exposure_chart(
+    amounts: dict[str, list[Decimal | None]], label: str, *, signed: bool = False
+) -> None:
+    totals: dict[str, Decimal] = {}
+    for exposure, values in amounts.items():
+        known = [value for value in values if value is not None]
+        if known:
+            totals[exposure] = sum(known, Decimal(0))
+
+    if not totals:
+        st.info(tr("Brak kwot w PLN dla wybranych pozycji."))
+        return
+    if any(value is None for values in amounts.values() for value in values):
+        st.caption(tr("Słupki obejmują kwoty dostępne w PLN."))
+
+    order = sorted(totals, key=lambda exposure: (-totals[exposure], exposure))
+    rows = [
+        {
+            "exposure": exposure,
+            "amount": _number(totals[exposure]),
+            "amount_pln": f"{pln_text(totals[exposure])} PLN",
+        }
+        for exposure in order
+    ]
+    color: dict[str, object] = {
+        "field": "exposure",
+        "type": "nominal",
+        "scale": {"scheme": "tableau10"},
+        "legend": None,
+    }
+    if signed:
+        color = {"condition": {"test": "datum.amount < 0", "value": "#D05965"}, "value": "#32806F"}
+
+    st.vega_lite_chart(
+        rows,
+        spec={
+            "height": max(64, len(rows) * 32),
+            "autosize": {"type": "fit-x", "contains": "padding"},
+            "mark": {"type": "bar", "height": {"band": 0.62}, "cornerRadiusEnd": 3},
+            "encoding": {
+                "x": {
+                    "field": "amount",
+                    "type": "quantitative",
+                    "title": label,
+                    "scale": {"zero": True},
+                },
+                "y": {
+                    "field": "exposure",
+                    "type": "nominal",
+                    "sort": order,
+                    "title": None,
+                    "axis": {"labelLimit": 200},
+                },
+                "color": color,
+                "tooltip": [
+                    {"field": "exposure", "title": tr("Ekspozycja")},
+                    {"field": "amount_pln", "title": label},
+                ],
+            },
+        },
+        width="stretch",
+        alt=label,
+    )
+
+
+def _show_exposure_breakdown(holdings: list[Holding], exposures: dict[str, str | None]) -> None:
+    costs: dict[str, list[Decimal | None]] = defaultdict(list)
+    gains: dict[str, list[Decimal | None]] = defaultdict(list)
+    for row in holdings:
+        label = _exposure_label(exposures[row.isin])
+        costs[label].append(row.cost_pln)
+        gains[label].append(row.gain_pln)
+
+    st.subheader(tr("Podsumowanie według ekspozycji"))
+    st.caption(tr("Wybrane pozycje według głównej ekspozycji instrumentu, w PLN na dzień wyceny."))
+    cost, gain = st.tabs([tr("Koszt nabycia"), tr("Wynik niezrealizowany")])
+    with cost:
+        _show_exposure_chart(costs, tr("Koszt nabycia w PLN"))
+    with gain:
+        _show_exposure_chart(gains, tr("Wynik niezrealizowany w PLN"), signed=True)
 
 
 def _show_purchases(snapshot: SecuritiesSnapshot, holding: Holding) -> None:
@@ -282,6 +386,7 @@ def browse_securities(path: Path) -> None:
         return
 
     accounts = {account.id: account for account in snapshot.accounts}
+    exposures = _exposures(path, snapshot)
     wrappers = {wrapper_label(accounts[row.account_id].wrapper) for row in snapshot.holdings}
     wrapper = account_col.selectbox(
         tr("Typ konta"),
@@ -337,7 +442,7 @@ def browse_securities(path: Path) -> None:
 
     st.caption(tr("Wybierz wiersz, aby otworzyć szczegóły i historię zakupów."))
     event = st.dataframe(
-        _position_rows(groups, accounts, grouped=grouped),
+        _position_rows(groups, accounts, exposures, grouped=grouped),
         column_config=_position_columns(grouped=grouped),
         hide_index=True,
         width="stretch",
@@ -348,6 +453,7 @@ def browse_securities(path: Path) -> None:
     selected = event.selection.rows[0] if event.selection.rows else 0
     if 0 <= selected < len(groups):
         _show_details(snapshot, groups[selected], accounts)
+    _show_exposure_breakdown(holdings, exposures)
 
 
 def import_securities(path: Path) -> None:
@@ -378,13 +484,14 @@ def import_securities(path: Path) -> None:
     )
     if preview.holdings:
         accounts = {account.id: account for account in preview.accounts}
+        exposures = _exposures(path, preview)
         st.dataframe(
             [
                 {
                     "Instrument": row.instrument_name,
                     "ISIN": row.isin,
                     tr("Typ"): _kind_label(row.instrument_type),
-                    tr("Ekspozycja"): _exposure_label(row),
+                    tr("Ekspozycja"): _exposure_label(exposures[row.isin]),
                     tr("Konto"): _account_label(accounts[row.account_id]),
                     tr("Jednostki"): _number(row.quantity),
                     tr("Wartość"): _money(row.market_value, row.currency, exact=True),
