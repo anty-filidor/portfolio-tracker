@@ -154,7 +154,11 @@ def _browse_cash() -> None:
         return
 
     as_of = st.selectbox(
-        tr("Data wyceny"), dates, format_func=widget_label(date_label), key="cash-date"
+        tr("Data wyceny"),
+        dates,
+        format_func=widget_label(date_label),
+        key="cash-date",
+        filter_mode=None,
     )
     if as_of is None:
         return
@@ -200,6 +204,7 @@ def _show_import() -> None:
         ["Cały portfel", "Gotówka", "Papiery wartościowe"],
         key="import-scope",
         format_func=widget_label(tr),
+        filter_mode=None,
     )
     if scope == "Gotówka":
         _import_cash()
@@ -238,6 +243,7 @@ def _show_dashboard(language: Language) -> None:
         index=1 if language == "en" else 0,
         format_func=LANGUAGE_NAMES.__getitem__,
         key="dashboard-language",
+        filter_mode=None,
     )
     try:
         if view == "Import wyceny":

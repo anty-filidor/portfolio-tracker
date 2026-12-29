@@ -148,6 +148,7 @@ def manage_backups(path: Path) -> None:
             list(editable),
             format_func=widget_label(date_label),
             key="correction-date",
+            filter_mode=None,
         )
         if day is not None:
             st.download_button(
