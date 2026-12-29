@@ -77,6 +77,8 @@ def test_cash_pane_shows_reserve_currency_chart_without_estimate_column(
     charts = app.get("vega_lite_chart")
     assert len(charts) == 1
     spec = json.loads(getattr(charts[0], "proto").spec)
+    assert spec["autosize"]["type"] == "fit-x"
+    assert 0 < spec["layer"][0]["mark"]["height"]["band"] < 1
     colors = spec["layer"][0]["encoding"]["color"]
     assert colors["field"] == "currency"
     assert len(set(colors["scale"]["range"])) > 1

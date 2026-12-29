@@ -93,6 +93,7 @@ def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
         rows,
         spec={
             "height": max(64, len(rows) * 38),
+            "autosize": {"type": "fit-x", "contains": "padding"},
             "encoding": {
                 "y": {"field": "currency", "type": "nominal", "sort": "-x", "title": None},
                 "x": {
@@ -110,7 +111,7 @@ def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
             },
             "layer": [
                 {
-                    "mark": {"type": "bar", "size": 22, "cornerRadiusEnd": 3},
+                    "mark": {"type": "bar", "height": {"band": 0.65}, "cornerRadiusEnd": 3},
                     "encoding": {
                         "color": {
                             "field": "currency",
