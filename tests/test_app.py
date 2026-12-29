@@ -227,7 +227,7 @@ def test_exposure_charts_combine_stocks_and_funds(
     monkeypatch.chdir(tmp_path)
     private = tmp_path / "private"
     private.mkdir()
-    (private / "stock-sectors.json").write_text('{"ZZ0000000022": "technology"}', encoding="utf-8")
+    (private / "stock-sectors.json").write_text('{"ZZ0000000022": "45"}', encoding="utf-8")
     fund = securities_seed["exchange_positions"][0]
     fund.update(exposure="technology", currency="PLN", cost_basis="100", market_value="125")
     securities_seed["exchange_positions"].extend(

@@ -131,6 +131,8 @@ _ENGLISH = {
     "Komunikacja": "Communication services",
     "Energia": "Energy",
     "Materiały": "Materials",
+    "Metale i górnictwo": "Metals & mining",
+    "Motoryzacja": "Automotive",
     "Usługi komunalne": "Utilities",
     "Podsumowanie według ekspozycji": "Exposure breakdown",
     "Wybrane pozycje według głównej ekspozycji instrumentu, w PLN na dzień wyceny.": (
