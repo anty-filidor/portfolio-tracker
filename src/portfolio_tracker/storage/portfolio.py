@@ -50,7 +50,12 @@ CREATE TABLE IF NOT EXISTS snapshot_revisions (
 );
 COMMIT;
 """
-_ROW_SECTIONS = ("retail_bond_lots", "properties", "brokerage_cash_flow_benchmark_rows")
+_ROW_SECTIONS = (
+    "retail_bond_lots",
+    "properties",
+    "physical_metals",
+    "brokerage_cash_flow_benchmark_rows",
+)
 
 
 @dataclass(frozen=True)

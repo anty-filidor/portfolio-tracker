@@ -148,6 +148,46 @@ def test_ppk_report_can_be_explicitly_attached_to_an_earlier_valuation(
     assert portfolio_totals(snapshot).net_worth.amount == Decimal(960)
 
 
+def test_physical_metals_are_separate_and_survive_backup(
+    portfolio_seed: dict[str, Any], tmp_path: Path
+) -> None:
+    portfolio_seed["physical_metals"] = [
+        {
+            "id": "test-bar",
+            "metal": "gold",
+            "kind": "bar",
+            "weight_g": "2.5",
+            "purchase_period": "2021",
+            "purchase_price_pln": "300",
+            "market_value_pln": "430.20",
+            "valuation_date": "2025-02-20",
+            "source": "synthetic.pdf",
+        }
+    ]
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    totals = portfolio_totals(snapshot)
+    assert totals.physical_metals is not None
+    assert totals.physical_metals.amount == Decimal("430.20")
+    assert totals.physical_metals.estimate
+    assert totals.net_worth.amount == Decimal("1390.20")
+    assert totals.investable.amount == Decimal("640.20")
+    assert totals.cash_and_investments(include_ikze=True).amount == Decimal("890.20")
+    assert totals.securities.amount == Decimal(150)
+
+    path = tmp_path / "portfolio.sqlite3"
+    assert save_portfolio(path, snapshot)
+    assert read_portfolio(path, snapshot.as_of) == snapshot
+    assert preview_portfolio(export_seed(snapshot)) == snapshot
+    backup = preview_backup(export_backup(path))
+    restored = tmp_path / "restored.sqlite3"
+    assert restore_backup(restored, backup) == 1
+    assert read_portfolio(restored, snapshot.as_of) == snapshot
+
+    portfolio_seed["physical_metals"][0]["valuation_date"] = "2025-02-21"
+    with pytest.raises(SeedImportError, match="późniejszą od daty wyceny"):
+        preview_portfolio(json.dumps(portfolio_seed).encode())
+
+
 def test_brokerage_benchmark_includes_cash_from_legacy_brokerage_accounts(
     portfolio_seed: dict[str, Any],
 ) -> None:

@@ -206,7 +206,7 @@
         <mxCell id="detail_rows-line-2" value="data · JSON" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
           <mxGeometry x="17" y="99" width="224" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="detail_rows-line-3" value="Partie obligacji, nieruchomości" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
+        <mxCell id="detail_rows-line-3" value="Obligacje, nieruchomości, kruszce" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
           <mxGeometry x="17" y="123" width="224" height="22" as="geometry" />
         </mxCell>
         <mxCell id="detail_rows-line-4" value="i przepływy maklerskie" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="detail_rows">
@@ -486,10 +486,10 @@
         <mxCell id="net-name" value="Majątek netto" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#125B50;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="net">
           <mxGeometry x="18" y="9" width="486" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="net-line-0" value="Gotówka + papiery + obligacje + wartość netto nieruchomości" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="net">
+        <mxCell id="net-line-0" value="Gotówka + papiery + obligacje + kruszce fizyczne" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="net">
           <mxGeometry x="17" y="51" width="492" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="net-line-1" value="IKZE jest częścią tych aktywów." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="net">
+        <mxCell id="net-line-1" value="oraz wartość nieruchomości po odjęciu kredytów." style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="net">
           <mxGeometry x="17" y="75" width="492" height="22" as="geometry" />
         </mxCell>
         <mxCell id="separate" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
@@ -581,6 +581,42 @@
         </mxCell>
         <mxCell id="pension-summary" value="" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;strokeWidth=1.6;strokeColor=#526E88;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=1;entryPerimeter=1;endArrow=block;endFill=1;" edge="1" parent="1" source="pension" target="separate">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="metals" value="" style="rounded=1;arcSize=8;strokeColor=#A5B6C7;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="44" y="616" width="250" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="metals-accent" value="" style="rounded=1;arcSize=12;fillColor=#FFF0D7;strokeColor=none;" vertex="1" parent="metals">
+          <mxGeometry x="9" y="9" width="232" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="metals-name" value="Kruszce fizyczne" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=17;fontColor=#754610;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="metals">
+          <mxGeometry x="18" y="9" width="214" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="metals-line-0" value="Sztabki i monety" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=1;rounded=0;" vertex="1" parent="metals">
+          <mxGeometry x="17" y="51" width="220" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="metals-line-1" value="Waga, koszt zakupu i datowana" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="metals">
+          <mxGeometry x="17" y="75" width="220" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="metals-line-2" value="wycena z podanym źródłem" style="text;html=0;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Arial;fontSize=14;fontColor=#172A40;spacing=0;fontStyle=0;rounded=0;" vertex="1" parent="metals">
+          <mxGeometry x="17" y="99" width="220" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="valuation-metals" value="" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;strokeWidth=1.6;strokeColor=#526E88;exitX=0.03;exitY=1;entryX=0.2;entryY=0;exitPerimeter=1;entryPerimeter=1;endArrow=block;endFill=1;" edge="1" parent="1" source="valuation" target="metals">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="562" y="285" />
+              <mxPoint x="28" y="285" />
+              <mxPoint x="28" y="584" />
+              <mxPoint x="94" y="584" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="metals-net" value="" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;strokeWidth=1.6;strokeColor=#526E88;exitX=0.58;exitY=1;entryX=0.2;entryY=1;exitPerimeter=1;entryPerimeter=1;endArrow=block;endFill=1;" edge="1" parent="1" source="metals" target="net">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="189" y="800" />
+              <mxPoint x="730" y="800" />
+            </Array>
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

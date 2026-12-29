@@ -1,4 +1,4 @@
-"""Validate retail bonds, property, retirement records and brokerage flows."""
+"""Validate additional assets, retirement records and brokerage flows."""
 
 import re
 from datetime import date
@@ -7,6 +7,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, Field, StrictBool, model_validator
 
+from portfolio_tracker.physical_metals import PhysicalMetalHolding
 from portfolio_tracker.seed import Amount, Currency, ISODate, NonEmpty, Rate, SeedHeader
 
 
@@ -226,6 +227,7 @@ class AssetDetails(SeedHeader):
     retail_bond_lots: list[RetailBond] | None = None
     single_property: PropertyValuation | None = Field(default=None, alias="property")
     properties: list[PropertyValuation] | None = None
+    physical_metals: list[PhysicalMetalHolding] | None = None
     retirement: RetirementRecords | None = None
     brokerage_cash_flow_benchmark_rows: list[BrokerageFlow] | None = None
     brokerage_cash_flow_complete: StrictBool | None = None
@@ -267,8 +269,13 @@ class AssetDetails(SeedHeader):
         properties = self.properties_reported or []
         if len({row.id for row in properties}) != len(properties):
             raise ValueError("Plik zawiera powtórzoną nieruchomość.")
+        metals = self.physical_metals or []
+        if len({row.id for row in metals}) != len(metals):
+            raise ValueError("Plik zawiera powtórzoną pozycję kruszcu fizycznego.")
         dates: list[date] = [row.date for row in self.brokerage_cash_flow_benchmark_rows or []]
         dates.extend(row.valuation_date for row in properties if row.valuation_date is not None)
+        dates.extend(row.valuation_date for row in metals if row.valuation_date is not None)
+        dates.extend(day for row in metals if (day := row.purchase_period_start) is not None)
         if self.retirement is not None:
             accounts_ppk = self.retirement.ppk_accounts or []
             dates.extend(

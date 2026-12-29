@@ -23,6 +23,7 @@ _ENGLISH = {
     "Podsumowanie portfela": "Portfolio overview",
     "Gotówka": "Cash",
     "Papiery wartościowe": "Securities",
+    "Kruszce fizyczne": "Physical precious metals",
     "Obligacje detaliczne": "Retail government bonds",
     "Nieruchomości": "Property",
     "Emerytura": "Retirement",
@@ -78,7 +79,9 @@ _ENGLISH = {
     "Uwzględnij IKZE": "Include IKZE",
     "Gotówka i inwestycje bez IKZE": "Cash and investments excluding IKZE",
     "Gotówka i inwestycje z IKZE": "Cash and investments including IKZE",
-    "Gotówka, obligacje detaliczne i papiery wartościowe.": "Cash, retail bonds and securities.",
+    "Gotówka, obligacje detaliczne, papiery wartościowe i kruszce fizyczne.": (
+        "Cash, retail bonds, securities and physical precious metals."
+    ),
     "Nieruchomości (wartość rynkowa)": "Property (market value)",
     "Emerytura (PPK)": "Retirement (PPK)",
     "Wynik rachunków maklerskich": "Brokerage performance",
@@ -280,6 +283,24 @@ _ENGLISH = {
     "Parking w cenie": "Parking included in purchase price",
     "Wartość rynkowa": "Market value",
     "Po odjęciu kredytów": "After deducting mortgages",
+    "Kruszec": "Metal",
+    "Platyna": "Platinum",
+    "Pallad": "Palladium",
+    "Sztabka": "Bar",
+    "Moneta": "Coin",
+    "Waga (g)": "Weight (g)",
+    "Koszt zakupu": "Purchase cost",
+    "Koszt zakupu w {currency}": "Purchase cost in {currency}",
+    "Brak danych o kruszcach fizycznych w tej wycenie.": (
+        "This valuation has no physical precious metal data."
+    ),
+    "W tej wycenie zapisano brak kruszców fizycznych.": (
+        "This valuation records no physical precious metal holdings."
+    ),
+    "Źródło wyceny · {sources}": "Valuation source · {sources}",
+    "Szacunek wartości kruszcu przed kosztami sprzedaży.": (
+        "Estimated metal value before selling costs."
+    ),
     "Saldo kredytu": "Mortgage balance",
     "Wartość netto": "Equity",
     "Cena zakupu": "Purchase price",

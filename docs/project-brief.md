@@ -12,18 +12,17 @@ copy the spreadsheet layout or its complex formulas into the interface.
 
 ## Core requirements agreed with the owner
 
-- Five primary asset categories: cash; Polish retail government bonds; exchange-traded securities;
-  real estate; retirement provision (ZUS, PPK).
+- Six primary asset categories include cash, Polish retail government bonds, exchange-traded
+  securities, physical precious metals, real estate and retirement provision (ZUS, PPK).
 - Separate the asset type, account/wrapper and intended use. Accounts are ordinary domestic
   brokerage, ordinary international brokerage, brokerage IKZE, ordinary retail bonds and
   IKE-Obligacje. Display an ordinary/IKZE or ordinary/IKE badge/filter where relevant.
 - Exchange-traded securities: stocks, ETFs and ETCs (keep the last distinct). A bond ETF is an ETF
-  with bond exposure; a gold/silver ETC is a traded security. Physical precious metals may be added
-  later. For each holding, display instrument name, ISIN, account, units, acquisition cost, average
-  unit purchase price, market value, currency and gain. Selecting a holding shows purchases by date,
-  units, unit price, currency and fees when known. Multiple purchases and accounts must be
-  represented separately. Provide aggregate groupings by instrument without double-counting
-  account-specific lots.
+  with bond exposure and a gold/silver ETC is a traded security. For each holding, display
+  instrument name, ISIN, account, units, acquisition cost, average unit purchase price, market
+  value, currency and gain. Selecting a holding shows purchases by date, units, unit price, currency
+  and fees when known. Multiple purchases and accounts must be represented separately. Provide
+  aggregate groupings by instrument without double-counting account-specific lots.
 - Retail bonds: group by ordinary and IKE; show series, units, purchase date or derived date,
   nominal value, current value and estimated excess above nominal. Use the series as the issue
   identifier and record separate purchases by account and date. Display maturity dates in the main
@@ -32,6 +31,9 @@ copy the spreadsheet layout or its complex formulas into the interface.
 - Cash: personal reserve and broker cash, with account and currency. Broker cash must count exactly
   once in total assets. Account totals may include cash, but a breakdown by asset class must
   separate securities and cash.
+- Physical precious metals: keep bars and coins by purchase lot, date or known purchase period,
+  weight, purchase cost and documented valuation. Record the valuation source and date and show the
+  unrealised gain against the purchase cost. Include bullion in investment totals and net worth.
 - Real estate: preserve dated acquisition, expense and liability evidence for each property. Show
   the purchase price, combined fit-out and financing costs, dated estimated sale price and gain over
   documented costs. A documented period CPI factor can provide an approximate real gain. Retain the
@@ -49,16 +51,16 @@ copy the spreadsheet layout or its complex formulas into the interface.
 ## UI
 
 A clear main dashboard with category totals defaulting to PLN, investable assets distinct from the
-estimated total private net worth, and restricted retirement amounts separately visible. At most
-five main asset sections. Select a security to see transaction lots below the holdings table. The
-overview answers how much the portfolio is worth, what makes up its net worth, and how its value
-changed since the preceding valuation when both are comparable. Cash and investment values can
-include or exclude IKZE. Composition uses property equity after mortgage debt. The brokerage cash
-benchmark and retirement amounts are in the details. Include a historical value/performance view
-once there are multiple actual valuation snapshots. Show an obvious valuation date, currency and
-missing/estimate status. The valuation date and display currency are shared across sections. Display
-conversion uses saved rates from each valuation date. Polish labels initially; code and schema
-identifiers in English.
+estimated total private net worth, and restricted retirement amounts separately visible. Six asset
+sections. Select a security to see transaction lots below the holdings table. The overview answers
+how much the portfolio is worth, what makes up its net worth, and how its value changed since the
+preceding valuation when both are comparable. Cash and investment values can include or exclude
+IKZE. Composition uses property equity after mortgage debt. The brokerage cash benchmark and
+retirement amounts are in the details. Include a historical value/performance view once there are
+multiple actual valuation snapshots. Show an obvious valuation date, currency and missing/estimate
+status. The valuation date and display currency are shared across sections. Display conversion uses
+saved rates from each valuation date. Polish labels initially; code and schema identifiers in
+English.
 
 The owner asked to remove technical control sheets and excessive forecasting. Validations should run
 during import and be conveyed only as helpful errors or a concise import summary. No forecast,

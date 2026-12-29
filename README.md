@@ -1,8 +1,8 @@
 # Portfolio Tracker
 
-Lokalna aplikacja do ewidencji gotówki, papierów wartościowych, obligacji detalicznych,
-nieruchomości i oszczędności emerytalnych. Pokazuje wyceny w PLN, udokumentowane zakupy i historię
-zapisanych wycen.
+Lokalna aplikacja do ewidencji gotówki, papierów wartościowych, obligacji detalicznych, kruszców
+fizycznych, nieruchomości i oszczędności emerytalnych. Pokazuje wyceny w PLN, udokumentowane zakupy
+i historię zapisanych wycen.
 
 ## Uruchomienie lokalne
 
@@ -30,9 +30,23 @@ U góry widać majątek netto oraz gotówkę i inwestycje. Przełącznik **Uwzgl
 gotówki i inwestycji, także w ich historii. Majątek netto obejmuje IKZE. Jeśli obie wyceny są
 kompletne, panel pokazuje zmianę od poprzedniej zapisanej daty wraz z wpłatami i wypłatami.
 
-Struktura majątku netto obejmuje gotówkę, papiery wartościowe, obligacje i wartość nieruchomości po
-odjęciu kredytów. Kwoty emerytalne oraz wynik rachunków maklerskich mają rozwijane szczegóły.
-Historia pojawia się po zapisaniu co najmniej dwóch wycen.
+Struktura majątku netto obejmuje gotówkę, papiery wartościowe, obligacje, kruszce fizyczne i wartość
+nieruchomości po odjęciu kredytów. Kwoty emerytalne oraz wynik rachunków maklerskich mają rozwijane
+szczegóły. Historia pojawia się po zapisaniu co najmniej dwóch wycen.
+
+## Kruszce fizyczne
+
+Panel pokazuje poszczególne zakupy oraz łączny koszt, aktualną wartość i wynik niezrealizowany. W
+opcjonalnej sekcji `physical_metals` zapisz osobny rekord dla każdej sztabki, monety lub partii.
+Podaj `id`, `metal` (np. `gold`), `kind` (`bar` albo `coin`), wagę kruszcu w gramach (`weight_g`) i
+źródło zakupu (`source`). `name` może zawierać np. nazwę monety. Pole `purchase_period` przyjmuje
+rok, miesiąc albo pełną datę (`RRRR`, `RRRR-MM`, `RRRR-MM-DD`).
+
+Kwoty w PLN wpisz w `purchase_price_pln` i `market_value_pln`. Do oszacowania wartości złota można
+użyć
+[ceny 1 g złota wyliczanej przez NBP](https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/cena-zlota/).
+Datę i źródło szacunku zachowaj w `valuation_date` i `valuation_source`. Kruszce wchodzą do majątku
+netto oraz gotówki i inwestycji.
 
 ## Nieruchomości
 

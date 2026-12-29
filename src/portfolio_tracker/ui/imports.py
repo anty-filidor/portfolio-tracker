@@ -94,15 +94,16 @@ def import_portfolio(path: Path) -> None:
 
     st.subheader(tr("Podgląd wyceny na {day}", day=date_label(snapshot.as_of)))
     totals = portfolio_totals(snapshot)
-    show_valuation_table(
-        [
-            (tr("Gotówka"), totals.cash),
-            (tr("Obligacje detaliczne"), totals.bonds),
-            (tr("Papiery wartościowe"), totals.securities),
-            (tr("Nieruchomości (wartość rynkowa)"), totals.property_market),
-            (tr("Emerytura (PPK)"), totals.ppk),
-        ]
-    )
+    rows = [
+        (tr("Gotówka"), totals.cash),
+        (tr("Obligacje detaliczne"), totals.bonds),
+        (tr("Papiery wartościowe"), totals.securities),
+        (tr("Nieruchomości (wartość rynkowa)"), totals.property_market),
+    ]
+    if totals.physical_metals is not None:
+        rows.append((tr("Kruszce fizyczne"), totals.physical_metals))
+    rows.append((tr("Emerytura (PPK)"), totals.ppk))
+    show_valuation_table(rows)
     _show_checks(snapshot, totals)
     if correction and previous is not None:
         previous_totals = portfolio_totals(previous)

@@ -14,6 +14,7 @@ from portfolio_tracker.assets import (
     RetirementRecords,
 )
 from portfolio_tracker.config import CONFIG
+from portfolio_tracker.physical_metals import PhysicalMetalHolding
 from portfolio_tracker.portfolio import PortfolioSnapshot
 
 
@@ -42,6 +43,7 @@ class PortfolioTotals:
     ppk: Value
     ikze: Value
     investable: Value
+    physical_metals: Value | None
 
     def cash_and_investments(self, *, include_ikze: bool) -> Value:
         """
@@ -52,18 +54,21 @@ class PortfolioTotals:
         :returns: The known subtotal and its valuation status.
         """
         if include_ikze:
-            return _join(self.cash, self.bonds, self.securities)
+            return _join(self.cash, self.bonds, self.securities, self.physical_metals)
         return self.investable
 
     @property
     def net_worth_components(self) -> dict[str, Value]:
         """List the categories contributing to private net worth in PLN."""
-        return {
+        components = {
             "cash": self.cash,
             "bonds": self.bonds,
             "securities": self.securities,
             "property_equity": self.property_equity,
         }
+        if self.physical_metals is not None:
+            components["physical_metals"] = self.physical_metals
+        return components
 
     @property
     def net_worth(self) -> Value:
@@ -105,6 +110,15 @@ class PropertyPriceComparison:
     period_end: date
 
 
+@dataclass(frozen=True)
+class PhysicalMetalTotals:
+    """Cost, marked value and unrealised gain of physical metals in PLN."""
+
+    cost: Value
+    market_value: Value
+    gain: Value
+
+
 def _value(amounts: Iterable[Decimal | None], *, estimate: bool = False) -> Value:
     values = list(amounts)
     known = [amount for amount in values if amount is not None]
@@ -113,10 +127,13 @@ def _value(amounts: Iterable[Decimal | None], *, estimate: bool = False) -> Valu
     return Value(sum(known, Decimal(0)), partial=len(known) < len(values), estimate=estimate)
 
 
-def _join(*parts: Value) -> Value:
-    value = _value(part.amount for part in parts)
+def _join(*parts: Value | None) -> Value:
+    recorded = [part for part in parts if part is not None]
+    value = _value(part.amount for part in recorded)
     return Value(
-        value.amount, value.partial or any(p.partial for p in parts), any(p.estimate for p in parts)
+        value.amount,
+        value.partial or any(part.partial for part in recorded),
+        any(part.estimate for part in recorded),
     )
 
 
@@ -280,6 +297,27 @@ def retirement_totals(retirement: RetirementRecords | None) -> tuple[Value, Valu
     return zus, ppk
 
 
+def physical_metal_totals(holdings: list[PhysicalMetalHolding]) -> PhysicalMetalTotals:
+    """
+    Aggregate documented physical metal costs, valuations and comparable gains.
+
+    :param holdings: The reported bars, coins or purchase lots for the valuation.
+
+    :returns: The PLN subtotals with coverage and estimate flags.
+    """
+    return PhysicalMetalTotals(
+        cost=_value(row.purchase_price_pln for row in holdings),
+        market_value=_value(
+            (row.market_value_pln for row in holdings),
+            estimate=any(row.approximate and row.market_value_pln is not None for row in holdings),
+        ),
+        gain=_value(
+            (row.gain_pln for row in holdings),
+            estimate=any(row.approximate and row.gain_pln is not None for row in holdings),
+        ),
+    )
+
+
 def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
     """
     Combine dated values with one contribution per asset and explicit coverage.
@@ -317,6 +355,11 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
         )
     market, equity = property_totals(details.properties_reported if details is not None else None)
     zus, ppk = retirement_totals(details.retirement if details is not None else None)
+    metals = (
+        physical_metal_totals(details.physical_metals).market_value
+        if details is not None and details.physical_metals is not None
+        else None
+    )
 
     return PortfolioTotals(
         cash,
@@ -327,7 +370,8 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
         zus,
         ppk,
         _join(ikze_cash, ikze_securities),
-        _join(investable_cash, bonds, investable_securities),
+        _join(investable_cash, bonds, investable_securities, metals),
+        metals,
     )
 
 

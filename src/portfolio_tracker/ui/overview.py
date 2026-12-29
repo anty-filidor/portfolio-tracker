@@ -71,7 +71,7 @@ def _show_headline(
         delta=investable_change,
         delta_color="off",
         border=True,
-        help=tr("Gotówka, obligacje detaliczne i papiery wartościowe."),
+        help=tr("Gotówka, obligacje detaliczne, papiery wartościowe i kruszce fizyczne."),
     )
     status = valuation_status(investments, reporting)
     if status != tr("Dostępna"):
@@ -91,6 +91,7 @@ def _show_composition(totals: PortfolioTotals, reporting: ReportingCurrency) -> 
         "cash": tr("Gotówka"),
         "bonds": tr("Obligacje detaliczne"),
         "securities": tr("Papiery wartościowe"),
+        "physical_metals": tr("Kruszce fizyczne"),
         "property_equity": tr("Nieruchomości po odjęciu kredytów"),
     }
     rows = sorted(

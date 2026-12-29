@@ -24,6 +24,7 @@ from portfolio_tracker.ui.i18n import (
 )
 from portfolio_tracker.ui.imports import import_portfolio, manage_backups
 from portfolio_tracker.ui.overview import browse_overview
+from portfolio_tracker.ui.physical_metals import show_physical_metals
 from portfolio_tracker.ui.reporting import ReportingCurrency, valuation_rates
 from portfolio_tracker.ui.securities import browse_securities, import_securities
 
@@ -147,6 +148,7 @@ def _show_dashboard(language: Language) -> None:
     )
     assets = {
         "Obligacje detaliczne": show_bonds,
+        "Kruszce fizyczne": show_physical_metals,
         "Nieruchomości": show_property,
         "Emerytura": show_retirement,
     }

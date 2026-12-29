@@ -369,6 +369,47 @@ def test_property_selector_uses_names_and_available_properties_for_each_date(
     assert app.main.markdown[0].value == "## :green[+120,00]"
 
 
+def test_physical_metals_pane_shows_a_partial_purchase_date_and_gain(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    portfolio_seed["physical_metals"] = [
+        {
+            "id": "test-coin",
+            "metal": "gold",
+            "kind": "coin",
+            "name": "Moneta testowa",
+            "weight_g": "2.5",
+            "purchase_period": "2021",
+            "purchase_price_pln": "300",
+            "market_value_pln": "430.20",
+            "valuation_source": "Przykładowy cennik",
+            "source": "synthetic.pdf",
+        }
+    ]
+    app = AppTest.from_file(_APP).run()
+    app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
+    app.file_uploader[0].upload("synthetic.json", json.dumps(portfolio_seed).encode()).run()
+    assert "Kruszce fizyczne" in app.main.dataframe[0].value["Kategoria"].tolist()
+    app.main.button[0].click().run()
+    app.sidebar.button(key="dashboard-home").click().run()
+    assert app.main.metric[0].value == "1\u202f390,20 PLN"
+    assert "Kruszce fizyczne" in app.main.dataframe[0].value["Kategoria"].tolist()
+
+    app.sidebar.radio(key="dashboard-view").set_value("Kruszce fizyczne").run()
+    assert not app.exception
+    assert [metric.value for metric in app.main.metric] == ["430,20", "300,00", "130,20"]
+    table = app.main.dataframe[0].value
+    assert table["Kruszec"].tolist() == ["Złoto"]
+    assert table["Typ"].tolist() == ["Moneta · Moneta testowa"]
+    assert table["Waga (g)"].tolist() == [Decimal("2.5")]
+    assert table["Data zakupu"].tolist() == ["2021"]
+    assert table["Wynik niezrealizowany w PLN"].tolist() == [Decimal("130.20")]
+    assert any("Przykładowy cennik" in item.value for item in app.main.caption)
+
+
 def test_exposure_charts_combine_stocks_and_funds(
     securities_seed: dict[str, Any],
     tmp_path: Path,
