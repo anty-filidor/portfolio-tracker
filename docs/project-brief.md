@@ -54,12 +54,12 @@ A clear main dashboard with category totals defaulting to PLN, investable assets
 estimated total private net worth, and restricted retirement amounts separately visible. Six asset
 sections. Select a security to see transaction lots below the holdings table. The overview answers
 how much the portfolio is worth, what makes up its net worth, and how its value changed since the
-preceding valuation when both are comparable. Cash and investment values can include or exclude
-IKZE. Composition uses property equity after mortgage debt. The brokerage cash benchmark and
-retirement amounts are in the details. Include a historical value/performance view once there are
-multiple actual valuation snapshots. Show an obvious valuation date, currency and missing/estimate
-status. The valuation date and display currency are shared across sections. Display conversion uses
-saved rates from each valuation date. Polish labels initially; code and schema identifiers in
+preceding valuation when both are comparable. The IKZE switch applies to net worth, its breakdown,
+cash and investments, and the historical comparison. Composition uses property equity after mortgage
+debt. ZUS, PPK and IKZE balances appear in a separate retirement section. Show a historical value
+chart once there are at least two comparable valuations. Show the valuation date, currency and data
+coverage. The valuation date and display currency are shared across sections. Display conversion
+uses saved rates from each valuation date. Polish labels initially; code and schema identifiers in
 English.
 
 The owner asked to remove technical control sheets and excessive forecasting. Validations should run

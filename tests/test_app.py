@@ -199,14 +199,27 @@ def test_complete_dashboard_and_history(
     app.main.button[0].click().run()
     assert "Wycena zapisana" in app.success[0].value
     app.sidebar.button(key="dashboard-home").click().run()
-    assert app.metric[0].value == "960,00 PLN"
+    assert app.metric[0].label == "Majątek netto bez IKZE"
+    assert app.metric[0].value == "710,00 PLN"
     assert app.metric[1].value == "210,00 PLN"
-    breakdown = app.dataframe[0].value
-    assert len(breakdown) == 4
-    assert sum(breakdown["Wartość w PLN"]) == Decimal(960)
-    assert breakdown.iloc[0]["Kategoria"] == "Nieruchomości po odjęciu kredytów"
+    assert [heading.value for heading in app.main.subheader] == [
+        "Struktura majątku netto",
+        "Emerytura i IKZE",
+    ]
+    assert not app.main.expander
+    breakdown, retirement = [frame.value.set_index("Kategoria") for frame in app.main.dataframe]
+    assert breakdown["Wartość w PLN"].to_dict() == {
+        "Nieruchomości po odjęciu kredytów": Decimal(500),
+        "Obligacje detaliczne": Decimal(210),
+        "Gotówka": Decimal(0),
+        "Papiery wartościowe": Decimal(0),
+    }
     assert sum(breakdown["Udział"]) == pytest.approx(1.0)
-    assert not any(section.label == "Wartość portfela w czasie" for section in app.main.expander)
+    assert retirement["Wartość w PLN"].to_dict() == {
+        "Zapis emerytalny ZUS": Decimal(650),
+        "Środki emerytalne PPK": Decimal(70),
+        "IKZE": Decimal(250),
+    }
 
     for section in ("Obligacje detaliczne", "Nieruchomości", "Emerytura"):
         app.sidebar.radio[0].set_value(section).run()
@@ -279,22 +292,30 @@ def test_complete_dashboard_and_history(
     assert not history.dataframe
     first_day, second_day = date(2025, 2, 20), date(2025, 3, 20)
     assert _history_values(app) == {
-        "Majątek netto": [(first_day, 960), (second_day, 1005)],
+        "Majątek netto bez IKZE": [(first_day, 710), (second_day, 730)],
         "Gotówka i inwestycje bez IKZE": [(first_day, 210), (second_day, 210)],
     }
     app.sidebar.selectbox(key="dashboard-date").set_value(second_day).run()
-    assert app.metric[0].delta == "+45,00 PLN"
+    assert app.metric[0].delta == "+20,00 PLN"
     assert app.metric[1].value == "210,00 PLN"
     assert app.metric[1].delta == "0,00 PLN"
     app.toggle(key="overview-include-ikze").set_value(True).run()
+    assert app.metric[0].label == "Majątek netto z IKZE"
     assert app.metric[0].value == "1\u202f005,00 PLN"
+    assert app.metric[0].delta == "+45,00 PLN"
     assert app.metric[1].label == "Gotówka i inwestycje z IKZE"
     assert app.metric[1].value == "485,00 PLN"
     assert app.metric[1].delta == "+25,00 PLN"
-    assert _history_values(app)["Gotówka i inwestycje z IKZE"] == [
-        (first_day, 460),
-        (second_day, 485),
-    ]
+    assert _history_values(app) == {
+        "Majątek netto z IKZE": [(first_day, 960), (second_day, 1005)],
+        "Gotówka i inwestycje z IKZE": [(first_day, 460), (second_day, 485)],
+    }
+    breakdown, retirement = [frame.value.set_index("Kategoria") for frame in app.main.dataframe]
+    assert sum(breakdown["Wartość w PLN"]) == Decimal(1005)
+    assert breakdown.at["Gotówka", "Wartość w PLN"] == Decimal(125)
+    assert breakdown.at["Papiery wartościowe", "Wartość w PLN"] == Decimal(150)
+    assert sum(breakdown["Udział"]) == pytest.approx(1.0)
+    assert retirement.at["IKZE", "Wartość w PLN"] == Decimal(275)
 
 
 def test_ppk_shows_reported_results_separately_for_each_account(
@@ -417,7 +438,7 @@ def test_physical_metals_pane_shows_a_partial_purchase_date_and_gain(
     assert "Kruszce fizyczne" in app.main.dataframe[0].value["Kategoria"].tolist()
     app.main.button[0].click().run()
     app.sidebar.button(key="dashboard-home").click().run()
-    assert app.main.metric[0].value == "1\u202f390,20 PLN"
+    assert app.main.metric[0].value == "1\u202f140,20 PLN"
     assert "Kruszce fizyczne" in app.main.dataframe[0].value["Kategoria"].tolist()
 
     app.sidebar.radio(key="dashboard-view").set_value("Kruszce fizyczne").run()
@@ -534,7 +555,7 @@ def test_correction_requires_separate_confirmation(
     app.checkbox[0].check().run()
     app.main.button[0].click().run()
     app.sidebar.button(key="dashboard-home").click().run()
-    assert app.metric[0].value == "970,00 PLN"
+    assert app.metric[0].value == "720,00 PLN"
 
 
 def test_language_switch_preserves_date_and_translates_dashboard(
@@ -558,7 +579,12 @@ def test_language_switch_preserves_date_and_translates_dashboard(
     assert app.title[0].value == "Portfolio overview"
     assert app.sidebar.selectbox(key="dashboard-date").value == selected_date
     assert "2025-02-20" in app.sidebar.selectbox(key="dashboard-date").options
-    assert app.metric[0].value == "960.00 PLN"
+    assert app.metric[0].label == "Net worth excluding IKZE"
+    assert app.metric[0].value == "710.00 PLN"
+    assert [heading.value for heading in app.main.subheader] == [
+        "Net worth breakdown",
+        "Retirement and IKZE",
+    ]
     assert "Category" in app.dataframe[0].value.columns
     assert any(section.label == "Portfolio value over time" for section in app.main.expander)
     assert app.sidebar.radio(key="dashboard-data-view").options == ["Import valuation", "Backups"]
@@ -647,7 +673,7 @@ def test_shared_date_keeps_partially_imported_valuations_separate(
     partial_day = date(2025, 3, 20)
     app = AppTest.from_file(_APP, default_timeout=30).run()
     assert app.sidebar.selectbox(key="dashboard-date").value == full_day
-    assert app.metric[0].value == "960,00 PLN"
+    assert app.metric[0].value == "710,00 PLN"
     assert not any(section.label == "Wartość portfela w czasie" for section in app.main.expander)
     assert not app.get("vega_lite_chart")
 
@@ -690,12 +716,12 @@ def test_reporting_currency_is_shared_and_history_uses_each_dates_rate(
     app = AppTest.from_file(_APP, default_timeout=30).run()
     app.sidebar.selectbox(key="dashboard-currency").set_value("EUR").run()
     assert not app.exception
-    assert app.metric[0].value == "192,00 EUR"
-    assert _history_values(app)["Majątek netto"] == [
-        (date(2025, 2, 20), 240),
-        (date(2025, 3, 20), 192),
+    assert app.metric[0].value == "142,00 EUR"
+    assert _history_values(app)["Majątek netto bez IKZE"] == [
+        (date(2025, 2, 20), 177.5),
+        (date(2025, 3, 20), 142),
     ]
-    assert app.metric[0].delta == "-48,00 EUR"
+    assert app.metric[0].delta == "-35,50 EUR"
     assert "Zmiana od 20.02.2025 obejmuje zmiany wycen, wpłaty i wypłaty." in [
         item.value for item in app.main.caption
     ]

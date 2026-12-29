@@ -42,8 +42,19 @@ class PortfolioTotals:
     zus: Value
     ppk: Value
     ikze: Value
-    investable: Value
+    cash_excluding_ikze: Value
+    securities_excluding_ikze: Value
     physical_metals: Value | None
+
+    def _investment_components(self, *, include_ikze: bool) -> dict[str, Value]:
+        components = {
+            "cash": self.cash if include_ikze else self.cash_excluding_ikze,
+            "bonds": self.bonds,
+            "securities": self.securities if include_ikze else self.securities_excluding_ikze,
+        }
+        if self.physical_metals is not None:
+            components["physical_metals"] = self.physical_metals
+        return components
 
     def cash_and_investments(self, *, include_ikze: bool) -> Value:
         """
@@ -53,27 +64,39 @@ class PortfolioTotals:
 
         :returns: The known subtotal and its valuation status.
         """
-        if include_ikze:
-            return _join(self.cash, self.bonds, self.securities, self.physical_metals)
-        return self.investable
+        return _join(*self._investment_components(include_ikze=include_ikze).values())
 
     @property
-    def net_worth_components(self) -> dict[str, Value]:
-        """List the categories contributing to private net worth in PLN."""
-        components = {
-            "cash": self.cash,
-            "bonds": self.bonds,
-            "securities": self.securities,
-            "property_equity": self.property_equity,
-        }
-        if self.physical_metals is not None:
-            components["physical_metals"] = self.physical_metals
+    def investable(self) -> Value:
+        """Sum cash and investments outside IKZE."""
+        return self.cash_and_investments(include_ikze=False)
+
+    def net_worth_components(self, *, include_ikze: bool) -> dict[str, Value]:
+        """
+        List the categories contributing to private net worth in PLN.
+
+        :param include_ikze: Whether to include cash and securities on IKZE accounts.
+
+        :returns: The covered valuations by asset category.
+        """
+        components = self._investment_components(include_ikze=include_ikze)
+        components["property_equity"] = self.property_equity
         return components
+
+    def net_worth_for(self, *, include_ikze: bool) -> Value:
+        """
+        Sum net worth in PLN for the selected IKZE scope.
+
+        :param include_ikze: Whether to include cash and securities on IKZE accounts.
+
+        :returns: The known subtotal and its valuation status.
+        """
+        return _join(*self.net_worth_components(include_ikze=include_ikze).values())
 
     @property
     def net_worth(self) -> Value:
         """Sum the components of private net worth once each."""
-        return _join(*self.net_worth_components.values())
+        return self.net_worth_for(include_ikze=True)
 
 
 @dataclass(frozen=True)
@@ -364,16 +387,17 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
     )
 
     return PortfolioTotals(
-        cash,
-        bonds,
-        securities,
-        market,
-        equity,
-        zus,
-        ppk,
-        _join(ikze_cash, ikze_securities),
-        _join(investable_cash, bonds, investable_securities, metals),
-        metals,
+        cash=cash,
+        bonds=bonds,
+        securities=securities,
+        property_market=market,
+        property_equity=equity,
+        zus=zus,
+        ppk=ppk,
+        ikze=_join(ikze_cash, ikze_securities),
+        cash_excluding_ikze=investable_cash,
+        securities_excluding_ikze=investable_securities,
+        physical_metals=metals,
     )
 
 

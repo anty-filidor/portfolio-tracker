@@ -76,6 +76,8 @@ _ENGLISH = {
     ),
     # Portfolio totals and history.
     "Majątek netto": "Net worth",
+    "Majątek netto bez IKZE": "Net worth excluding IKZE",
+    "Majątek netto z IKZE": "Net worth including IKZE",
     "Uwzględnij IKZE": "Include IKZE",
     "Gotówka i inwestycje bez IKZE": "Cash and investments excluding IKZE",
     "Gotówka i inwestycje z IKZE": "Cash and investments including IKZE",
@@ -84,17 +86,6 @@ _ENGLISH = {
     ),
     "Nieruchomości (wartość rynkowa)": "Property (market value)",
     "Emerytura (PPK)": "Retirement (PPK)",
-    "Wynik rachunków maklerskich": "Brokerage performance",
-    "Do porównania potrzebna jest wycena i pełna historia przepływów zewnętrznych.": (
-        "This comparison requires a valuation and a complete history of external cash flows."
-    ),
-    "Wynik względem nieoprocentowanej gotówki": "Gain versus zero-interest cash",
-    "Wartość rachunków z gotówką": "Account value including cash",
-    "Wpłaty zewnętrzne": "External deposits",
-    "Wypłaty zewnętrzne": "External withdrawals",
-    "Wynik przed ulgami podatkowymi i przyszłymi kosztami wyjścia.": (
-        "Gain before tax relief and future exit costs."
-    ),
     "Wartość portfela w czasie": "Portfolio value over time",
     "Zmiany wartości obejmują również wpłaty i wypłaty.": (
         "Changes in value also reflect deposits and withdrawals."
@@ -105,9 +96,6 @@ _ENGLISH = {
         "Change since {day} includes valuation changes, deposits and withdrawals."
     ),
     "Emerytura i IKZE": "Retirement and IKZE",
-    "IKZE jest częścią majątku netto. ZUS i PPK są wykazane osobno.": (
-        "IKZE is included in net worth. ZUS and PPK are shown separately."
-    ),
     "Zapis emerytalny ZUS": "ZUS pension record",
     "Środki emerytalne PPK": "PPK retirement assets",
     "PPK według późniejszych raportów · {dates}": "PPK from later reports · {dates}",
