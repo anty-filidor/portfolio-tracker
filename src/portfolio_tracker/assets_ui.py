@@ -8,7 +8,7 @@ from pathlib import Path
 import streamlit as st
 
 from portfolio_tracker.assets import AssetDetails, RetailBond
-from portfolio_tracker.formatting import date_label, decimal_text, pln_text
+from portfolio_tracker.formatting import date_label, financial_table, pln_text, table_date_format
 from portfolio_tracker.i18n import tr, widget_label
 from portfolio_tracker.portfolio import PortfolioSnapshot, list_portfolios
 from portfolio_tracker.valuation import (
@@ -81,24 +81,29 @@ def show_bonds(details: AssetDetails) -> None:
     selected.sort(key=lambda row: (labels[row.account_id], row.series))
     _show_bond_summary(selected, details)
     st.caption(tr("Nadwyżka ponad nominał przed podatkiem i opłatami. Dotyczy obecnych obligacji."))
+    amount_columns = (tr("Nominał"), tr("Wartość"), tr("Nadwyżka ponad nominał"))
     st.dataframe(
-        [
-            {
-                tr("Rachunek"): tr(labels[row.account_id]),
-                tr("Seria"): row.series,
-                tr("Jednostki"): row.quantity,
-                tr("Data zakupu"): date_label(row.purchase_date),
-                tr("Termin wykupu"): date_label(row.maturity_date),
-                tr("Waluta"): row.currency,
-                tr("Nominał"): decimal_text(row.nominal_total),
-                tr("Wartość"): decimal_text(row.market_value),
-                tr("Nadwyżka ponad nominał"): decimal_text(row.surplus),
-            }
-            for row in selected
-        ],
+        financial_table(
+            [
+                {
+                    tr("Rachunek"): tr(labels[row.account_id]),
+                    tr("Seria"): row.series,
+                    tr("Jednostki"): row.quantity,
+                    tr("Data zakupu"): row.purchase_date,
+                    tr("Termin wykupu"): row.maturity_date,
+                    tr("Waluta"): row.currency,
+                    tr("Nominał"): row.nominal_total,
+                    tr("Wartość"): row.market_value,
+                    tr("Nadwyżka ponad nominał"): row.surplus,
+                }
+                for row in selected
+            ],
+            decimals=amount_columns,
+        ),
         column_config={
-            tr(label): st.column_config.Column(alignment="right")
-            for label in ("Nominał", "Wartość", "Nadwyżka ponad nominał")
+            tr("Data zakupu"): st.column_config.DateColumn(format=table_date_format()),
+            tr("Termin wykupu"): st.column_config.DateColumn(format=table_date_format()),
+            **{name: st.column_config.NumberColumn(alignment="right") for name in amount_columns},
         },
         hide_index=True,
         width="stretch",
@@ -253,8 +258,10 @@ def _show_bond_maturities(lots: list[RetailBond], color: dict[str, object]) -> N
 
 def _pln_rows(rows: list[tuple[str, Decimal | None]]) -> None:
     st.dataframe(
-        [{tr("Pozycja"): label, "PLN": pln_text(value)} for label, value in rows],
-        column_config={"PLN": st.column_config.Column(alignment="right")},
+        financial_table(
+            [{tr("Pozycja"): label, "PLN": value} for label, value in rows], pln=("PLN",)
+        ),
+        column_config={"PLN": st.column_config.NumberColumn(alignment="right")},
         hide_index=True,
         width="stretch",
     )
@@ -294,16 +301,21 @@ def show_property(details: AssetDetails) -> None:
     overview = [
         {
             tr("Okres zakupu"): purchase_day or "—",
-            tr("Powierzchnia (m²)"): decimal_text(record.area_m2),
+            tr("Powierzchnia (m²)"): record.area_m2,
             tr("Miejsca postojowe"): record.parking_garage_spaces,
             tr("Parking w cenie"): {True: tr("Tak"), False: tr("Nie"), None: "—"}[
                 record.parking_included_in_purchase_price
             ],
-            tr("Data wyceny"): date_label(record.valuation_date) if record.valuation_date else "—",
+            tr("Data wyceny"): record.valuation_date,
             tr("Szacunek"): tr("Tak") if record.approximate else tr("Nie"),
         }
     ]
-    st.dataframe(overview, hide_index=True, width="stretch")
+    st.dataframe(
+        financial_table(overview, decimals=(tr("Powierzchnia (m²)"),)),
+        column_config={tr("Data wyceny"): st.column_config.DateColumn(format=table_date_format())},
+        hide_index=True,
+        width="stretch",
+    )
     equity, acquisition_gain, all_cost_gain = property_results(record)
     _pln_rows(
         [
@@ -373,18 +385,22 @@ def show_retirement(details: AssetDetails) -> None:
     else:
         st.caption(tr("Środki emerytalne z zasadami wypłaty właściwymi dla PPK."))
         st.dataframe(
-            [
-                {
-                    tr("Konto"): row.name or row.id or "PPK",
-                    "PLN": pln_text(row.market_value_pln),
-                    tr("Stan na"): date_label(row.observation_date)
-                    if row.observation_date
-                    else "—",
-                    "Status": row.status or "—",
-                }
-                for row in ppk
-            ],
-            column_config={"PLN": st.column_config.Column(alignment="right")},
+            financial_table(
+                [
+                    {
+                        tr("Konto"): row.name or row.id or "PPK",
+                        "PLN": row.market_value_pln,
+                        tr("Stan na"): row.observation_date,
+                        "Status": row.status or "—",
+                    }
+                    for row in ppk
+                ],
+                pln=("PLN",),
+            ),
+            column_config={
+                "PLN": st.column_config.NumberColumn(alignment="right"),
+                tr("Stan na"): st.column_config.DateColumn(format=table_date_format()),
+            },
             hide_index=True,
             width="stretch",
         )

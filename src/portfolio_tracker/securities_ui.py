@@ -8,8 +8,15 @@ import streamlit as st
 from pydantic import ValidationError
 from streamlit.elements.lib.column_types import ColumnConfig
 
-from portfolio_tracker.formatting import date_label, decimal_text, pln_text, wrapper_label
-from portfolio_tracker.i18n import diagnostic_text, is_english, tr, widget_label
+from portfolio_tracker.formatting import (
+    date_label,
+    decimal_text,
+    financial_table,
+    pln_text,
+    table_date_format,
+    wrapper_label,
+)
+from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
 from portfolio_tracker.securities import (
     Holding,
     SecuritiesSnapshot,
@@ -289,36 +296,35 @@ def _show_exposure_breakdown(holdings: list[Holding], exposures: dict[str, str |
 def _show_purchases(snapshot: SecuritiesSnapshot, holding: Holding) -> None:
     """Show confirmed purchase settlements for the selected account."""
     st.subheader(tr("Historia zakupów"))
-    purchases = purchases_for(snapshot, holding)
+    purchases = list(reversed(purchases_for(snapshot, holding)))
     if not purchases:
         st.info(tr("Brak potwierdzonych zakupów tej pozycji w zaimportowanych operacjach."))
         return
     st.caption(tr("Daty rozliczeń z wyciągów. Historia może być niepełna."))
     has_fees = any(purchase.fee is not None for purchase in purchases)
     rows = []
-    for purchase in reversed(purchases):
-        row = {
+    for purchase in purchases:
+        row: dict[str, object] = {
             tr("Data rozliczenia"): purchase.settled_on,
             tr("Jednostki"): _number(purchase.quantity),
             tr("Cena jednostkowa"): _number(purchase.unit_price),
             tr("Waluta"): purchase.currency,
         }
         if has_fees:
-            row[tr("Prowizja")] = (
-                _money(purchase.fee, purchase.fee_currency, exact=True)
-                if purchase.fee_currency
-                else "—"
-            )
+            row[tr("Prowizja")] = purchase.fee
         rows.append(row)
     st.dataframe(
-        rows,
+        financial_table(
+            rows,
+            currencies={tr("Prowizja"): [purchase.fee_currency for purchase in purchases]}
+            if has_fees
+            else None,
+        ),
         column_config={
-            tr("Data rozliczenia"): st.column_config.DateColumn(
-                format="YYYY-MM-DD" if is_english() else "DD.MM.YYYY"
-            ),
+            tr("Data rozliczenia"): st.column_config.DateColumn(format=table_date_format()),
             tr("Jednostki"): st.column_config.NumberColumn(format="plain"),
             tr("Cena jednostkowa"): st.column_config.NumberColumn(format="plain"),
-            tr("Prowizja"): st.column_config.Column(alignment="right"),
+            tr("Prowizja"): st.column_config.NumberColumn(alignment="right"),
         },
         hide_index=True,
         width="stretch",
@@ -491,39 +497,42 @@ def import_securities(path: Path) -> None:
     if preview.holdings:
         accounts = {account.id: account for account in preview.accounts}
         exposures = _exposures(path, preview)
+        quote_currencies = [row.currency for row in preview.holdings]
+        cost_currencies = [row.cost_currency or row.currency for row in preview.holdings]
+        amount_currencies = {
+            tr("Wartość"): quote_currencies,
+            tr("Koszt nabycia"): cost_currencies,
+            tr("Średnia cena zakupu"): cost_currencies,
+            tr("Wynik niezrealizowany"): quote_currencies,
+        }
         st.dataframe(
-            [
-                {
-                    "Instrument": row.instrument_name,
-                    "ISIN": row.isin,
-                    tr("Typ"): _kind_label(row.instrument_type),
-                    tr("Ekspozycja"): _exposure_label(exposures[row.isin]),
-                    tr("Konto"): _account_label(accounts[row.account_id]),
-                    tr("Jednostki"): _number(row.quantity),
-                    tr("Wartość"): _money(row.market_value, row.currency, exact=True),
-                    tr("Koszt nabycia"): _money(
-                        row.cost_basis, row.cost_currency or row.currency, exact=True
-                    ),
-                    tr("Średnia cena zakupu"): _money(
-                        row.mean_purchase_price, row.cost_currency or row.currency, exact=True
-                    ),
-                    tr("Podstawa kosztu"): row.cost_basis_quality,
-                    tr("Wynik niezrealizowany"): _money(row.gain, row.currency, exact=True),
-                    tr("Wartość w PLN"): _number(row.value_pln),
-                }
-                for row in preview.holdings
-            ],
+            financial_table(
+                [
+                    {
+                        "Instrument": row.instrument_name,
+                        "ISIN": row.isin,
+                        tr("Typ"): _kind_label(row.instrument_type),
+                        tr("Ekspozycja"): _exposure_label(exposures[row.isin]),
+                        tr("Konto"): _account_label(accounts[row.account_id]),
+                        tr("Jednostki"): _number(row.quantity),
+                        tr("Wartość"): row.market_value,
+                        tr("Koszt nabycia"): row.cost_basis,
+                        tr("Średnia cena zakupu"): row.mean_purchase_price,
+                        tr("Podstawa kosztu"): row.cost_basis_quality,
+                        tr("Wynik niezrealizowany"): row.gain,
+                        tr("Wartość w PLN"): row.value_pln,
+                    }
+                    for row in preview.holdings
+                ],
+                pln=(tr("Wartość w PLN"),),
+                currencies=amount_currencies,
+            ),
             column_config={
                 tr("Jednostki"): st.column_config.NumberColumn(format="plain"),
-                tr("Wartość w PLN"): st.column_config.NumberColumn(format="%,.2f"),
+                tr("Wartość w PLN"): st.column_config.NumberColumn(alignment="right"),
                 **{
-                    tr(label): st.column_config.Column(alignment="right")
-                    for label in (
-                        "Wartość",
-                        "Koszt nabycia",
-                        "Średnia cena zakupu",
-                        "Wynik niezrealizowany",
-                    )
+                    name: st.column_config.NumberColumn(alignment="right")
+                    for name in amount_currencies
                 },
             },
             hide_index=True,

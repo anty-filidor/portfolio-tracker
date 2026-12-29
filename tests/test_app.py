@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +79,14 @@ def test_cash_pane_shows_reserve_currency_chart_without_estimate_column(
     assert "Źródło" not in app.dataframe[0].value.columns
     columns = json.loads(app.dataframe[0].proto.columns)
     assert all(columns[name]["alignment"] == "right" for name in ("Saldo", "Wartość w PLN"))
+    balances = app.dataframe[0].value["Saldo"].tolist()
+    assert sorted(value for value in balances if value is not None) == [
+        Decimal("10"),
+        Decimal("12.014"),
+        Decimal("20"),
+        Decimal("60"),
+    ]
+    assert None in balances
     assert app.subheader[0].value == "Udział walut w rezerwie gotówkowej"
     assert app.caption[0].value == "Salda osobiste i maklerskie według wartości w PLN."
     charts = app.get("vega_lite_chart")
@@ -124,6 +133,7 @@ def test_securities_import_and_purchase_panel(
     assert not app.exception
     assert app.dataframe[0].value["Typ"].tolist() == ["ETF", "ETF"]
     assert app.dataframe[0].value["Ekspozycja"].tolist() == ["Rynki wschodzące"] * 2
+    assert app.dataframe[0].value["Koszt nabycia"].tolist() == [Decimal("48.02")] * 2
     assert "Podgląd wyceny na 20.02.2025" in app.markdown[0].value
     assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
 
@@ -190,8 +200,8 @@ def test_complete_dashboard_and_history(
             assert "Partia" not in app.dataframe[0].value.columns
             assert "Data wyprowadzona" not in app.dataframe[0].value.columns
             assert "Koszt" not in app.dataframe[0].value.columns
-            assert app.dataframe[0].value["Data zakupu"].tolist() == ["20.01.2025"]
-            assert app.dataframe[0].value["Termin wykupu"].tolist() == ["20.01.2029"]
+            assert app.dataframe[0].value["Data zakupu"].tolist() == [date(2025, 1, 20)]
+            assert app.dataframe[0].value["Termin wykupu"].tolist() == [date(2029, 1, 20)]
             charts = app.get("vega_lite_chart")
             assert len(charts) == 2
             pie, timeline = [json.loads(getattr(chart, "proto").spec) for chart in charts]

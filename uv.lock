@@ -876,6 +876,8 @@ name = "portfolio-tracker"
 version = "0.0.3"
 source = { editable = "." }
 dependencies = [
+    { name = "jinja2" },
+    { name = "pandas" },
     { name = "pydantic" },
     { name = "streamlit" },
 ]
@@ -891,6 +893,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "jinja2", specifier = ">=3.1,<4" },
+    { name = "pandas", specifier = ">=2.2,<4" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "streamlit", specifier = ">=1.69,<2" },
 ]

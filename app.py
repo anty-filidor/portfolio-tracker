@@ -13,7 +13,13 @@ from portfolio_tracker.cash import (
     cash_by_currency,
     preview_cash_seed,
 )
-from portfolio_tracker.formatting import date_label, decimal_text, pln_text, wrapper_label
+from portfolio_tracker.formatting import (
+    date_label,
+    decimal_text,
+    financial_table,
+    pln_text,
+    wrapper_label,
+)
 from portfolio_tracker.i18n import (
     LANGUAGE_NAMES,
     Language,
@@ -47,19 +53,25 @@ def _show_cash(snapshot: CashSnapshot) -> None:
     if missing_count:
         st.warning(tr("Liczba pozycji bez wyceny w PLN: {count}.", count=missing_count))
     st.dataframe(
-        [
-            {
-                tr("Konto"): position.account_name,
-                tr("Typ konta"): tr(wrapper_label(position.wrapper)) if position.wrapper else "—",
-                tr("Waluta"): position.currency,
-                tr("Saldo"): decimal_text(position.amount),
-                tr("Kurs do PLN"): decimal_text(position.fx_to_pln),
-                tr("Wartość w PLN"): pln_text(value),
-            }
-            for position, value in zip(positions, fx_values, strict=True)
-        ],
+        financial_table(
+            [
+                {
+                    tr("Konto"): position.account_name,
+                    tr("Typ konta"): tr(wrapper_label(position.wrapper))
+                    if position.wrapper
+                    else "—",
+                    tr("Waluta"): position.currency,
+                    tr("Saldo"): position.amount,
+                    tr("Kurs do PLN"): position.fx_to_pln,
+                    tr("Wartość w PLN"): value,
+                }
+                for position, value in zip(positions, fx_values, strict=True)
+            ],
+            decimals=(tr("Saldo"), tr("Kurs do PLN")),
+            pln=(tr("Wartość w PLN"),),
+        ),
         column_config={
-            tr(label): st.column_config.Column(alignment="right")
+            tr(label): st.column_config.NumberColumn(alignment="right")
             for label in ("Saldo", "Kurs do PLN", "Wartość w PLN")
         },
         hide_index=True,
