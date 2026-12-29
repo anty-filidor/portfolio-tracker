@@ -303,13 +303,12 @@ def preview_securities_seed(content: bytes) -> SecuritiesSnapshot:
     """
     seed = read_seed(content, SeedSecurities)
     operations = {row.source_key: row for row in seed.broker_operations}
-    rates = {**seed.fx_rates_pln_per_unit, "PLN": Decimal(1)}
     holdings = [
         row.model_copy(
             update={
-                "valuation_fx_pln": row.valuation_fx_pln or rates.get(row.currency),
+                "valuation_fx_pln": row.valuation_fx_pln or seed.rate_for(row.currency),
                 "cost_fx_pln_at_valuation": row.cost_fx_pln_at_valuation
-                or rates.get(row.cost_currency or ""),
+                or seed.rate_for(row.cost_currency),
             }
         )
         for row in seed.exchange_positions

@@ -87,6 +87,55 @@ Aby skorygować istniejącą datę, pobierz jej edytowalną wycenę z widoku **K
 JSON i użyj **Import wyceny**. Zapis korekty wymaga zaznaczenia potwierdzenia. Poprzednia wersja
 jest zapisywana w archiwum i trafia do kopii zapasowej.
 
+### Pola wejściowego JSON-a
+
+Każdy import ma `schema_version` (obecnie `1`), datę `as_of` w formacie `RRRR-MM-DD`,
+`source_workbook` z nazwą dokumentu lub zestawu źródeł oraz listę `accounts`. Konto ma `id`, `name`
+i `category`. Pozycje wskazują je po `account_id`. Kwoty i jednostki ułamkowe najlepiej zapisywać
+jako tekst dziesiętny, np. `"123.45"`.
+
+| Import              | Wymagane sekcje poza nagłówkiem                                                       |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| Gotówka             | `cash_balances`                                                                       |
+| Papiery wartościowe | `exchange_positions`                                                                  |
+| Cały portfel        | `cash_balances`, `exchange_positions`, `retail_bond_lots`, `properties`, `retirement` |
+
+Puste listy potwierdzają brak pozycji. W pełnym imporcie `retail_bond_lots`, `properties` lub
+`retirement` mogą mieć wartość `null`, gdy brak danych dla całej sekcji. W wierszu gotówki możesz
+pominąć nieznane `amount` lub podać `null`.
+
+- Podaj wspólne kursy dla daty wyceny w `fx_rates_pln_per_unit`. Przelicznik PLN wynosi zawsze 1,
+  więc możesz pominąć zarówno wpis `PLN` w mapie, jak i pole `default_currency`. Kursy pozycji
+  `valuation_fx_pln` i `cost_fx_pln_at_valuation` podawaj, jeśli masz udokumentowany kurs inny niż
+  wspólny lub danej waluty brakuje w mapie. Kurs historycznego przepływu ma własne pole `fx_to_pln`.
+- Przy papierach wpisz `market_value_pln_rounded`, gdy dokument źródłowy podaje własną wycenę w PLN.
+  Analogicznie `amount_pln` dla przepływu może pochodzić z rozliczenia. Zachowaj te kwoty, gdy są
+  wartością ze źródła. Nie trzeba ich wyliczać do pliku.
+- Przy obligacjach w nowych plikach wystarczy `nominal` z dokumentu albo `nominal_unit_price` wraz z
+  `quantity`. Typ wynika z `series`. Pola `bond_type`, `issue_lot` i `term_years` nie są potrzebne.
+- `broker_operations` dodaj, gdy masz źródłowy wykaz operacji. Pozycje z wyciągu opisują stan na
+  dzień wyceny, a wykaz operacji dokumentuje m.in. zakupy. `reconciliation_reference` jest
+  opcjonalną kontrolą wyniku i sum przy imporcie. `broker_statement_totals` i `caveats` są
+  opcjonalnymi metadanymi źródłowymi.
+
+Import przyjmuje również starsze pliki z `property` dla pojedynczej nieruchomości i
+`purchase_date_inferred` dla daty zakupu obligacji. Eksport edytowalny pomija pola domyślne i kursy,
+które może odtworzyć z mapy wyceny. Pełna kopia zapasowa obejmuje także archiwum korekt.
+
+Przykładowy osobny import jednego salda w PLN.
+
+```json
+{
+  "schema_version": 1,
+  "as_of": "2025-01-31",
+  "source_workbook": "przyklad.pdf",
+  "accounts": [{ "id": "reserve", "name": "Rezerwa", "category": "cash" }],
+  "cash_balances": [
+    { "account_id": "reserve", "currency": "PLN", "amount": "123.45", "source": "przyklad.pdf" }
+  ]
+}
+```
+
 ## Kopia zapasowa
 
 W widoku **Kopie zapasowe** pobierz cały portfel jako JSON. Możesz też wyeksportować kopię z

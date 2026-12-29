@@ -160,6 +160,35 @@ def test_atomic_import_keeps_previous_cash_and_refuses_unconfirmed_correction(
     assert preview_backup(export_backup(copy)) == backup
 
 
+def test_editable_export_omits_defaults_and_repeated_rates(
+    portfolio_seed: dict[str, Any],
+) -> None:
+    portfolio_seed["cash_balances"][0]["amount"] = None
+    portfolio_seed["retail_bond_lots"] = []
+    portfolio_seed["retirement"] = None
+    portfolio_seed["property"] = None
+    portfolio_seed.pop("broker_operations")
+    holding = portfolio_seed["exchange_positions"][0]
+    holding["cost_currency"] = "EUR"
+    holding["cost_fx_pln_at_valuation"] = "4.25"
+    holding["valuation_fx_pln"] = portfolio_seed["fx_rates_pln_per_unit"]["USD"]
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+
+    compact = export_seed(snapshot)
+    document = json.loads(compact)
+    assert "default_currency" not in document
+    assert "broker_operations" not in document
+    assert "amount" not in document["cash_balances"][0]
+    assert document["retail_bond_lots"] == []
+    assert document["properties"] is None
+    assert document["retirement"] is None
+    position = document["exchange_positions"][0]
+    assert "valuation_fx_pln" not in position
+    assert position["cost_fx_pln_at_valuation"] == "4.25"
+    assert position["market_value_pln_rounded"] == "150"
+    assert preview_portfolio(compact) == snapshot
+
+
 def test_full_import_rolls_back_if_source_conflicts(
     portfolio_seed: dict[str, Any], tmp_path: Path
 ) -> None:

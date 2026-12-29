@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from portfolio_tracker.assets import AssetDetails
-from portfolio_tracker.cash import CashSnapshot, preview_cash_seed
+from portfolio_tracker.cash import CashSnapshot, SeedBalance, preview_cash_seed
 from portfolio_tracker.securities import SecuritiesSnapshot, preview_securities_seed
 from portfolio_tracker.seed import SeedImportError, read_seed
 
@@ -75,20 +75,32 @@ def export_seed(snapshot: PortfolioSnapshot) -> bytes:
     """
     if snapshot.cash is None or snapshot.securities is None or snapshot.details is None:
         raise SeedImportError("Korekta wymaga pełnej wyceny.")
-    document = snapshot.details.model_dump(mode="json", by_alias=True)
+    details = snapshot.details
+    document = details.model_dump(mode="json", by_alias=True, exclude_defaults=True)
+    document.setdefault("retail_bond_lots", None)
+    if "property" not in document:
+        document.setdefault("properties", None)
+    document.setdefault("retirement", None)
     document["cash_balances"] = [
-        {
-            "account_id": row.account_id,
-            "currency": row.currency,
-            "amount": str(row.amount) if row.amount is not None else None,
-            "source": row.source,
-        }
+        SeedBalance(
+            account_id=row.account_id, currency=row.currency, amount=row.amount, source=row.source
+        ).model_dump(mode="json", exclude_defaults=True)
         for row in snapshot.cash.positions
     ]
-    document["exchange_positions"] = [
-        row.model_dump(mode="json") for row in snapshot.securities.holdings
-    ]
-    document["broker_operations"] = [
-        row.model_dump(mode="json") for row in snapshot.securities.operations
-    ]
+    positions = []
+    for row in snapshot.securities.holdings:
+        position = row.model_dump(mode="json", exclude_defaults=True)
+        for field, currency in (
+            ("valuation_fx_pln", row.currency),
+            ("cost_fx_pln_at_valuation", row.cost_currency),
+        ):
+            if position.get(field) == str(details.rate_for(currency)):
+                del position[field]
+        positions.append(position)
+    document["exchange_positions"] = positions
+    if snapshot.securities.operations:
+        document["broker_operations"] = [
+            row.model_dump(mode="json", exclude_defaults=True)
+            for row in snapshot.securities.operations
+        ]
     return json.dumps(document, indent=2, ensure_ascii=False).encode("utf-8") + b"\n"

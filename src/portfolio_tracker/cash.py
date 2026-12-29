@@ -121,11 +121,6 @@ def preview_cash_seed(content: bytes) -> CashSnapshot:
     positions = []
     for balance in sorted(seed.cash_balances, key=lambda row: (row.account_id, row.currency)):
         account = accounts[balance.account_id]
-        rate = (
-            Decimal(1)
-            if balance.currency == "PLN"
-            else seed.fx_rates_pln_per_unit.get(balance.currency)
-        )
         positions.append(
             CashPosition(
                 account_id=account.id,
@@ -135,7 +130,7 @@ def preview_cash_seed(content: bytes) -> CashSnapshot:
                 purpose=account.purpose,
                 currency=balance.currency,
                 amount=balance.amount,
-                fx_to_pln=rate,
+                fx_to_pln=seed.rate_for(balance.currency),
                 source=balance.source,
             )
         )
