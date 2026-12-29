@@ -122,6 +122,26 @@ _ENGLISH = {
     "Akcje globalne": "Global equities",
     "Akcje USA": "US equities",
     "Technologia": "Technology",
+    "Nieokreślona": "Unclassified",
+    "Finanse": "Financials",
+    "Przemysł": "Industrials",
+    "Ochrona zdrowia": "Health care",
+    "Dobra uznaniowe": "Consumer discretionary",
+    "Dobra podstawowe": "Consumer staples",
+    "Komunikacja": "Communication services",
+    "Energia": "Energy",
+    "Materiały": "Materials",
+    "Usługi komunalne": "Utilities",
+    "Podsumowanie według ekspozycji": "Exposure breakdown",
+    "Wybrane pozycje według głównej ekspozycji instrumentu, w PLN na dzień wyceny.": (
+        "Selected positions by primary instrument exposure, in PLN on the valuation date."
+    ),
+    "Koszt nabycia w PLN": "Acquisition cost in PLN",
+    "Brak kwot w PLN dla wybranych pozycji.": "No PLN amounts are available for these positions.",
+    "Słupki obejmują kwoty dostępne w PLN.": "Bars include the amounts available in PLN.",
+    "Sprawdź format lokalnego pliku stock-sectors.json.": (
+        "Check the format of the local stock-sectors.json file."
+    ),
     "Instrumenty": "Instruments",
     "Udział": "Weight",
     "Wynik w PLN": "Gain in PLN",

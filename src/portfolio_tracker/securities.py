@@ -5,9 +5,10 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from portfolio_tracker.seed import (
     Amount,
@@ -21,6 +22,7 @@ from portfolio_tracker.seed import (
 )
 
 ISIN = Annotated[str, Field(pattern=r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")]
+_STOCK_SECTORS = TypeAdapter(dict[ISIN, NonEmpty])
 _PURCHASE_TITLE = re.compile(r"\s*rozliczenie\s+transakcji\s+kupna\s*:\s*", re.IGNORECASE)
 _TRADE_DETAILS = re.compile(
     r"\((?P<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\)\s+"
@@ -35,6 +37,10 @@ _FUND_EXPOSURES = (
         "technology",
         re.compile(r"\b(?:technology|artificial intelligence|ai|semiconductors?)\b", re.IGNORECASE),
     ),
+    ("financials", re.compile(r"\b(?:financials|financial sector|banking)\b", re.IGNORECASE)),
+    ("health_care", re.compile(r"\bhealth\s*care\b", re.IGNORECASE)),
+    ("industrials", re.compile(r"\bindustrials\b", re.IGNORECASE)),
+    ("energy", re.compile(r"\benergy\b", re.IGNORECASE)),
     ("global_equities", re.compile(r"\b(?:acwi|all[ -]world)\b", re.IGNORECASE)),
     ("emerging_markets", re.compile(r"\b(?:emerging markets|msci em)\b", re.IGNORECASE)),
     ("us_equities", re.compile(r"\b(?:s\s*&\s*p\s*500|msci usa)\b", re.IGNORECASE)),
@@ -71,6 +77,8 @@ class Holding(BaseModel):
     def exposure_category(self) -> str | None:
         """Use recorded exposure or refine a broad ETF label from its declared focus."""
         exposure = self.exposure.strip() if self.exposure else None
+        if self.instrument_type == "stock" and exposure in (None, "", "equity"):
+            return None
         if self.instrument_type != "ETF" or exposure not in (None, "", "equity"):
             return exposure or None
         name = self.instrument_name
@@ -124,6 +132,52 @@ class Holding(BaseModel):
         """Compare PLN market value and cost on the same valuation date."""
         market_value, cost = self.value_pln, self.cost_pln
         return market_value - cost if market_value is not None and cost is not None else None
+
+
+def read_stock_sectors(path: Path) -> dict[str, str]:
+    """
+    Read an optional local reference keyed by ISIN.
+
+    :param path: Path to the local JSON with sector names or codes.
+
+    :returns: The available sector reference.
+    """
+    try:
+        return _STOCK_SECTORS.validate_json(path.read_bytes())
+    except FileNotFoundError:
+        return {}
+
+
+def exposures_by_isin(
+    holdings: tuple[Holding, ...], stock_sectors: dict[str, str]
+) -> dict[str, str | None]:
+    """
+    Resolve one primary exposure for each instrument across its accounts.
+
+    :param holdings: The holdings reported at the valuation date.
+    :param stock_sectors: Additional local sector evidence for shares.
+
+    :returns: A category by ISIN, with unresolved conflicts marked unknown.
+    """
+    by_isin: dict[str, set[str]] = defaultdict(set)
+    stocks = set()
+    for row in holdings:
+        categories = by_isin[row.isin]
+        exposure = row.exposure_category
+        if exposure is not None:
+            categories.add(exposure)
+        if row.instrument_type == "stock":
+            stocks.add(row.isin)
+
+    result = {}
+    for isin, categories in by_isin.items():
+        specific = categories - {"equity"}
+        best = specific or categories
+        if best:
+            result[isin] = next(iter(best)) if len(best) == 1 else None
+        else:
+            result[isin] = stock_sectors.get(isin) if isin in stocks else None
+    return result
 
 
 class BrokerOperation(BaseModel):
