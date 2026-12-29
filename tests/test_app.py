@@ -228,6 +228,7 @@ def test_exposure_charts_combine_stocks_and_funds(
     private = tmp_path / "private"
     private.mkdir()
     (private / "stock-sectors.json").write_text('{"ZZ0000000022": "45"}', encoding="utf-8")
+    securities_seed["fx_rates_pln_per_unit"].update(USD="4", EUR="5")
     fund = securities_seed["exchange_positions"][0]
     fund.update(exposure="technology", currency="PLN", cost_basis="100", market_value="125")
     securities_seed["exchange_positions"].extend(
@@ -237,7 +238,10 @@ def test_exposure_charts_combine_stocks_and_funds(
                 isin="ZZ0000000022",
                 instrument_type="stock",
                 exposure="equity",
-                market_value="90",
+                currency="USD",
+                market_value="22.50",
+                cost_currency="EUR",
+                cost_basis="20",
             ),
             dict(
                 fund,
@@ -251,7 +255,9 @@ def test_exposure_charts_combine_stocks_and_funds(
                 isin="ZZ0000000044",
                 instrument_type="stock",
                 exposure="financials",
-                market_value="70",
+                currency="EUR",
+                market_value="14",
+                cost_basis="20",
             ),
         ]
     )
@@ -270,7 +276,7 @@ def test_exposure_charts_combine_stocks_and_funds(
     }
     cost, value, gain = [
         {
-            row["exposure"]: row["amount"]
+            row["category"]: row["amount"]
             for row in ipc.open_stream(chart.proto.data.data).read_all().to_pylist()
         }
         for chart in app.get("vega_lite_chart")
@@ -279,6 +285,20 @@ def test_exposure_charts_combine_stocks_and_funds(
     assert value == {"Technologia": 215, "Nieokreślona": 125, "Finanse": 70}
     assert gain == {"Technologia": 15, "Finanse": -30}
     assert any("kwoty dostępne w PLN" in caption.value for caption in app.caption)
+
+    app.segmented_control(key="securities-breakdown").set_value("Waluta notowania").run()
+    assert not app.exception
+    assert any(h.value == "Podsumowanie według waluty notowania" for h in app.subheader)
+    currency_cost, currency_value, currency_gain = [
+        {
+            row["category"]: (row["amount"], row["share"])
+            for row in ipc.open_stream(chart.proto.data.data).read_all().to_pylist()
+        }
+        for chart in app.get("vega_lite_chart")
+    ]
+    assert currency_cost == {code: (100, "33,3%") for code in ("PLN", "USD", "EUR")}
+    assert currency_value == {"PLN": (250, "61,0%"), "USD": (90, "22,0%"), "EUR": (70, "17,1%")}
+    assert currency_gain == {"PLN": (25, "38,5%"), "USD": (-10, "15,4%"), "EUR": (-30, "46,2%")}
 
 
 def test_correction_requires_separate_confirmation(

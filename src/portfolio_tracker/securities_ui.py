@@ -207,14 +207,14 @@ def _show_summary(holdings: list[Holding]) -> None:
     count.metric(tr("Instrumenty"), len({row.isin for row in holdings}), border=True)
 
 
-def _show_exposure_chart(
-    amounts: dict[str, list[Decimal | None]], label: str, *, signed: bool = False
+def _show_breakdown_chart(
+    amounts: dict[str, list[Decimal | None]], label: str, grouping: str, *, signed: bool = False
 ) -> None:
     totals: dict[str, Decimal] = {}
-    for exposure, values in amounts.items():
+    for category, values in amounts.items():
         known = [value for value in values if value is not None]
         if known:
-            totals[exposure] = sum(known, Decimal(0))
+            totals[category] = sum(known, Decimal(0))
 
     if not totals:
         st.info(tr("Brak kwot w PLN dla wybranych pozycji."))
@@ -222,19 +222,39 @@ def _show_exposure_chart(
     if any(value is None for values in amounts.values() for value in values):
         st.caption(tr("Słupki obejmują kwoty dostępne w PLN."))
 
-    order = sorted(totals, key=lambda exposure: (-totals[exposure], exposure))
-    rows = [
-        {
-            "exposure": exposure,
-            "amount": _number(totals[exposure]),
-            "amount_pln": f"{pln_text(totals[exposure])} PLN",
-        }
-        for exposure in order
+    share_base = (
+        sum((abs(value) for value in totals.values()), Decimal(0))
+        if grouping == "Waluta notowania"
+        else Decimal(0)
+    )
+    if share_base and (signed or any(value < 0 for value in totals.values())):
+        st.caption(tr("Udział liczony od sumy bezwzględnych kwot dla poszczególnych walut."))
+    rows = []
+    for category, amount in sorted(totals.items(), key=lambda row: (-row[1], row[0])):
+        share = None
+        if share_base:
+            percent = (abs(amount) / share_base * 100).quantize(Decimal("0.1"))
+            share = f"{decimal_text(percent)}%"
+        rows.append(
+            {
+                "category": category,
+                "label": f"{category} · {share}" if share else category,
+                "amount": _number(amount),
+                "amount_pln": f"{pln_text(amount)} PLN",
+                "share": share,
+            }
+        )
+
+    tooltip = [
+        {"field": "category", "title": tr(grouping)},
+        {"field": "amount_pln", "title": label},
     ]
+    if share_base:
+        tooltip.append({"field": "share", "title": tr("Udział")})
     color: dict[str, object] = {
-        "field": "exposure",
+        "field": "category",
         "type": "nominal",
-        "scale": {"scheme": "tableau10"},
+        "scale": {"scheme": "tableau10", "domain": sorted(amounts)},
         "legend": None,
     }
     if signed:
@@ -254,17 +274,14 @@ def _show_exposure_chart(
                     "scale": {"zero": True},
                 },
                 "y": {
-                    "field": "exposure",
+                    "field": "label",
                     "type": "nominal",
-                    "sort": order,
+                    "sort": [row["label"] for row in rows],
                     "title": None,
                     "axis": {"labelLimit": 200},
                 },
                 "color": color,
-                "tooltip": [
-                    {"field": "exposure", "title": tr("Ekspozycja")},
-                    {"field": "amount_pln", "title": label},
-                ],
+                "tooltip": tooltip,
             },
         },
         width="stretch",
@@ -272,27 +289,48 @@ def _show_exposure_chart(
     )
 
 
-def _show_exposure_breakdown(holdings: list[Holding], exposures: dict[str, str | None]) -> None:
+def _show_breakdown(holdings: list[Holding], exposures: dict[str, str | None]) -> None:
+    heading = st.empty()
+    grouping = (
+        st.segmented_control(
+            tr("Grupowanie podsumowania"),
+            ["Ekspozycja", "Waluta notowania"],
+            default="Ekspozycja",
+            required=True,
+            format_func=widget_label(tr),
+            key="securities-breakdown",
+            label_visibility="collapsed",
+        )
+        or "Ekspozycja"
+    )
+    by_currency = grouping == "Waluta notowania"
+    if by_currency:
+        heading.subheader(tr("Podsumowanie według waluty notowania"))
+        st.caption(tr("Wybrane pozycje według waluty notowania, w PLN na dzień wyceny."))
+    else:
+        heading.subheader(tr("Podsumowanie według ekspozycji"))
+        st.caption(
+            tr("Wybrane pozycje według głównej ekspozycji instrumentu, w PLN na dzień wyceny.")
+        )
+
     costs: dict[str, list[Decimal | None]] = defaultdict(list)
     values: dict[str, list[Decimal | None]] = defaultdict(list)
     gains: dict[str, list[Decimal | None]] = defaultdict(list)
     for row in holdings:
-        label = _exposure_label(exposures[row.isin])
+        label = row.currency if by_currency else _exposure_label(exposures[row.isin])
         costs[label].append(row.cost_pln)
         values[label].append(row.value_pln)
         gains[label].append(row.gain_pln)
 
-    st.subheader(tr("Podsumowanie według ekspozycji"))
-    st.caption(tr("Wybrane pozycje według głównej ekspozycji instrumentu, w PLN na dzień wyceny."))
     cost, value, gain = st.tabs(
         [tr("Koszt nabycia"), tr("Wartość aktualna"), tr("Wynik niezrealizowany")]
     )
     with cost:
-        _show_exposure_chart(costs, tr("Koszt nabycia w PLN"))
+        _show_breakdown_chart(costs, tr("Koszt nabycia w PLN"), grouping)
     with value:
-        _show_exposure_chart(values, tr("Wartość w PLN"))
+        _show_breakdown_chart(values, tr("Wartość w PLN"), grouping)
     with gain:
-        _show_exposure_chart(gains, tr("Wynik niezrealizowany w PLN"), signed=True)
+        _show_breakdown_chart(gains, tr("Wynik niezrealizowany w PLN"), grouping, signed=True)
 
 
 def _show_purchases(snapshot: SecuritiesSnapshot, holding: Holding) -> None:
@@ -467,7 +505,7 @@ def browse_securities(path: Path) -> None:
     selected = event.selection.rows[0] if event.selection.rows else 0
     if 0 <= selected < len(groups):
         _show_details(snapshot, groups[selected], accounts)
-    _show_exposure_breakdown(holdings, exposures)
+    _show_breakdown(holdings, exposures)
 
 
 def import_securities(path: Path) -> None:
