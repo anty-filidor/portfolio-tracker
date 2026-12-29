@@ -11,11 +11,11 @@ from portfolio_tracker.cash import (
     cash_by_currency,
     preview_cash_seed,
 )
-from portfolio_tracker.formatting import date_label, decimal_text, financial_table, wrapper_label
-from portfolio_tracker.i18n import diagnostic_text, tr
 from portfolio_tracker.portfolio import PortfolioSnapshot
-from portfolio_tracker.reporting import ReportingCurrency
-from portfolio_tracker.storage import SnapshotConflict, save_cash_snapshot
+from portfolio_tracker.storage.snapshots import SnapshotConflict, save_cash_snapshot
+from portfolio_tracker.ui.formatting import date_label, decimal_text, financial_table, wrapper_label
+from portfolio_tracker.ui.i18n import diagnostic_text, tr
+from portfolio_tracker.ui.reporting import ReportingCurrency
 
 
 def _show_cash(snapshot: CashSnapshot, reporting: ReportingCurrency = ReportingCurrency()) -> None:

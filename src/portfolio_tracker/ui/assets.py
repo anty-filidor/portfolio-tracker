@@ -7,10 +7,10 @@ from decimal import Decimal
 import streamlit as st
 
 from portfolio_tracker.assets import AssetDetails, RetailBond
-from portfolio_tracker.formatting import date_label, financial_table, table_date_format
-from portfolio_tracker.i18n import tr, widget_label
 from portfolio_tracker.portfolio import PortfolioSnapshot
-from portfolio_tracker.reporting import ReportingCurrency
+from portfolio_tracker.ui.formatting import date_label, financial_table, table_date_format
+from portfolio_tracker.ui.i18n import tr, widget_label
+from portfolio_tracker.ui.reporting import ReportingCurrency
 from portfolio_tracker.valuation import (
     bond_maturities_by_quarter,
     bond_pln,

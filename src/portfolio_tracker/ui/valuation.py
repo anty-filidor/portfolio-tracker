@@ -5,9 +5,9 @@ from decimal import Decimal
 
 import streamlit as st
 
-from portfolio_tracker.formatting import financial_table
-from portfolio_tracker.i18n import tr
-from portfolio_tracker.reporting import ReportingCurrency
+from portfolio_tracker.ui.formatting import financial_table
+from portfolio_tracker.ui.i18n import tr
+from portfolio_tracker.ui.reporting import ReportingCurrency
 from portfolio_tracker.valuation import Value
 
 

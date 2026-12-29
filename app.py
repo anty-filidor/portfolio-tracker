@@ -5,26 +5,26 @@ from pathlib import Path
 
 import streamlit as st
 
-from portfolio_tracker.assets_ui import browse_asset, show_bonds, show_property, show_retirement
-from portfolio_tracker.cash_ui import browse_cash, import_cash
-from portfolio_tracker.formatting import date_label, decimal_text
-from portfolio_tracker.i18n import (
+from portfolio_tracker.portfolio import PortfolioSnapshot
+from portfolio_tracker.storage.portfolio import (
+    list_portfolio_dates,
+    list_portfolios,
+    read_portfolio,
+)
+from portfolio_tracker.ui.assets import browse_asset, show_bonds, show_property, show_retirement
+from portfolio_tracker.ui.cash import browse_cash, import_cash
+from portfolio_tracker.ui.formatting import date_label, decimal_text
+from portfolio_tracker.ui.i18n import (
     LANGUAGE_NAMES,
     Language,
     interface_language,
     tr,
     widget_label,
 )
-from portfolio_tracker.import_ui import import_portfolio, manage_backups
-from portfolio_tracker.overview_ui import browse_overview
-from portfolio_tracker.portfolio import (
-    PortfolioSnapshot,
-    list_portfolio_dates,
-    list_portfolios,
-    read_portfolio,
-)
-from portfolio_tracker.reporting import ReportingCurrency, valuation_rates
-from portfolio_tracker.securities_ui import browse_securities, import_securities
+from portfolio_tracker.ui.imports import import_portfolio, manage_backups
+from portfolio_tracker.ui.overview import browse_overview
+from portfolio_tracker.ui.reporting import ReportingCurrency, valuation_rates
+from portfolio_tracker.ui.securities import browse_securities, import_securities
 
 _DATABASE = Path("private/portfolio.sqlite3")
 

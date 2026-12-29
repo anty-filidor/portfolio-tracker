@@ -6,23 +6,21 @@ from pathlib import Path
 
 import streamlit as st
 
-from portfolio_tracker.formatting import date_label, pln_text, table_date_format
-from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
-from portfolio_tracker.portfolio import (
-    PortfolioSnapshot,
+from portfolio_tracker.portfolio import PortfolioSnapshot, export_seed, preview_portfolio
+from portfolio_tracker.seed import SeedImportError
+from portfolio_tracker.storage.portfolio import (
     export_backup,
-    export_seed,
     list_portfolios,
     preview_backup,
-    preview_portfolio,
     read_portfolio,
     restore_backup,
     save_portfolio,
 )
-from portfolio_tracker.seed import SeedImportError
-from portfolio_tracker.storage import SnapshotConflict
+from portfolio_tracker.storage.snapshots import SnapshotConflict
+from portfolio_tracker.ui.formatting import date_label, pln_text, table_date_format
+from portfolio_tracker.ui.i18n import diagnostic_text, tr, widget_label
+from portfolio_tracker.ui.valuation import show_valuation_table
 from portfolio_tracker.valuation import PortfolioTotals, brokerage_result, portfolio_totals
-from portfolio_tracker.valuation_ui import show_valuation_table
 
 
 def _show_checks(snapshot: PortfolioSnapshot, totals: PortfolioTotals) -> None:

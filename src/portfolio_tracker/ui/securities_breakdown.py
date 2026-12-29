@@ -5,10 +5,10 @@ from decimal import Decimal
 
 import streamlit as st
 
-from portfolio_tracker.formatting import decimal_text, exposure_label
-from portfolio_tracker.i18n import tr, widget_label
-from portfolio_tracker.reporting import ReportingCurrency
 from portfolio_tracker.securities import Holding
+from portfolio_tracker.ui.formatting import decimal_text, exposure_label
+from portfolio_tracker.ui.i18n import tr, widget_label
+from portfolio_tracker.ui.reporting import ReportingCurrency
 
 
 def _show_breakdown_chart(

@@ -8,18 +8,7 @@ import streamlit as st
 from pydantic import ValidationError
 from streamlit.elements.lib.column_types import ColumnConfig
 
-from portfolio_tracker.formatting import (
-    date_label,
-    decimal_text,
-    exposure_label,
-    financial_table,
-    pln_text,
-    table_date_format,
-    wrapper_label,
-)
-from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
 from portfolio_tracker.portfolio import PortfolioSnapshot
-from portfolio_tracker.reporting import ReportingCurrency
 from portfolio_tracker.securities import (
     Holding,
     SecuritiesSnapshot,
@@ -28,10 +17,21 @@ from portfolio_tracker.securities import (
     purchases_for,
     read_stock_sectors,
 )
-from portfolio_tracker.securities_breakdown_ui import show_securities_breakdown
-from portfolio_tracker.securities_storage import save_securities_snapshot
 from portfolio_tracker.seed import SeedAccount, SeedImportError
-from portfolio_tracker.storage import SnapshotConflict
+from portfolio_tracker.storage.securities import save_securities_snapshot
+from portfolio_tracker.storage.snapshots import SnapshotConflict
+from portfolio_tracker.ui.formatting import (
+    date_label,
+    decimal_text,
+    exposure_label,
+    financial_table,
+    pln_text,
+    table_date_format,
+    wrapper_label,
+)
+from portfolio_tracker.ui.i18n import diagnostic_text, tr, widget_label
+from portfolio_tracker.ui.reporting import ReportingCurrency
+from portfolio_tracker.ui.securities_breakdown import show_securities_breakdown
 
 _GAIN_HELP = (
     "Różnica między wartością posiadanych pozycji a kosztem ich nabycia, "

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from portfolio_tracker.securities import BrokerOperation, Holding, SecuritiesSnapshot
 from portfolio_tracker.seed import SeedAccount
-from portfolio_tracker.storage import (
+from portfolio_tracker.storage.snapshots import (
     SnapshotConflict,
     connect_database,
     ensure_account,

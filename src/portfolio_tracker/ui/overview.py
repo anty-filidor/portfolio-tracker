@@ -2,10 +2,11 @@
 
 import streamlit as st
 
-from portfolio_tracker.formatting import date_label, financial_table, pln_text, table_date_format
-from portfolio_tracker.i18n import tr
 from portfolio_tracker.portfolio import PortfolioSnapshot
-from portfolio_tracker.reporting import ReportingCurrency, valuation_rates
+from portfolio_tracker.ui.formatting import date_label, financial_table, pln_text, table_date_format
+from portfolio_tracker.ui.i18n import tr
+from portfolio_tracker.ui.reporting import ReportingCurrency, valuation_rates
+from portfolio_tracker.ui.valuation import show_valuation_table, valuation_status
 from portfolio_tracker.valuation import (
     BrokerageResult,
     PortfolioTotals,
@@ -13,7 +14,6 @@ from portfolio_tracker.valuation import (
     brokerage_result,
     portfolio_totals,
 )
-from portfolio_tracker.valuation_ui import show_valuation_table, valuation_status
 
 
 def _change(

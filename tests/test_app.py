@@ -9,10 +9,11 @@ from pyarrow import ipc  # type: ignore[import-untyped]
 from streamlit.testing.v1 import AppTest
 
 from portfolio_tracker.cash import preview_cash_seed
-from portfolio_tracker.portfolio import preview_portfolio, save_portfolio
+from portfolio_tracker.portfolio import preview_portfolio
 from portfolio_tracker.securities import preview_securities_seed
-from portfolio_tracker.securities_storage import save_securities_snapshot
-from portfolio_tracker.storage import save_cash_snapshot
+from portfolio_tracker.storage.portfolio import save_portfolio
+from portfolio_tracker.storage.securities import save_securities_snapshot
+from portfolio_tracker.storage.snapshots import save_cash_snapshot
 
 _APP = Path(__file__).resolve().parents[1] / "app.py"
 

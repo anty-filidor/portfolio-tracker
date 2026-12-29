@@ -6,17 +6,16 @@ from typing import Any
 
 import pytest
 
-from portfolio_tracker.portfolio import (
+from portfolio_tracker.portfolio import export_seed, preview_portfolio
+from portfolio_tracker.storage.portfolio import (
     export_backup,
-    export_seed,
     list_portfolios,
     preview_backup,
-    preview_portfolio,
     read_portfolio,
     restore_backup,
     save_portfolio,
 )
-from portfolio_tracker.storage import SnapshotConflict, save_cash_snapshot
+from portfolio_tracker.storage.snapshots import SnapshotConflict, save_cash_snapshot
 from portfolio_tracker.valuation import (
     bond_maturities_by_quarter,
     bond_values_by_type,

@@ -47,8 +47,10 @@ pojęciowy pokazujący, jak dane źródłowe składają się na wycenę portfela
 - **Kwoty i kursy** są zapisywane jako tekst dziesiętny i odczytywane jako `Decimal`. `NULL` oznacza
   brak wartości. Zapis wyceny lub korekty odbywa się w jednej transakcji.
 
-`app.py` składa nawigację i ustawienia. Moduły `*_ui.py` budują widoki Streamlit. Walidacja plików,
-zapis SQLite i obliczenia są w osobnych modułach. `valuation.py` można testować bez interfejsu.
+`app.py` składa nawigację i ustawienia. W `src/portfolio_tracker/ui/` są widoki Streamlit i ich
+formatowanie, a w `storage/` zapis oraz odczyt SQLite. Moduły w katalogu głównym pakietu opisują
+dane, walidują import i liczą wycenę bez zależności od UI i SQLite. `backup.py` udostępnia kopie z
+terminala.
 
 ## Import i korekty
 

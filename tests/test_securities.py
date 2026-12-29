@@ -9,13 +9,17 @@ import pytest
 
 from portfolio_tracker.cash import preview_cash_seed
 from portfolio_tracker.securities import Holding, preview_securities_seed, purchases_for
-from portfolio_tracker.securities_storage import (
+from portfolio_tracker.seed import SeedImportError
+from portfolio_tracker.storage.securities import (
     list_securities_snapshots,
     read_securities_snapshot,
     save_securities_snapshot,
 )
-from portfolio_tracker.seed import SeedImportError
-from portfolio_tracker.storage import SnapshotConflict, read_cash_snapshot, save_cash_snapshot
+from portfolio_tracker.storage.snapshots import (
+    SnapshotConflict,
+    read_cash_snapshot,
+    save_cash_snapshot,
+)
 
 
 @pytest.mark.parametrize(

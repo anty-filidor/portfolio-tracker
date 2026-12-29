@@ -8,7 +8,7 @@ from decimal import Decimal
 import pandas as pd  # type: ignore[import-untyped]
 from pandas.io.formats.style import Styler  # type: ignore[import-untyped]
 
-from portfolio_tracker.i18n import is_english, tr
+from portfolio_tracker.ui.i18n import is_english, tr
 
 
 def date_label(day: date | None) -> str:

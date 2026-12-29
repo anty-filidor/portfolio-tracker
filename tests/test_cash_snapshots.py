@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from portfolio_tracker.cash import CashImportError, cash_by_currency, preview_cash_seed
-from portfolio_tracker.storage import (
+from portfolio_tracker.storage.snapshots import (
     SnapshotConflict,
     list_cash_snapshots,
     read_cash_snapshot,

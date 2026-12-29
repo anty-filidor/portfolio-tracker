@@ -4,9 +4,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 
-from portfolio_tracker.formatting import pln_text
-from portfolio_tracker.i18n import tr
 from portfolio_tracker.portfolio import PortfolioSnapshot
+from portfolio_tracker.ui.formatting import pln_text
+from portfolio_tracker.ui.i18n import tr
 
 
 @dataclass(frozen=True)

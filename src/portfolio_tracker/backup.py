@@ -4,9 +4,9 @@ import argparse
 import sqlite3
 from pathlib import Path
 
-from portfolio_tracker.portfolio import export_backup, preview_backup, restore_backup
 from portfolio_tracker.seed import SeedImportError
-from portfolio_tracker.storage import SnapshotConflict
+from portfolio_tracker.storage.portfolio import export_backup, preview_backup, restore_backup
+from portfolio_tracker.storage.snapshots import SnapshotConflict
 
 
 def main() -> None:
