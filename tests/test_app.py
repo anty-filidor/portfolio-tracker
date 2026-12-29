@@ -181,7 +181,12 @@ def test_complete_dashboard_and_history(
     assert "Wycena zapisana" in app.success[0].value
     app.sidebar.radio[0].set_value("Podsumowanie").run()
     assert app.metric[0].value == "960,00 PLN"
-    assert len(app.dataframe[0].value) == 5
+    assert app.metric[1].value == "210,00 PLN"
+    breakdown = app.dataframe[0].value
+    assert len(breakdown) == 4
+    assert sum(breakdown["Wartość w PLN"]) == Decimal(960)
+    assert breakdown.iloc[0]["Kategoria"] == "Nieruchomości po odjęciu kredytów"
+    assert sum(breakdown["Udział"]) == pytest.approx(1.0)
     assert not any(heading.value == "Historia wycen" for heading in app.subheader)
 
     for section in ("Obligacje detaliczne", "Nieruchomości", "Emerytura"):
@@ -210,13 +215,17 @@ def test_complete_dashboard_and_history(
             assert timeline["encoding"]["y"]["field"] == "units"
 
     portfolio_seed["as_of"] = "2025-03-20"
+    portfolio_seed["property"]["estimated_market_value_pln"] = "620"
     app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.file_uploader[0].upload("synthetic-later.json", json.dumps(portfolio_seed).encode()).run()
     app.button[0].click().run()
     app.sidebar.radio[0].set_value("Podsumowanie").run()
     assert not app.exception
     assert any(heading.value == "Historia wycen" for heading in app.subheader)
-    assert len(app.dataframe[-1].value) == 2
+    table = next(frame.value for frame in app.dataframe if "Majątek netto (PLN)" in frame.value)
+    assert table["Majątek netto (PLN)"].tolist() == [Decimal(980), Decimal(960)]
+    app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 3, 20)).run()
+    assert app.metric[0].delta == "+20,00 PLN"
 
 
 def test_exposure_charts_combine_stocks_and_funds(
@@ -421,7 +430,9 @@ def test_reporting_currency_is_shared_and_history_uses_each_dates_rate(
     app.sidebar.selectbox(key="dashboard-currency").set_value("EUR").run()
     assert not app.exception
     assert app.metric[0].value == "192,00 EUR"
-    assert app.dataframe[-1].value["Majątek netto (EUR)"].tolist() == [Decimal(192), Decimal(240)]
+    table = next(frame.value for frame in app.dataframe if "Majątek netto (EUR)" in frame.value)
+    assert table["Majątek netto (EUR)"].tolist() == [Decimal(192), Decimal(240)]
+    assert app.metric[0].delta == "-48,00 EUR"
 
     for pane, total in (
         ("Gotówka", "20,00 EUR"),

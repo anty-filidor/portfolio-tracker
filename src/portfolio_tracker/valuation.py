@@ -26,13 +26,27 @@ class PortfolioTotals:
     cash: Value
     bonds: Value
     securities: Value
-    property: Value
+    property_market: Value
     property_equity: Value
     zus: Value
     ppk: Value
     ikze: Value
     investable: Value
-    net_worth: Value
+
+    @property
+    def net_worth_components(self) -> dict[str, Value]:
+        """List the categories contributing to private net worth in PLN."""
+        return {
+            "cash": self.cash,
+            "bonds": self.bonds,
+            "securities": self.securities,
+            "property_equity": self.property_equity,
+        }
+
+    @property
+    def net_worth(self) -> Value:
+        """Sum the components of private net worth once each."""
+        return _join(*self.net_worth_components.values())
 
 
 @dataclass(frozen=True)
@@ -220,7 +234,6 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
         ppk,
         _join(ikze_cash, ikze_securities),
         _join(investable_cash, bonds, investable_securities),
-        _join(cash, bonds, securities, equity),
     )
 
 
@@ -246,7 +259,7 @@ def brokerage_result(snapshot: PortfolioSnapshot) -> BrokerageResult | None:
     cash = _value(
         row.value_pln
         for row in snapshot.cash.positions
-        if row.account_category == "exchange_traded"
+        if row.account_category in {"exchange_traded", "brokerage"}
     )
     securities = _value(row.value_pln for row in snapshot.securities.holdings)
     ending = _join(cash, securities)

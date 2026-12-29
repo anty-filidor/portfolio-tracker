@@ -73,6 +73,9 @@ _ENGLISH = {
     # Portfolio totals and history.
     "Majątek netto": "Net worth",
     "Gotówka i inwestycje bez IKZE": "Cash and investments excluding IKZE",
+    "Gotówka, obligacje i papiery wartościowe poza kontami IKZE.": (
+        "Cash, bonds and securities held outside IKZE accounts."
+    ),
     "Nieruchomości (wartość rynkowa)": "Property (market value)",
     "Emerytura (PPK)": "Retirement (PPK)",
     "Wynik rachunków maklerskich": "Brokerage performance",
@@ -87,16 +90,20 @@ _ENGLISH = {
         "Gain before tax relief and future exit costs."
     ),
     "Historia wycen": "Valuation history",
+    "Zapisane wyceny": "Saved valuations",
+    "Struktura majątku netto": "Net worth breakdown",
+    "Nieruchomości po odjęciu kredytów": "Property equity after mortgages",
+    "Zmiana od {day} obejmuje zmiany wycen, wpłaty i wypłaty.": (
+        "Change since {day} includes valuation changes, deposits and withdrawals."
+    ),
+    "Emerytura i IKZE": "Retirement and IKZE",
+    "IKZE jest częścią majątku netto. ZUS i PPK są wykazane osobno.": (
+        "IKZE is included in net worth. ZUS and PPK are shown separately."
+    ),
     "Majątek netto ({currency})": "Net worth ({currency})",
     "Status wyceny": "Valuation status",
     "Gotówka i inwestycje bez IKZE ({currency})": (
         "Cash and investments excluding IKZE ({currency})"
-    ),
-    "Wynik maklerski ({currency})": "Brokerage gain ({currency})",
-    "Majątek netto obejmuje gotówkę, inwestycje i wartość nieruchomości po odjęciu kredytów. "
-    "ZUS i PPK są prezentowane osobno.": (
-        "Net worth includes cash, investments and property equity after mortgage debt. "
-        "ZUS and PPK are shown separately."
     ),
     "Zapis emerytalny ZUS": "ZUS pension record",
     "Środki emerytalne PPK": "PPK retirement assets",

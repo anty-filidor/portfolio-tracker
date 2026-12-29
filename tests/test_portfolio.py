@@ -54,6 +54,16 @@ def test_totals_separate_retirement_and_count_broker_cash_once(
     assert result.gain == Decimal(60)
 
 
+def test_brokerage_benchmark_includes_cash_from_legacy_brokerage_accounts(
+    portfolio_seed: dict[str, Any],
+) -> None:
+    portfolio_seed["accounts"][0]["category"] = "brokerage"
+    result = brokerage_result(preview_portfolio(json.dumps(portfolio_seed).encode()))
+
+    assert result is not None
+    assert result.ending_value == Decimal(250)
+
+
 def test_unknown_liability_and_unconfirmed_cash_flow_coverage(
     portfolio_seed: dict[str, Any],
 ) -> None:
