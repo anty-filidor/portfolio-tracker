@@ -16,16 +16,28 @@ class RetailBond(BaseModel):
     series: NonEmpty
     quantity: Annotated[int, Field(strict=True, ge=0)] | None = None
     purchase_date: ISODate | None = None
-    purchase_date_inferred: ISODate | None = None
     maturity_date: ISODate | None = None
     term_years: int | None = None
     currency: Currency
     market_value: Amount | None = None
     nominal_unit_price: Amount | None = None
     nominal: Amount | None = None
-    acquisition_cost: Amount | None = None
-    acquisition_cost_assumption: str | None = None
     source: NonEmpty
+
+    @model_validator(mode="before")
+    @classmethod
+    def read_legacy_purchase_date(cls, data: object) -> object:
+        """
+        Keep the known purchase date when reading source files and older exports.
+
+        :param data: The submitted bond record.
+
+        :returns: The record with a single date field for purchase.
+        """
+        if isinstance(data, dict) and data.get("purchase_date") is None:
+            if (inferred := data.get("purchase_date_inferred")) is not None:
+                return {**data, "purchase_date": inferred}
+        return data
 
     @property
     def nominal_total(self) -> Decimal | None:
@@ -174,7 +186,7 @@ class AssetDetails(SeedHeader):
             (
                 row.account_id,
                 row.series,
-                row.purchase_date or row.purchase_date_inferred,
+                row.purchase_date,
                 row.maturity_date,
             )
             for row in bonds

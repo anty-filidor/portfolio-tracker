@@ -86,9 +86,27 @@ def test_atomic_import_keeps_previous_cash_and_refuses_unconfirmed_correction(
     exported_document = json.loads(exported_seed)
     assert all("estimate" not in row for row in exported_document["cash_balances"])
     for row in exported_document["retail_bond_lots"]:
-        assert "bond_type" not in row and "issue_lot" not in row
+        assert (
+            not {
+                "bond_type",
+                "issue_lot",
+                "purchase_date_inferred",
+                "acquisition_cost",
+                "acquisition_cost_assumption",
+            }
+            & row.keys()
+        )
+        assert row["purchase_date"] == "2025-01-20"
     assert preview_portfolio(exported_seed) == changed
-    exported_document["retail_bond_lots"][0].update(bond_type="COI", issue_lot="legacy")
+    legacy = exported_document["retail_bond_lots"][0]
+    legacy.update(
+        bond_type="COI",
+        issue_lot="legacy",
+        purchase_date_inferred=legacy["purchase_date"],
+        purchase_date=None,
+        acquisition_cost="200",
+        acquisition_cost_assumption="synthetic",
+    )
     assert preview_portfolio(json.dumps(exported_document).encode()) == changed
     backup = preview_backup(export_backup(path))
     assert backup.revisions[0].previous == original

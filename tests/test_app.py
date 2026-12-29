@@ -161,6 +161,9 @@ def test_complete_dashboard_and_history(
             assert "Seria" in app.dataframe[0].value.columns
             assert "Typ" not in app.dataframe[0].value.columns
             assert "Partia" not in app.dataframe[0].value.columns
+            assert "Data wyprowadzona" not in app.dataframe[0].value.columns
+            assert "Koszt" not in app.dataframe[0].value.columns
+            assert app.dataframe[0].value["Data zakupu"].tolist() == ["20.01.2025"]
 
     portfolio_seed["as_of"] = "2025-03-20"
     app.sidebar.radio[0].set_value("Import wyceny").run()
