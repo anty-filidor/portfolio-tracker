@@ -13,6 +13,7 @@ from portfolio_tracker.i18n import tr, widget_label
 from portfolio_tracker.portfolio import PortfolioSnapshot, list_portfolios
 from portfolio_tracker.valuation import (
     bond_maturities_by_quarter,
+    bond_pln,
     bond_values_by_type,
     portfolio_totals,
     property_results,
@@ -78,6 +79,7 @@ def show_bonds(details: AssetDetails) -> None:
         row for row in lots if wrappers == "Wszystkie" or labels[row.account_id] == wrappers
     ]
     selected.sort(key=lambda row: (labels[row.account_id], row.series))
+    _show_bond_summary(selected, details)
     st.caption(tr("Nadwyżka ponad nominał przed podatkiem i opłatami. Dotyczy obecnych obligacji."))
     st.dataframe(
         [
@@ -107,6 +109,30 @@ def show_bonds(details: AssetDetails) -> None:
     }
     _show_bond_values(selected, details, color)
     _show_bond_maturities(selected, color)
+
+
+def _show_bond_summary(lots: list[RetailBond], details: AssetDetails) -> None:
+    current, nominal = st.columns(2)
+    for column, values, complete, partial in (
+        (
+            current,
+            [bond_pln(row.market_value, row.currency, details) for row in lots],
+            "Wartość aktualna",
+            "Znana wartość aktualna",
+        ),
+        (
+            nominal,
+            [bond_pln(row.nominal_total, row.currency, details) for row in lots],
+            "Wartość nominalna",
+            "Znana wartość nominalna",
+        ),
+    ):
+        known = [value for value in values if value is not None]
+        column.metric(
+            tr(complete if len(known) == len(lots) else partial),
+            f"{pln_text(sum(known, Decimal(0)))} PLN" if known else "—",
+            border=True,
+        )
 
 
 def _bond_type_label(series_type: str | None) -> str:
