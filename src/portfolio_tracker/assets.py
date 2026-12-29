@@ -1,5 +1,6 @@
 """Validate retail bonds, property, retirement records and brokerage flows."""
 
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal, Self
@@ -23,6 +24,12 @@ class RetailBond(BaseModel):
     nominal_unit_price: Amount | None = None
     nominal: Amount | None = None
     source: NonEmpty
+
+    @property
+    def series_type(self) -> str | None:
+        """Read the bond type from the letters preceding the series number."""
+        match = re.match(r"^([A-Z]+)\d", self.series.strip().upper())
+        return match[1] if match is not None else None
 
     @model_validator(mode="before")
     @classmethod

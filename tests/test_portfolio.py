@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,13 @@ from portfolio_tracker.portfolio import (
     save_portfolio,
 )
 from portfolio_tracker.storage import SnapshotConflict, save_cash_snapshot
-from portfolio_tracker.valuation import brokerage_result, portfolio_totals, property_results
+from portfolio_tracker.valuation import (
+    bond_maturities_by_quarter,
+    bond_values_by_type,
+    brokerage_result,
+    portfolio_totals,
+    property_results,
+)
 
 
 def test_totals_separate_retirement_and_count_broker_cash_once(
@@ -59,6 +66,32 @@ def test_unknown_liability_and_unconfirmed_cash_flow_coverage(
     assert totals.net_worth.partial
     assert totals.ppk.amount is None
     assert brokerage_result(snapshot) is None
+
+
+def test_bond_chart_totals_group_types_and_calendar_quarters(
+    portfolio_seed: dict[str, Any],
+) -> None:
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    details = snapshot.details
+    assert details is not None and details.retail_bond_lots
+    first = details.retail_bond_lots[0]
+    same_series = first.model_copy(update={"quantity": 3, "market_value": Decimal(315)})
+    another_type = first.model_copy(
+        update={
+            "series": "EDO0429",
+            "quantity": 4,
+            "market_value": Decimal(450),
+            "maturity_date": date(2029, 4, 1),
+        }
+    )
+    incomplete = first.model_copy(update={"market_value": None, "maturity_date": None})
+    selected = [first, same_series, another_type, incomplete]
+    values, value_missing = bond_values_by_type(selected, details)
+    assert values == {"COI": Decimal(525), "EDO": Decimal(450)}
+    assert value_missing
+    quantities, maturity_missing = bond_maturities_by_quarter(selected)
+    assert quantities == {(date(2029, 1, 1), "COI0129"): 5, (date(2029, 4, 1), "EDO0429"): 4}
+    assert maturity_missing
 
 
 def test_atomic_import_keeps_previous_cash_and_refuses_unconfirmed_correction(

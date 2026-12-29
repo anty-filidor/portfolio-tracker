@@ -160,8 +160,28 @@ _ENGLISH = {
     "Data zakupu": "Purchase date",
     "Nominał": "Face value",
     "Nadwyżka ponad nominał": "Surplus over face value",
-    "Terminy wykupu i źródła": "Maturity dates and sources",
+    "Źródła obligacji": "Bond sources",
     "Termin wykupu": "Maturity date",
+    "Typ obligacji": "Bond type",
+    "Nieznany typ": "Unknown type",
+    "Wartość obligacji według typu": "Bond value by type",
+    "Brak wycenionych obligacji dla wybranego rachunku.": (
+        "The selected account has no valued bond positions."
+    ),
+    "Wykres obejmuje tylko pozycje z dostępną wyceną w PLN.": (
+        "The chart covers positions with a known PLN value."
+    ),
+    "Wykupy obligacji według kwartału": "Bond redemptions by quarter",
+    "Brak obligacji z podanym terminem wykupu i liczbą jednostek.": (
+        "No bonds have both a maturity date and a unit count."
+    ),
+    "Wykres obejmuje tylko pozycje z podanym terminem wykupu i liczbą jednostek.": (
+        "The chart covers positions with a maturity date and a unit count."
+    ),
+    "Kwartał wykupu": "Redemption quarter",
+    "Liczba obligacji": "Number of bonds",
+    "{year} K{quarter}": "{year} Q{quarter}",
+    "%Y K%q": "%Y Q%q",
     "Brak danych o nieruchomościach w tej wycenie.": "This valuation has no property data.",
     "W tej wycenie zapisano brak nieruchomości.": "This valuation records no property holdings.",
     "Nieruchomość": "Property",
