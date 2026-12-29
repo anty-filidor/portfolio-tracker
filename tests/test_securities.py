@@ -51,6 +51,7 @@ def test_gain_requires_same_reported_currency(securities_seed: dict[str, Any]) -
     securities_seed["exchange_positions"][0]["cost_currency"] = "EUR"
     snapshot = preview_securities_seed(json.dumps(securities_seed).encode())
     assert snapshot.holdings[0].gain is None
+    assert snapshot.holdings[0].gain_pln is None
     assert snapshot.holdings[0].cost_basis == Decimal("48.02")
 
 
@@ -60,14 +61,20 @@ def test_documented_valuation_fx_and_fee_round_trip(
 ) -> None:
     securities_seed["fx_rates_pln_per_unit"].update(USD="4", EUR="5")
     securities_seed["exchange_positions"][0]["cost_currency"] = "EUR"
-    securities_seed["broker_operations"][0].update(fee="0.25", fee_currency="USD")
+    operations = securities_seed["broker_operations"]
+    operations.append(
+        dict(operations[0], source_file="synthetic-with-fees.csv", fee="0.25", fee_currency="USD")
+    )
     snapshot = preview_securities_seed(json.dumps(securities_seed).encode())
     path = tmp_path / "portfolio.sqlite3"
     assert save_securities_snapshot(path, snapshot)
     stored = read_securities_snapshot(path, snapshot.as_of)
     assert stored is not None
     assert stored.holdings[0].gain == Decimal("-4.525")
+    assert stored.holdings[0].cost_pln == Decimal("240.10")
+    assert stored.holdings[0].gain_pln == Decimal("-18.10")
     purchases = purchases_for(stored, stored.holdings[0])
+    assert len(purchases) == 1
     assert purchases[0].fee == Decimal("0.25")
     assert purchases[0].fee_currency == "USD"
 
