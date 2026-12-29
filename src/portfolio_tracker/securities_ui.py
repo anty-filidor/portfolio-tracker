@@ -66,6 +66,8 @@ def _exposure_label(exposure: str | None) -> str:
             "communication_services": "Komunikacja",
             "energy": "Energia",
             "materials": "Materiały",
+            "metals_mining": "Metale i górnictwo",
+            "automotive": "Motoryzacja",
             "utilities": "Usługi komunalne",
             "real_estate": "Nieruchomości",
         }.get(exposure, exposure)

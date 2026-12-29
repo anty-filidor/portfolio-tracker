@@ -31,6 +31,10 @@ from portfolio_tracker.storage import SnapshotConflict, read_cash_snapshot, save
         ("ETC", "Example Gold ETC", "gold", "gold"),
         ("stock", "Example Technology Company", "equity", None),
         ("stock", "Example Technology Company", "technology", "technology"),
+        ("stock", "Example Automotive Company", "25102010", "automotive"),
+        ("stock", "Example Mining Company", "151040", "metals_mining"),
+        ("stock", "Example Technology Company", "Information Technology", "technology"),
+        ("ETF", "Example Global Automobiles ETF", "equity", "automotive"),
     ],
 )
 def test_exposure_category(

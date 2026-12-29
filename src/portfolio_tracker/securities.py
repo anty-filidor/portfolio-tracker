@@ -31,6 +31,29 @@ _TRADE_DETAILS = re.compile(
     r"(?P<currency>[A-Z]{3})\s+nr\s+(?P<order>[A-Z0-9/-]+)\s*$",
     re.IGNORECASE,
 )
+_GICS_EXPOSURES = {
+    "10": "energy",
+    "15": "materials",
+    "20": "industrials",
+    "25": "consumer_discretionary",
+    "30": "consumer_staples",
+    "35": "health_care",
+    "40": "financials",
+    "45": "technology",
+    "50": "communication_services",
+    "55": "utilities",
+    "60": "real_estate",
+    "151040": "metals_mining",
+    "2510": "automotive",
+}
+_EXPOSURE_NAMES = {
+    **{code: code for code in _GICS_EXPOSURES.values()},
+    "information_technology": "technology",
+    "automobiles": "automotive",
+    "automobiles_and_components": "automotive",
+    "metals_and_mining": "metals_mining",
+    "equity": "equity",
+}
 _FUND_EXPOSURES = (
     ("bond", re.compile(r"\b(?:bonds?|fixed income|treasur(?:y|ies))\b", re.IGNORECASE)),
     (
@@ -39,6 +62,8 @@ _FUND_EXPOSURES = (
     ),
     ("financials", re.compile(r"\b(?:financials|financial sector|banking)\b", re.IGNORECASE)),
     ("health_care", re.compile(r"\bhealth\s*care\b", re.IGNORECASE)),
+    ("automotive", re.compile(r"\b(?:automotive|automobiles)\b", re.IGNORECASE)),
+    ("metals_mining", re.compile(r"\bmetals\s+(?:&|and)\s+mining\b", re.IGNORECASE)),
     ("industrials", re.compile(r"\bindustrials\b", re.IGNORECASE)),
     ("energy", re.compile(r"\benergy\b", re.IGNORECASE)),
     ("global_equities", re.compile(r"\b(?:acwi|all[ -]world)\b", re.IGNORECASE)),
@@ -49,6 +74,18 @@ _FUND_EXPOSURES = (
         re.compile(r"\b(?:msci world|developed (?:markets|world))\b", re.IGNORECASE),
     ),
 )
+
+
+def _normalise_exposure(exposure: str | None) -> str | None:
+    if not exposure or not (value := exposure.strip()):
+        return None
+    if re.fullmatch(r"(?:[0-9]{2}){1,4}", value):
+        for length in (6, 4, 2):
+            if code := _GICS_EXPOSURES.get(value[:length]):
+                return code
+        return None
+    name = "_".join(value.casefold().replace("&", "and").split())
+    return _EXPOSURE_NAMES.get(name, value)
 
 
 class Holding(BaseModel):
@@ -76,16 +113,16 @@ class Holding(BaseModel):
     @property
     def exposure_category(self) -> str | None:
         """Use recorded exposure or refine a broad ETF label from its declared focus."""
-        exposure = self.exposure.strip() if self.exposure else None
-        if self.instrument_type == "stock" and exposure in (None, "", "equity"):
+        exposure = _normalise_exposure(self.exposure)
+        if self.instrument_type == "stock" and exposure in (None, "equity"):
             return None
-        if self.instrument_type != "ETF" or exposure not in (None, "", "equity"):
-            return exposure or None
+        if self.instrument_type != "ETF" or exposure not in (None, "equity"):
+            return exposure
         name = self.instrument_name
         for category, pattern in _FUND_EXPOSURES:
             if pattern.search(name):
                 return category
-        return exposure or None
+        return exposure
 
     @property
     def gain(self) -> Decimal | None:
@@ -176,7 +213,7 @@ def exposures_by_isin(
         if best:
             result[isin] = next(iter(best)) if len(best) == 1 else None
         else:
-            result[isin] = stock_sectors.get(isin) if isin in stocks else None
+            result[isin] = _normalise_exposure(stock_sectors.get(isin)) if isin in stocks else None
     return result
 
 
