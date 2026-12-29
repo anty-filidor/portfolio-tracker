@@ -158,6 +158,7 @@ def test_complete_dashboard_and_history(
         assert app.title[0].value == section
         assert app.dataframe
         if section == "Obligacje detaliczne":
+            assert len(app.dataframe) == 1
             assert "Seria" in app.dataframe[0].value.columns
             assert "Typ" not in app.dataframe[0].value.columns
             assert "Partia" not in app.dataframe[0].value.columns

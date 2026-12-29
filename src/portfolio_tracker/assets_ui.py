@@ -50,7 +50,7 @@ def browse_asset(path: Path, title: str, display: Callable[[AssetDetails], None]
 
 def show_bonds(details: AssetDetails) -> None:
     """
-    Show the current nominal surplus and evidence for government bond lots.
+    Show government bond holdings, nominal surplus and redemption dates.
 
     :param details: Saved details for the selected date.
     """
@@ -105,20 +105,6 @@ def show_bonds(details: AssetDetails) -> None:
     }
     _show_bond_values(selected, details, color)
     _show_bond_maturities(selected, color)
-
-    with st.expander(tr("Źródła obligacji")):
-        st.dataframe(
-            [
-                {
-                    tr("Rachunek"): account_map[row.account_id].name,
-                    tr("Seria"): row.series,
-                    tr("Źródło"): row.source,
-                }
-                for row in selected
-            ],
-            hide_index=True,
-            width="stretch",
-        )
 
 
 def _bond_type_label(series_type: str | None) -> str:

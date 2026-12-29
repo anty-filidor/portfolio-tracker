@@ -160,7 +160,6 @@ _ENGLISH = {
     "Data zakupu": "Purchase date",
     "Nominał": "Face value",
     "Nadwyżka ponad nominał": "Surplus over face value",
-    "Źródła obligacji": "Bond sources",
     "Termin wykupu": "Maturity date",
     "Typ obligacji": "Bond type",
     "Nieznany typ": "Unknown type",
