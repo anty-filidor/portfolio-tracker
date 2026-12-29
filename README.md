@@ -13,18 +13,19 @@ uv sync --locked
 uv run streamlit run app.py
 ```
 
-Otwórz <http://127.0.0.1:8501>. W **Ustawieniach** na pasku bocznym wybierz wspólną datę wyceny.
-Historia pojawia się po zapisaniu dwóch lub więcej dat. Zapis emerytalny ZUS oraz PPK są
-prezentowane osobno od majątku netto. Gotówka i inwestycje bez IKZE są pokazane jako osobne
-podsumowanie.
+Otwórz <http://127.0.0.1:8501>. W **Ustawieniach** na pasku bocznym wybierz wspólną datę wyceny i
+walutę prezentacji. Domyślna waluta to PLN. Pozostałe waluty korzystają z kursów zapisanych w
+wycenie z danego dnia. Znak „—” oznacza, że nie ma podstawy do pokazania kwoty, np. brakuje kursu.
+Salda i operacje źródłowe zachowują swoje waluty. Podgląd importu pokazuje sumy kontrolne w PLN.
 
-Wybierz **Polski** lub **English** w polu **Język / Language** na pasku bocznym. Na dole widoku
-**Gotówka** wykres pokazuje udział walut w gotówce osobistej i maklerskiej według wartości w PLN.
+Język wybierzesz z listy na dole ustawień. Historia pojawia się po zapisaniu dwóch lub więcej dat.
+Zapis emerytalny ZUS oraz PPK są prezentowane osobno od majątku netto. Gotówka i inwestycje bez IKZE
+są pokazane jako osobne podsumowanie.
 
 ## Import i korekty
 
-1. W widoku **Import wyceny** wybierz **Cały portfel** i wskaż `private/seed.json` lub nowy plik z
-   datą wyceny.
+1. W sekcji **Dane** otwórz **Import wyceny**, wybierz **Cały portfel** i wskaż `private/seed.json`
+   lub nowy plik z datą wyceny.
 2. Sprawdź kategorię, kwoty i datę w podglądzie, a następnie kliknij **Zapisz wycenę portfela**.
 3. W **Papierach wartościowych** wyszukaj pozycję po nazwie, ISIN lub koncie. Wybierz wiersz, aby
    zobaczyć koszt nabycia, średnią cenę i udokumentowane zakupy. Widok **Według instrumentu** łączy
@@ -40,8 +41,9 @@ W przypadku spółek wpisz w `exposure` sektor albo branżę, np. `technology`, 
 `metals_mining` lub odpowiadający im kod GICS w postaci tekstu. Zapisane wyceny mogą też korzystać z
 lokalnego `private/stock-sectors.json` z mapą ISIN → kod sektora lub branży. Etykieta z wyceny ma
 pierwszeństwo. Podsumowanie grupuje koszt nabycia, aktualną wartość i niezrealizowany wynik obecnych
-pozycji w PLN według głównej ekspozycji albo waluty notowania. Widok walut pokazuje też udziały
-procentowe. Dla wyniku udział odnosi się do sumy bezwzględnych wyników dla poszczególnych walut.
+pozycji w walucie prezentacji według głównej ekspozycji albo waluty notowania. Widok walut pokazuje
+też udziały procentowe. Dla wyniku udział odnosi się do sumy bezwzględnych wyników dla
+poszczególnych walut.
 
 Kolejne pliki JSON przygotuj na podstawie źródłowych wyciągów i eksportów. W pliku podaj właściwą
 datę wyceny. Brak danych oznacz `null`, a potwierdzony brak pozycji pustą listą. Pole
