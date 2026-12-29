@@ -133,7 +133,11 @@ def browse_overview(path: Path) -> None:
         return
     by_day = {snapshot.as_of: snapshot for snapshot in snapshots}
     selected = st.selectbox(
-        tr("Data wyceny"), list(by_day), format_func=widget_label(date_label), key="overview-date"
+        tr("Data wyceny"),
+        list(by_day),
+        format_func=widget_label(date_label),
+        key="overview-date",
+        filter_mode=None,
     )
     if selected is None:
         return

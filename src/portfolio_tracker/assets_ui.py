@@ -37,6 +37,7 @@ def browse_asset(path: Path, title: str, display: Callable[[AssetDetails], None]
         list(snapshots),
         format_func=widget_label(date_label),
         key=f"date-{title}",
+        filter_mode=None,
     )
     if day is None or snapshots[day].details is None:
         st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
@@ -71,6 +72,7 @@ def show_bonds(details: AssetDetails) -> None:
         ["Wszystkie", *sorted(set(labels.values()))],
         format_func=widget_label(tr),
         key="bond-account",
+        filter_mode=None,
     )
     selected = [
         row for row in lots if wrappers == "Wszystkie" or labels[row.account_id] == wrappers
@@ -246,7 +248,11 @@ def show_property(details: AssetDetails) -> None:
     }
     by_id = {row.id: row for row in properties}
     selected = st.selectbox(
-        tr("Nieruchomość"), list(by_id), format_func=labels.__getitem__, key="property-record"
+        tr("Nieruchomość"),
+        list(by_id),
+        format_func=labels.__getitem__,
+        key="property-record",
+        filter_mode=None,
     )
     if selected is None:
         return

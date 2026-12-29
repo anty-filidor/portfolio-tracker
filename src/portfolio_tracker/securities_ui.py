@@ -233,6 +233,7 @@ def _show_details(
                 list(account_labels),
                 format_func=account_labels.__getitem__,
                 key=f"security-detail-{snapshot.as_of}-{first.isin}",
+                filter_mode=None,
             )
             holding = next((row for row in group if row.account_id == account_id), first)
         else:
@@ -268,7 +269,11 @@ def browse_securities(path: Path) -> None:
 
     date_col, account_col, kind_col, search_col = st.columns([1, 1, 1, 1.6])
     as_of = date_col.selectbox(
-        tr("Data wyceny"), dates, format_func=widget_label(date_label), key="securities-date"
+        tr("Data wyceny"),
+        dates,
+        format_func=widget_label(date_label),
+        key="securities-date",
+        filter_mode=None,
     )
     snapshot = read_securities_snapshot(path, as_of) if as_of is not None else None
     if snapshot is None or not snapshot.holdings:
@@ -282,6 +287,7 @@ def browse_securities(path: Path) -> None:
         ["Wszystkie", *sorted(wrappers)],
         format_func=widget_label(tr),
         key="securities-wrapper",
+        filter_mode=None,
     )
     kinds = {row.instrument_type for row in snapshot.holdings}
     kind = kind_col.selectbox(
@@ -289,6 +295,7 @@ def browse_securities(path: Path) -> None:
         ["Wszystkie", *sorted(kinds)],
         format_func=widget_label(_kind_label),
         key="securities-kind",
+        filter_mode=None,
     )
     query = (
         search_col.text_input(
