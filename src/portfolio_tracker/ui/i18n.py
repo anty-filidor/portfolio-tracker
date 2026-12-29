@@ -95,8 +95,10 @@ _ENGLISH = {
     "Wynik przed ulgami podatkowymi i przyszłymi kosztami wyjścia.": (
         "Gain before tax relief and future exit costs."
     ),
-    "Historia wycen": "Valuation history",
-    "Zapisane wyceny": "Saved valuations",
+    "Wartość portfela w czasie": "Portfolio value over time",
+    "Zmiany wartości obejmują również wpłaty i wypłaty.": (
+        "Changes in value also reflect deposits and withdrawals."
+    ),
     "Struktura majątku netto": "Net worth breakdown",
     "Nieruchomości po odjęciu kredytów": "Property equity after mortgages",
     "Zmiana od {day} obejmuje zmiany wycen, wpłaty i wypłaty.": (
@@ -106,8 +108,6 @@ _ENGLISH = {
     "IKZE jest częścią majątku netto. ZUS i PPK są wykazane osobno.": (
         "IKZE is included in net worth. ZUS and PPK are shown separately."
     ),
-    "Majątek netto ({currency})": "Net worth ({currency})",
-    "Status wyceny": "Valuation status",
     "Zapis emerytalny ZUS": "ZUS pension record",
     "Środki emerytalne PPK": "PPK retirement assets",
     "PPK według późniejszych raportów · {dates}": "PPK from later reports · {dates}",

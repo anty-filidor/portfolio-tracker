@@ -27,12 +27,12 @@ aplikacja wybiera najnowszą pełną wycenę, jeśli jest dostępna. Daty z impo
 dostępne na liście.
 
 U góry widać majątek netto oraz gotówkę i inwestycje. Przełącznik **Uwzględnij IKZE** zmienia zakres
-gotówki i inwestycji, także w ich historii. Majątek netto obejmuje IKZE. Jeśli obie wyceny są
-kompletne, panel pokazuje zmianę od poprzedniej zapisanej daty wraz z wpłatami i wypłatami.
+gotówki i inwestycji, także w ich historii. Majątek netto obejmuje IKZE. Jeśli jest wcześniejsza
+porównywalna wycena, panel pokazuje zmianę od tej daty wraz z wpłatami i wypłatami.
 
 Struktura majątku netto obejmuje gotówkę, papiery wartościowe, obligacje, kruszce fizyczne i wartość
 nieruchomości po odjęciu kredytów. Kwoty emerytalne oraz wynik rachunków maklerskich mają rozwijane
-szczegóły. Historia pojawia się po zapisaniu co najmniej dwóch wycen.
+szczegóły. Wykres wartości portfela można rozwinąć, gdy są co najmniej dwie porównywalne wyceny.
 
 ## Kruszce fizyczne
 

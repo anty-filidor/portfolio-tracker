@@ -18,6 +18,17 @@ from portfolio_tracker.storage.snapshots import save_cash_snapshot
 _APP = Path(__file__).resolve().parents[1] / "app.py"
 
 
+def _history_values(app: AppTest) -> dict[str, list[tuple[date, float]]]:
+    (chart,) = app.get("vega_lite_chart")
+    (dataset,) = chart.proto.datasets
+    table = ipc.open_stream(dataset.data.data).read_all()
+    days, labels, amounts = [column.to_pylist() for column in table.columns]
+    values: dict[str, list[tuple[date, float]]] = {}
+    for day, label, amount in zip(days, labels, amounts, strict=True):
+        values.setdefault(label, []).append((day, amount))
+    return values
+
+
 def test_preview_requires_confirmation_before_persisting(
     seed: dict[str, Any],
     tmp_path: Path,
@@ -195,7 +206,7 @@ def test_complete_dashboard_and_history(
     assert sum(breakdown["Wartość w PLN"]) == Decimal(960)
     assert breakdown.iloc[0]["Kategoria"] == "Nieruchomości po odjęciu kredytów"
     assert sum(breakdown["Udział"]) == pytest.approx(1.0)
-    assert not any(heading.value == "Historia wycen" for heading in app.subheader)
+    assert not any(section.label == "Wartość portfela w czasie" for section in app.main.expander)
 
     for section in ("Obligacje detaliczne", "Nieruchomości", "Emerytura"):
         app.sidebar.radio[0].set_value(section).run()
@@ -261,10 +272,17 @@ def test_complete_dashboard_and_history(
     app.main.button[0].click().run()
     app.sidebar.button(key="dashboard-home").click().run()
     assert not app.exception
-    assert any(heading.value == "Historia wycen" for heading in app.subheader)
-    table = next(frame.value for frame in app.dataframe if "Majątek netto (PLN)" in frame.value)
-    assert table["Majątek netto (PLN)"].tolist() == [Decimal(1005), Decimal(960)]
-    app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 3, 20)).run()
+    history = next(
+        section for section in app.main.expander if section.label == "Wartość portfela w czasie"
+    )
+    assert not history.proto.expanded
+    assert not history.dataframe
+    first_day, second_day = date(2025, 2, 20), date(2025, 3, 20)
+    assert _history_values(app) == {
+        "Majątek netto": [(first_day, 960), (second_day, 1005)],
+        "Gotówka i inwestycje bez IKZE": [(first_day, 210), (second_day, 210)],
+    }
+    app.sidebar.selectbox(key="dashboard-date").set_value(second_day).run()
     assert app.metric[0].delta == "+45,00 PLN"
     assert app.metric[1].value == "210,00 PLN"
     assert app.metric[1].delta == "0,00 PLN"
@@ -273,8 +291,10 @@ def test_complete_dashboard_and_history(
     assert app.metric[1].label == "Gotówka i inwestycje z IKZE"
     assert app.metric[1].value == "485,00 PLN"
     assert app.metric[1].delta == "+25,00 PLN"
-    table = next(frame.value for frame in app.dataframe if "Majątek netto (PLN)" in frame.value)
-    assert table["Gotówka i inwestycje z IKZE (PLN)"].tolist() == [Decimal(485), Decimal(460)]
+    assert _history_values(app)["Gotówka i inwestycje z IKZE"] == [
+        (first_day, 460),
+        (second_day, 485),
+    ]
 
 
 def test_ppk_shows_reported_results_separately_for_each_account(
@@ -540,7 +560,7 @@ def test_language_switch_preserves_date_and_translates_dashboard(
     assert "2025-02-20" in app.sidebar.selectbox(key="dashboard-date").options
     assert app.metric[0].value == "960.00 PLN"
     assert "Category" in app.dataframe[0].value.columns
-    assert any(heading.value == "Valuation history" for heading in app.subheader)
+    assert any(section.label == "Portfolio value over time" for section in app.main.expander)
     assert app.sidebar.radio(key="dashboard-data-view").options == ["Import valuation", "Backups"]
 
     for pane, title in (
@@ -628,6 +648,8 @@ def test_shared_date_keeps_partially_imported_valuations_separate(
     app = AppTest.from_file(_APP, default_timeout=30).run()
     assert app.sidebar.selectbox(key="dashboard-date").value == full_day
     assert app.metric[0].value == "960,00 PLN"
+    assert not any(section.label == "Wartość portfela w czasie" for section in app.main.expander)
+    assert not app.get("vega_lite_chart")
 
     legacy_app = AppTest.from_file(_APP, default_timeout=30)
     legacy_app.session_state["dashboard-date"] = partial_day
@@ -659,6 +681,8 @@ def test_reporting_currency_is_shared_and_history_uses_each_dates_rate(
     database = tmp_path / "private" / "portfolio.sqlite3"
     portfolio_seed["fx_rates_pln_per_unit"]["EUR"] = "4"
     save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+    portfolio_seed["as_of"] = "2025-03-10"
+    save_cash_snapshot(database, preview_cash_seed(json.dumps(portfolio_seed).encode()))
     portfolio_seed["as_of"] = "2025-03-20"
     portfolio_seed["fx_rates_pln_per_unit"]["EUR"] = "5"
     save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
@@ -667,9 +691,14 @@ def test_reporting_currency_is_shared_and_history_uses_each_dates_rate(
     app.sidebar.selectbox(key="dashboard-currency").set_value("EUR").run()
     assert not app.exception
     assert app.metric[0].value == "192,00 EUR"
-    table = next(frame.value for frame in app.dataframe if "Majątek netto (EUR)" in frame.value)
-    assert table["Majątek netto (EUR)"].tolist() == [Decimal(192), Decimal(240)]
+    assert _history_values(app)["Majątek netto"] == [
+        (date(2025, 2, 20), 240),
+        (date(2025, 3, 20), 192),
+    ]
     assert app.metric[0].delta == "-48,00 EUR"
+    assert "Zmiana od 20.02.2025 obejmuje zmiany wycen, wpłaty i wypłaty." in [
+        item.value for item in app.main.caption
+    ]
 
     for pane, total in (
         ("Gotówka", "20,00 EUR"),
