@@ -214,6 +214,14 @@ def test_complete_dashboard_and_history(
             assert pie["mark"]["type"] == "arc"
             assert timeline["encoding"]["x"]["timeUnit"] == "utcyearquarter"
             assert timeline["encoding"]["y"]["field"] == "units"
+        elif section == "Nieruchomości":
+            assert app.dataframe[0].value["Pozycja"].tolist() == [
+                "Cena zakupu",
+                "Wykończenie i koszty kredytu",
+                "Szacunkowa cena sprzedaży",
+                "Wynik po kosztach",
+            ]
+            assert app.dataframe[0].value["PLN"].tolist() == [400, 80, 600, 120]
         elif section == "Emerytura":
             assert [heading.value for heading in app.main.subheader] == ["ZUS", "PPK"]
 

@@ -283,6 +283,24 @@ _ENGLISH = {
     "Udokumentowany koszt łączny": "Total documented cost",
     "Wzrost względem ceny zakupu": "Gain over purchase price",
     "Wzrost względem wszystkich kosztów": "Gain over all costs",
+    "Zakup w okresie {period}": "Purchased in {period}",
+    "Szacunek na {day}": "Estimate as of {day}",
+    "Brak daty szacunku": "Estimate date unavailable",
+    "Wykończenie i koszty kredytu": "Fit-out and mortgage costs",
+    "Szacunkowa cena sprzedaży": "Estimated sale price",
+    "Wynik po kosztach": "Gain after costs",
+    "Wynik po uwzględnieniu inflacji": "Inflation-adjusted gain",
+    "Wynik przed podatkiem i kosztami sprzedaży.": "Gain before tax and selling costs.",
+    "Do korekty o inflację potrzebny jest CPI od zakupu do daty wyceny.": (
+        "An inflation adjustment requires the CPI from purchase to valuation."
+    ),
+    (
+        "Szacunek po inflacji przelicza cały koszt od miesiąca zakupu. "
+        "CPI za okres {start}–{end}, źródło {source}."
+    ): (
+        "The inflation estimate adjusts the entire cost from the month of purchase. "
+        "CPI for {start}–{end}, source {source}."
+    ),
     "Podstawa wyceny": "Valuation basis",
     "Metoda": "Method",
     "Liczba transakcji": "Transaction count",

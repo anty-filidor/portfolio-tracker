@@ -300,54 +300,53 @@ def show_property(
         row.id: ", ".join(part for part in (row.city, row.district) if part) or row.id
         for row in properties
     }
-    by_id = {row.id: row for row in properties}
-    selected = st.selectbox(
-        tr("Nieruchomość"),
-        list(by_id),
-        format_func=labels.__getitem__,
-        key="property-record",
-        filter_mode=None,
-    )
-    if selected is None:
-        return
-    record = by_id[selected]
+    record = properties[0]
+    if len(properties) == 1:
+        st.subheader(labels[record.id])
+    else:
+        by_id = {row.id: row for row in properties}
+        selected = st.selectbox(
+            tr("Nieruchomość"),
+            list(by_id),
+            format_func=labels.__getitem__,
+            key="property-record",
+            filter_mode=None,
+        )
+        if selected is not None:
+            record = by_id[selected]
     purchase_day = (
         date_label(record.purchase_date) if record.purchase_date else record.purchase_period
     )
-    overview = [
-        {
-            tr("Okres zakupu"): purchase_day or "—",
-            tr("Powierzchnia (m²)"): record.area_m2,
-            tr("Miejsca postojowe"): record.parking_garage_spaces,
-            tr("Parking w cenie"): {True: tr("Tak"), False: tr("Nie"), None: "—"}[
-                record.parking_included_in_purchase_price
-            ],
-            tr("Data wyceny"): record.valuation_date,
-            tr("Szacunek"): tr("Tak") if record.approximate else tr("Nie"),
-        }
+    valuation_day = (
+        tr("Szacunek na {day}", day=date_label(record.valuation_date))
+        if record.valuation_date is not None
+        else tr("Brak daty szacunku")
+    )
+    date_notes = [tr("Zakup w okresie {period}", period=purchase_day)] if purchase_day else []
+    st.caption(" · ".join([*date_notes, valuation_day]))
+    result = property_results(record)
+    amounts = [
+        (tr("Cena zakupu"), record.purchase_price_pln),
+        (tr("Wykończenie i koszty kredytu"), result.additional_costs),
+        (tr("Szacunkowa cena sprzedaży"), record.estimated_market_value_pln),
+        (tr("Wynik po kosztach"), result.gain),
     ]
-    st.dataframe(
-        financial_table(overview, decimals=(tr("Powierzchnia (m²)"),)),
-        column_config={tr("Data wyceny"): st.column_config.DateColumn(format=table_date_format())},
-        hide_index=True,
-        width="stretch",
-    )
-    equity, acquisition_gain, all_cost_gain = property_results(record)
-    _show_amounts(
-        [
-            (tr("Wartość rynkowa"), record.estimated_market_value_pln),
-            (tr("Saldo kredytu"), record.mortgage_debt_pln),
-            (tr("Wartość netto"), equity),
-            (tr("Cena zakupu"), record.purchase_price_pln),
-            (tr("Wykończenie i nakłady"), record.fit_out_pln),
-            (tr("Ubezpieczenie kredytu"), record.loan_insurance_pln),
-            (tr("Zapłacone odsetki"), record.loan_interest_paid_pln),
-            (tr("Udokumentowany koszt łączny"), record.documented_total_cost_pln),
-            (tr("Wzrost względem ceny zakupu"), acquisition_gain),
-            (tr("Wzrost względem wszystkich kosztów"), all_cost_gain),
-        ],
-        reporting,
-    )
+    if result.inflation_adjusted_gain is not None:
+        amounts.append((tr("Wynik po uwzględnieniu inflacji"), result.inflation_adjusted_gain))
+    _show_amounts(amounts, reporting)
+    st.caption(tr("Wynik przed podatkiem i kosztami sprzedaży."))
+    if record.cpi is None:
+        st.caption(tr("Do korekty o inflację potrzebny jest CPI od zakupu do daty wyceny."))
+    elif result.inflation_adjusted_gain is not None:
+        st.caption(
+            tr(
+                "Szacunek po inflacji przelicza cały koszt od miesiąca zakupu. "
+                "CPI za okres {start}–{end}, źródło {source}.",
+                start=record.cpi.from_month,
+                end=record.cpi.to_month,
+                source=record.cpi.source,
+            )
+        )
     if record.valuation_basis:
         with st.expander(tr("Podstawa wyceny")):
             fields = {

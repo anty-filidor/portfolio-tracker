@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from portfolio_tracker.portfolio import export_seed, preview_portfolio
+from portfolio_tracker.seed import SeedImportError
 from portfolio_tracker.storage.portfolio import (
     export_backup,
     list_portfolios,
@@ -43,14 +44,43 @@ def test_totals_separate_retirement_and_count_broker_cash_once(
     assert totals.ppk.amount == Decimal(70)
     assert snapshot.details is not None
     assert snapshot.details.single_property is not None
-    assert property_results(snapshot.details.single_property) == (
-        Decimal(500),
-        Decimal(200),
-        Decimal(120),
-    )
+    property_result = property_results(snapshot.details.single_property)
+    assert property_result.equity == Decimal(500)
+    assert property_result.additional_costs == Decimal(80)
+    assert property_result.gain == Decimal(120)
+    assert property_result.inflation_adjusted_gain is None
     result = brokerage_result(snapshot)
     assert result is not None
     assert result.gain == Decimal(60)
+
+
+def test_property_uses_documented_aggregate_and_dated_cpi(
+    portfolio_seed: dict[str, Any],
+) -> None:
+    record = portfolio_seed["property"]
+    record["purchase_date"] = "2020-07-14"
+    record["fit_out_and_financing_costs_pln"] = "80"
+    for field in ("fit_out_pln", "loan_insurance_pln", "loan_interest_paid_pln"):
+        record.pop(field)
+    record["cpi"] = {
+        "from_month": "2020-07",
+        "to_month": "2025-02",
+        "factor": "1.20",
+        "source": "Synthetic monthly price index",
+    }
+
+    snapshot = preview_portfolio(json.dumps(portfolio_seed).encode())
+    assert snapshot.details and snapshot.details.single_property
+    result = property_results(snapshot.details.single_property)
+    assert result.equity == Decimal(500)
+    assert result.additional_costs == Decimal(80)
+    assert result.gain == Decimal(120)
+    assert result.inflation_adjusted_gain == Decimal(24)
+    assert preview_portfolio(export_seed(snapshot)) == snapshot
+
+    record["cpi"]["to_month"] = "2025-01"
+    with pytest.raises(SeedImportError, match="Końcowy miesiąc CPI"):
+        preview_portfolio(json.dumps(portfolio_seed).encode())
 
 
 def test_brokerage_benchmark_includes_cash_from_legacy_brokerage_accounts(

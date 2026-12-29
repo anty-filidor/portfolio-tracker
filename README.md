@@ -30,6 +30,20 @@ Struktura majątku netto obejmuje gotówkę, papiery wartościowe, obligacje i w
 odjęciu kredytów. Kwoty emerytalne oraz wynik rachunków maklerskich mają rozwijane szczegóły.
 Historia pojawia się po zapisaniu co najmniej dwóch wycen.
 
+## Nieruchomości
+
+Widok pokazuje cenę zakupu, łączne koszty wykończenia i kredytu, datowany szacunek ceny sprzedaży
+oraz wynik po kosztach. Kapitał kredytu finansuje cenę zakupu i jest już ujęty w tej cenie. Saldo
+kredytu pomniejsza wartość nieruchomości w majątku netto. Wynik jest liczony przed podatkiem i
+kosztami sprzedaży.
+
+W nowej wycenie można podać wydatki łącznie w `fit_out_and_financing_costs_pln`. Do korekty o
+inflację można opcjonalnie podać w rekordzie nieruchomości obiekt `cpi` z polami `from_month`,
+`to_month` (oba `RRRR-MM`), `factor` i `source`. `factor` to skumulowany mnożnik za okres, np.
+`"1.20"` dla wzrostu cen o 20%. Końcowy miesiąc odpowiada dacie szacunku. Wynik po inflacji jest
+przybliżony, bo stosuje jeden mnożnik do całego kosztu od miesiąca zakupu. Źródłem CPI mogą być
+[miesięczne wskaźniki GUS](https://stat.gov.pl/obszary-tematyczne/ceny-handel/wskazniki-cen/wskazniki-cen-towarow-i-uslug-konsumpcyjnych-pot-inflacja-/miesieczne-wskazniki-cen-towarow-i-uslug-konsumpcyjnych-od-1982-roku).
+
 ## Model danych i architektura
 
 [![Schemat tabel i kluczy obcych SQLite](docs/data-model.png)](docs/data-model.png)

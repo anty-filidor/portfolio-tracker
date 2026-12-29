@@ -64,6 +64,27 @@ class RetailBond(BaseModel):
         return self.market_value - nominal
 
 
+_CpiMonth = Annotated[str, Field(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")]
+
+
+class PropertyCpi(BaseModel):
+    """The documented cumulative price index for a property's valuation period."""
+
+    from_month: _CpiMonth
+    to_month: _CpiMonth
+    factor: Rate
+    source: NonEmpty
+
+    @model_validator(mode="after")
+    def check_period(self) -> Self:
+        """Validate the chronological order of the CPI months."""
+        if self.from_month > self.to_month or self.from_month.startswith("0000"):
+            raise ValueError("Podaj poprawny okres CPI od miesiąca zakupu do miesiąca wyceny.")
+        if self.from_month == self.to_month and self.factor != 1:
+            raise ValueError("Współczynnik CPI dla tego samego miesiąca musi wynosić 1.")
+        return self
+
+
 class PropertyValuation(BaseModel):
     """A property's reported area, costs and indicative market value."""
 
@@ -79,12 +100,40 @@ class PropertyValuation(BaseModel):
     fit_out_pln: Amount | None = None
     loan_insurance_pln: Amount | None = None
     loan_interest_paid_pln: Amount | None = None
+    fit_out_and_financing_costs_pln: Amount | None = None
     documented_total_cost_pln: Amount | None = None
     mortgage_debt_pln: Amount | None = None
     valuation_date: ISODate | None = None
     estimated_market_value_pln: Amount | None = None
     valuation_basis: dict[str, str | int | None] = Field(default_factory=dict)
     approximate: StrictBool = True
+    cpi: PropertyCpi | None = None
+
+    @model_validator(mode="after")
+    def check_costs_and_cpi(self) -> Self:
+        """Keep aggregate costs and the CPI period consistent with the valuation."""
+        if (
+            self.fit_out_and_financing_costs_pln is not None
+            and self.documented_total_cost_pln is not None
+            and self.purchase_price_pln is not None
+            and self.documented_total_cost_pln
+            != self.purchase_price_pln + self.fit_out_and_financing_costs_pln
+        ):
+            raise ValueError("Łączny koszt musi zgadzać się z ceną zakupu i dodatkowymi kosztami.")
+        if self.cpi is not None:
+            if (
+                self.valuation_date is None
+                or self.valuation_date.isoformat()[:7] != self.cpi.to_month
+            ):
+                raise ValueError(
+                    "Końcowy miesiąc CPI musi zgadzać się z datą wyceny nieruchomości."
+                )
+            if (
+                self.purchase_date is not None
+                and self.purchase_date.isoformat()[:7] != self.cpi.from_month
+            ):
+                raise ValueError("Początkowy miesiąc CPI musi zgadzać się z datą zakupu.")
+        return self
 
 
 class ZusRecord(BaseModel):

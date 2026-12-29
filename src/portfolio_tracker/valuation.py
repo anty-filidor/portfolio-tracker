@@ -75,6 +75,16 @@ class BrokerageResult:
         return self.ending_value + self.withdrawals - self.deposits
 
 
+@dataclass(frozen=True)
+class PropertyResult:
+    """Property equity, additional costs and estimated gain in PLN."""
+
+    equity: Decimal | None
+    additional_costs: Decimal | None
+    gain: Decimal | None
+    inflation_adjusted_gain: Decimal | None
+
+
 def _value(amounts: Iterable[Decimal | None], *, estimate: bool = False) -> Value:
     values = list(amounts)
     known = [amount for amount in values if amount is not None]
@@ -154,32 +164,36 @@ def bond_maturities_by_quarter(
     return dict(quantities), missing
 
 
-def property_results(
-    record: PropertyValuation,
-) -> tuple[Decimal | None, Decimal | None, Decimal | None]:
+def property_results(record: PropertyValuation) -> PropertyResult:
     """
-    Compute property equity and gains on acquisition and all reported costs.
+    Compute property equity and returns on the documented property costs.
 
-    :param record: The property valuation and separately reported expenses.
+    :param record: The property valuation, purchase price and documented expenses.
 
-    :returns: Net equity, gain over purchase price and gain over all costs, in PLN.
+    :returns: Equity, additional costs and nominal and estimated real gains in PLN.
     """
     total_cost = record.documented_total_cost_pln
-    if total_cost is None:
+    additional = record.fit_out_and_financing_costs_pln
+    purchase = record.purchase_price_pln
+    if additional is None:
+        additional = _difference(total_cost, purchase)
+    if additional is None:
         components = _value(
-            (
-                record.purchase_price_pln,
-                record.fit_out_pln,
-                record.loan_insurance_pln,
-                record.loan_interest_paid_pln,
-            )
+            (record.fit_out_pln, record.loan_insurance_pln, record.loan_interest_paid_pln)
         )
-        total_cost = None if components.partial else components.amount
+        if not components.partial:
+            additional = components.amount
+    if total_cost is None and purchase is not None and additional is not None:
+        total_cost = purchase + additional
     market = record.estimated_market_value_pln
-    return (
-        _difference(market, record.mortgage_debt_pln),
-        _difference(market, record.purchase_price_pln),
-        _difference(market, total_cost),
+    adjusted_cost = (
+        total_cost * record.cpi.factor if total_cost is not None and record.cpi else None
+    )
+    return PropertyResult(
+        equity=_difference(market, record.mortgage_debt_pln),
+        additional_costs=additional,
+        gain=_difference(market, total_cost),
+        inflation_adjusted_gain=_difference(market, adjusted_cost),
     )
 
 
@@ -227,7 +241,9 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
             market = _value(
                 (row.estimated_market_value_pln for row in properties), estimate=approximate
             )
-            equity = _value((property_results(row)[0] for row in properties), estimate=approximate)
+            equity = _value(
+                (property_results(row).equity for row in properties), estimate=approximate
+            )
         retirement = details.retirement
         if retirement is not None:
             if retirement.zus is not None:
