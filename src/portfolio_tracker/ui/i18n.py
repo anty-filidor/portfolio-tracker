@@ -5,10 +5,14 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Literal
 
+from portfolio_tracker.config import CONFIG
+
 type Language = Literal["pl", "en"]
 
 LANGUAGE_NAMES: dict[Language, str] = {"pl": "Polski", "en": "English"}
-_LANGUAGE: ContextVar[Language] = ContextVar("dashboard_language", default="pl")
+_LANGUAGE: ContextVar[Language] = ContextVar(
+    "dashboard_language", default=CONFIG.display.default_language
+)
 
 _ENGLISH = {
     # Navigation and shared labels.
@@ -16,10 +20,10 @@ _ENGLISH = {
     "Dane": "Data",
     "Ustawienia": "Settings",
     "Widok": "View",
-    "Podsumowanie": "Overview",
     "Podsumowanie portfela": "Portfolio overview",
     "Gotówka": "Cash",
     "Papiery wartościowe": "Securities",
+    "Kruszce fizyczne": "Physical precious metals",
     "Obligacje detaliczne": "Retail government bonds",
     "Nieruchomości": "Property",
     "Emerytura": "Retirement",
@@ -72,36 +76,32 @@ _ENGLISH = {
     ),
     # Portfolio totals and history.
     "Majątek netto": "Net worth",
+    "Majątek netto bez IKZE": "Net worth excluding IKZE",
+    "Majątek netto z IKZE": "Net worth including IKZE",
+    "Uwzględnij IKZE": "Include IKZE",
     "Gotówka i inwestycje bez IKZE": "Cash and investments excluding IKZE",
+    "Gotówka i inwestycje z IKZE": "Cash and investments including IKZE",
+    "Gotówka, obligacje detaliczne, papiery wartościowe i kruszce fizyczne.": (
+        "Cash, retail bonds, securities and physical precious metals."
+    ),
     "Nieruchomości (wartość rynkowa)": "Property (market value)",
     "Emerytura (PPK)": "Retirement (PPK)",
-    "Wynik rachunków maklerskich": "Brokerage performance",
-    "Do porównania potrzebna jest wycena i pełna historia przepływów zewnętrznych.": (
-        "This comparison requires a valuation and a complete history of external cash flows."
+    "Wartość portfela w czasie": "Portfolio value over time",
+    "Zmiany wartości obejmują również wpłaty i wypłaty.": (
+        "Changes in value also reflect deposits and withdrawals."
     ),
-    "Wynik względem nieoprocentowanej gotówki": "Gain versus zero-interest cash",
-    "Wartość rachunków z gotówką": "Account value including cash",
-    "Wpłaty zewnętrzne": "External deposits",
-    "Wypłaty zewnętrzne": "External withdrawals",
-    "Wynik przed ulgami podatkowymi i przyszłymi kosztami wyjścia.": (
-        "Gain before tax relief and future exit costs."
+    "Struktura majątku netto": "Net worth breakdown",
+    "Nieruchomości po odjęciu kredytów": "Property equity after mortgages",
+    "Zmiana od {day} obejmuje zmiany wycen, wpłaty i wypłaty.": (
+        "Change since {day} includes valuation changes, deposits and withdrawals."
     ),
-    "Historia wycen": "Valuation history",
-    "Majątek netto ({currency})": "Net worth ({currency})",
-    "Status wyceny": "Valuation status",
-    "Gotówka i inwestycje bez IKZE ({currency})": (
-        "Cash and investments excluding IKZE ({currency})"
-    ),
-    "Wynik maklerski ({currency})": "Brokerage gain ({currency})",
-    "Majątek netto obejmuje gotówkę, inwestycje i wartość nieruchomości po odjęciu kredytów. "
-    "ZUS i PPK są prezentowane osobno.": (
-        "Net worth includes cash, investments and property equity after mortgage debt. "
-        "ZUS and PPK are shown separately."
-    ),
+    "Emerytura i IKZE": "Retirement and IKZE",
     "Zapis emerytalny ZUS": "ZUS pension record",
     "Środki emerytalne PPK": "PPK retirement assets",
+    "PPK według późniejszych raportów · {dates}": "PPK from later reports · {dates}",
     # Cash and securities.
     "Wartość gotówki": "Cash value",
+    "W tej wycenie zapisano brak sald gotówki.": "This valuation records no cash balances.",
     "Znana wartość gotówki": "Known cash value",
     "Liczba pozycji bez wyceny w {currency}: {count}.": (
         "Positions without a valuation in {currency}: {count}."
@@ -165,9 +165,7 @@ _ENGLISH = {
         "No amounts in {currency} are available for these positions."
     ),
     "Słupki obejmują kwoty dostępne w {currency}.": "Bars cover available amounts in {currency}.",
-    "Sprawdź format lokalnego pliku stock-sectors.json.": (
-        "Check the format of the local stock-sectors.json file."
-    ),
+    "Sprawdź format lokalnego pliku {name}.": ("Check the format of the local {name} file."),
     "Instrumenty": "Instruments",
     "Udział": "Weight",
     "Wynik w {currency}": "Gain in {currency}",
@@ -264,11 +262,29 @@ _ENGLISH = {
     "Brak danych o nieruchomościach w tej wycenie.": "This valuation has no property data.",
     "W tej wycenie zapisano brak nieruchomości.": "This valuation records no property holdings.",
     "Nieruchomość": "Property",
+    "Łącznie dla wszystkich nieruchomości w tej wycenie.": (
+        "Totals for all properties in this valuation."
+    ),
     "Okres zakupu": "Purchase period",
     "Powierzchnia (m²)": "Area (m²)",
     "Miejsca postojowe": "Parking spaces",
     "Parking w cenie": "Parking included in purchase price",
     "Wartość rynkowa": "Market value",
+    "Po odjęciu kredytów": "After deducting mortgages",
+    "Kruszec": "Metal",
+    "Platyna": "Platinum",
+    "Pallad": "Palladium",
+    "Sztabka": "Bar",
+    "Moneta": "Coin",
+    "Waga (g)": "Weight (g)",
+    "Koszt zakupu": "Purchase cost",
+    "Koszt zakupu w {currency}": "Purchase cost in {currency}",
+    "Brak danych o kruszcach fizycznych w tej wycenie.": (
+        "This valuation has no physical precious metal data."
+    ),
+    "W tej wycenie zapisano brak kruszców fizycznych.": (
+        "This valuation records no physical precious metal holdings."
+    ),
     "Saldo kredytu": "Mortgage balance",
     "Wartość netto": "Equity",
     "Cena zakupu": "Purchase price",
@@ -278,14 +294,39 @@ _ENGLISH = {
     "Udokumentowany koszt łączny": "Total documented cost",
     "Wzrost względem ceny zakupu": "Gain over purchase price",
     "Wzrost względem wszystkich kosztów": "Gain over all costs",
-    "Podstawa wyceny": "Valuation basis",
-    "Metoda": "Method",
-    "Liczba transakcji": "Transaction count",
-    "Promień (m)": "Radius (m)",
-    "Rynek": "Market",
-    "Początek okresu": "Period start",
-    "Koniec okresu": "Period end",
-    "Parametr": "Parameter",
+    "Zakup w okresie {period}": "Purchased in {period}",
+    "Zakup {day}": "Purchased on {day}",
+    "Cena ustalona ({month})": "Price agreed ({month})",
+    "styczeń": "January",
+    "luty": "February",
+    "marzec": "March",
+    "kwiecień": "April",
+    "maj": "May",
+    "czerwiec": "June",
+    "lipiec": "July",
+    "sierpień": "August",
+    "wrzesień": "September",
+    "październik": "October",
+    "listopad": "November",
+    "grudzień": "December",
+    "Wycena na {day}": "Valuation as of {day}",
+    "Brak daty wyceny": "Valuation date unavailable",
+    "Wykończenie i koszty kredytu": "Fit-out and mortgage costs",
+    "Szacunkowa cena sprzedaży": "Estimated sale price",
+    "Wynik po kosztach": "Gain after costs",
+    "Łączne wydatki": "Total expenses",
+    "Wynik po inflacji": "Inflation-adjusted gain",
+    "Ceny podobnych mieszkań w okolicy": "Prices of similar flats nearby",
+    "Brak porównania cen w tej wycenie.": "This valuation has no local price comparison.",
+    "**{rate}** · zmiana mediany cen transakcyjnych · {start}–{end}": (
+        "**{rate}** · change in median transaction prices · {start}–{end}"
+    ),
+    "Geoportal · ceny transakcyjne": "Geoportal · transaction prices",
+    "Wynik przed podatkiem i kosztami sprzedaży.": "Gain before tax and selling costs.",
+    "Korekta CPI · {start}–{end} · {source}": "CPI adjustment · {start}–{end} · {source}",
+    "Korekta o inflację przelicza cały koszt od miesiąca zakupu.": (
+        "The inflation adjustment applies to the entire cost from the month of purchase."
+    ),
     "Brak zapisu ZUS w tej wycenie.": "This valuation has no ZUS record.",
     "Zapis emerytalny. Kwoty nie są dostępne do wypłaty jak oszczędności.": (
         "Accrued pension entitlement. These amounts are payable as a pension."
@@ -296,16 +337,14 @@ _ENGLISH = {
     "Subkonto": "Subaccount",
     "Kapitał początkowy": "Initial capital",
     "ZUS łącznie": "Total ZUS",
+    "PPK łącznie": "Total PPK",
     "Brak danych PPK w tej wycenie.": "This valuation has no PPK data.",
     "W tej wycenie zapisano brak kont PPK.": "This valuation records no PPK accounts.",
     "Środki emerytalne z zasadami wypłaty właściwymi dla PPK.": (
         "Retirement assets subject to PPK withdrawal rules."
     ),
-    "Gotówka i papiery wartościowe na kontach przeznaczonych na emeryturę.": (
-        "Cash and securities in accounts earmarked for retirement."
-    ),
-    "Znana wartość IKZE": "Known IKZE value",
-    "Wartość IKZE": "IKZE value",
+    "Wynik finansowy w {currency}": "Financial result in {currency}",
+    "Wynik podany przez instytucję PPK.": "Result reported by the PPK provider.",
     "Wartość aktualna": "Current value",
     "Znana wartość aktualna": "Known current value",
     "Wartość nominalna": "Nominal value",
@@ -314,8 +353,8 @@ _ENGLISH = {
     "Obligacje": "Bonds",
     "Wynik maklerski": "Brokerage gain",
     "Sprawdź różnice względem sum odniesienia: {items}.": "Check reference differences: {items}.",
-    "Dostępne sumy kontrolne są zgodne z zestawieniem w granicy 0,02 PLN.": (
-        "Available check totals agree with the reference figures within PLN 0.02."
+    "Dostępne sumy kontrolne są zgodne z zestawieniem w granicy {tolerance} PLN.": (
+        "Available check totals agree with the reference figures within PLN {tolerance}."
     ),
     "Plik wyceny JSON": "Valuation JSON file",
     "Podgląd wyceny na {day}": "Valuation preview for {day}",

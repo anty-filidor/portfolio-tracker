@@ -8,17 +8,8 @@ import streamlit as st
 from pydantic import ValidationError
 from streamlit.elements.lib.column_types import ColumnConfig
 
-from portfolio_tracker.formatting import (
-    date_label,
-    decimal_text,
-    financial_table,
-    pln_text,
-    table_date_format,
-    wrapper_label,
-)
-from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
-from portfolio_tracker.reporting import ReportingCurrency
 from portfolio_tracker.securities import (
     Holding,
     SecuritiesSnapshot,
@@ -27,9 +18,21 @@ from portfolio_tracker.securities import (
     purchases_for,
     read_stock_sectors,
 )
-from portfolio_tracker.securities_storage import save_securities_snapshot
 from portfolio_tracker.seed import SeedAccount, SeedImportError
-from portfolio_tracker.storage import SnapshotConflict
+from portfolio_tracker.storage.securities import save_securities_snapshot
+from portfolio_tracker.storage.snapshots import SnapshotConflict
+from portfolio_tracker.ui.formatting import (
+    date_label,
+    decimal_text,
+    exposure_label,
+    financial_table,
+    pln_text,
+    table_date_format,
+    wrapper_label,
+)
+from portfolio_tracker.ui.i18n import diagnostic_text, tr, widget_label
+from portfolio_tracker.ui.reporting import ReportingCurrency
+from portfolio_tracker.ui.securities_breakdown import show_securities_breakdown
 
 _GAIN_HELP = (
     "Różnica między wartością posiadanych pozycji a kosztem ich nabycia, "
@@ -41,42 +44,12 @@ def _kind_label(kind: str) -> str:
     return tr("Akcje") if kind == "stock" else tr(kind)
 
 
-def _exposure_label(exposure: str | None) -> str:
-    if exposure is None:
-        return tr("Nieokreślona")
-    return tr(
-        {
-            "bond": "Obligacje",
-            "equity": "Akcje",
-            "gold": "Kruszce · złoto",
-            "silver": "Kruszce · srebro",
-            "precious_metals": "Kruszce",
-            "developed_markets": "Rynki rozwinięte",
-            "emerging_markets": "Rynki wschodzące",
-            "global_equities": "Akcje globalne",
-            "us_equities": "Akcje USA",
-            "technology": "Technologia",
-            "financials": "Finanse",
-            "industrials": "Przemysł",
-            "health_care": "Ochrona zdrowia",
-            "consumer_discretionary": "Dobra uznaniowe",
-            "consumer_staples": "Dobra podstawowe",
-            "communication_services": "Komunikacja",
-            "energy": "Energia",
-            "materials": "Materiały",
-            "metals_mining": "Metale i górnictwo",
-            "automotive": "Motoryzacja",
-            "utilities": "Usługi komunalne",
-            "real_estate": "Nieruchomości",
-        }.get(exposure, exposure)
-    )
-
-
 def _exposures(path: Path, snapshot: SecuritiesSnapshot) -> dict[str, str | None]:
+    name = CONFIG.securities.stock_sectors_filename
     try:
-        stock_sectors = read_stock_sectors(path.with_name("stock-sectors.json"))
+        stock_sectors = read_stock_sectors(path.with_name(name))
     except (OSError, ValidationError):
-        st.warning(tr("Sprawdź format lokalnego pliku stock-sectors.json."))
+        st.warning(tr("Sprawdź format lokalnego pliku {name}.", name=name))
         stock_sectors = {}
     return exposures_by_isin(snapshot.holdings, stock_sectors)
 
@@ -147,7 +120,7 @@ def _position_rows(
             {
                 "Instrument": first.instrument_name,
                 tr("Typ"): _kind_label(first.instrument_type),
-                tr("Ekspozycja"): _exposure_label(exposures[first.isin]),
+                tr("Ekspozycja"): exposure_label(exposures[first.isin]),
                 tr("Konta") if grouped else tr("Konto"): (
                     len(group) if grouped else _account_label(accounts[first.account_id])
                 ),
@@ -163,28 +136,30 @@ def _position_rows(
 
 
 def _position_columns(reporting: ReportingCurrency, *, grouped: bool) -> dict[str, ColumnConfig]:
+    table = CONFIG.display.securities_table
+    digits = CONFIG.display.money_fraction_digits
     columns = {
-        "Instrument": st.column_config.TextColumn(pinned=True, width=176),
-        tr("Typ"): st.column_config.TextColumn(width=66),
-        tr("Ekspozycja"): st.column_config.TextColumn(width=140),
+        "Instrument": st.column_config.TextColumn(pinned=True, width=table.instrument_width_px),
+        tr("Typ"): st.column_config.TextColumn(width=table.type_width_px),
+        tr("Ekspozycja"): st.column_config.TextColumn(width=table.exposure_width_px),
         tr("Jednostki"): st.column_config.NumberColumn(format="plain", width="small"),
         reporting.label("Wartość w {currency}"): st.column_config.NumberColumn(
-            format="%,.2f", width=108
+            format=f"%,.{digits}f", width=table.value_width_px
         ),
         reporting.label("Wynik niezrealizowany w {currency}"): st.column_config.NumberColumn(
             label=reporting.label("Wynik w {currency}"),
-            format="%+,.2f",
+            format=f"%+,.{digits}f",
             help=reporting.label(_GAIN_HELP),
-            width=110,
+            width=table.gain_width_px,
         ),
         tr("Udział"): st.column_config.ProgressColumn(
-            format="percent", min_value=0, max_value=1, width=105
+            format="percent", min_value=0, max_value=1, width=table.share_width_px
         ),
     }
     if grouped:
         columns[tr("Konta")] = st.column_config.NumberColumn(format="%d", width="small")
     else:
-        columns[tr("Konto")] = st.column_config.TextColumn(width=145)
+        columns[tr("Konto")] = st.column_config.TextColumn(width=table.account_width_px)
     return columns
 
 
@@ -208,154 +183,6 @@ def _show_summary(holdings: list[Holding], reporting: ReportingCurrency) -> None
         border=True,
     )
     count.metric(tr("Instrumenty"), len({row.isin for row in holdings}), border=True)
-
-
-def _show_breakdown_chart(
-    amounts: dict[str, list[Decimal | None]],
-    label: str,
-    grouping: str,
-    reporting: ReportingCurrency,
-    *,
-    signed: bool = False,
-) -> None:
-    totals: dict[str, Decimal] = {}
-    for category, values in amounts.items():
-        known = [value for value in values if value is not None]
-        if known:
-            totals[category] = sum(known, Decimal(0))
-
-    if not totals or reporting.pln_per_unit is None:
-        st.info(reporting.label("Brak kwot w {currency} dla wybranych pozycji."))
-        return
-    if any(value is None for values in amounts.values() for value in values):
-        st.caption(reporting.label("Słupki obejmują kwoty dostępne w {currency}."))
-
-    share_base = (
-        sum((abs(value) for value in totals.values()), Decimal(0))
-        if grouping == "Waluta notowania"
-        else Decimal(0)
-    )
-    if share_base and (signed or any(value < 0 for value in totals.values())):
-        st.caption(tr("Udział liczony od sumy bezwzględnych kwot dla poszczególnych walut."))
-    rows = []
-    for category, amount in sorted(totals.items(), key=lambda row: (-row[1], row[0])):
-        share = None
-        if share_base:
-            percent = (abs(amount) / share_base * 100).quantize(Decimal("0.1"))
-            share = f"{decimal_text(percent)}%"
-        rows.append(
-            {
-                "category": category,
-                "label": f"{category} · {share}" if share else category,
-                "amount": _number(reporting.convert(amount)),
-                "display_amount": reporting.money(amount),
-                "share": share,
-            }
-        )
-
-    tooltip = [
-        {"field": "category", "title": tr(grouping)},
-        {"field": "display_amount", "title": label},
-    ]
-    if share_base:
-        tooltip.append({"field": "share", "title": tr("Udział")})
-    color: dict[str, object] = {
-        "field": "category",
-        "type": "nominal",
-        "scale": {"scheme": "tableau10", "domain": sorted(amounts)},
-        "legend": None,
-    }
-    if signed:
-        color = {"condition": {"test": "datum.amount < 0", "value": "#D05965"}, "value": "#32806F"}
-
-    st.vega_lite_chart(
-        rows,
-        spec={
-            "height": max(64, len(rows) * 32),
-            "autosize": {"type": "fit-x", "contains": "padding"},
-            "mark": {"type": "bar", "height": {"band": 0.62}, "cornerRadiusEnd": 3},
-            "encoding": {
-                "x": {
-                    "field": "amount",
-                    "type": "quantitative",
-                    "title": label,
-                    "scale": {"zero": True},
-                },
-                "y": {
-                    "field": "label",
-                    "type": "nominal",
-                    "sort": [row["label"] for row in rows],
-                    "title": None,
-                    "axis": {"labelLimit": 200},
-                },
-                "color": color,
-                "tooltip": tooltip,
-            },
-        },
-        width="stretch",
-        alt=label,
-    )
-
-
-def _show_breakdown(
-    holdings: list[Holding], exposures: dict[str, str | None], reporting: ReportingCurrency
-) -> None:
-    heading = st.empty()
-    grouping = (
-        st.segmented_control(
-            tr("Grupowanie podsumowania"),
-            ["Ekspozycja", "Waluta notowania"],
-            default="Ekspozycja",
-            required=True,
-            format_func=widget_label(tr),
-            key="securities-breakdown",
-            label_visibility="collapsed",
-        )
-        or "Ekspozycja"
-    )
-    by_currency = grouping == "Waluta notowania"
-    if by_currency:
-        heading.subheader(tr("Podsumowanie według waluty notowania"))
-        st.caption(
-            reporting.label(
-                "Wybrane pozycje według waluty notowania, w {currency} na dzień wyceny."
-            )
-        )
-    else:
-        heading.subheader(tr("Podsumowanie według ekspozycji"))
-        st.caption(
-            reporting.label(
-                "Wybrane pozycje według głównej ekspozycji instrumentu, "
-                "w {currency} na dzień wyceny."
-            )
-        )
-
-    costs: dict[str, list[Decimal | None]] = defaultdict(list)
-    values: dict[str, list[Decimal | None]] = defaultdict(list)
-    gains: dict[str, list[Decimal | None]] = defaultdict(list)
-    for row in holdings:
-        label = row.currency if by_currency else _exposure_label(exposures[row.isin])
-        costs[label].append(row.cost_pln)
-        values[label].append(row.value_pln)
-        gains[label].append(row.gain_pln)
-
-    cost, value, gain = st.tabs(
-        [tr("Koszt nabycia"), tr("Wartość aktualna"), tr("Wynik niezrealizowany")]
-    )
-    with cost:
-        _show_breakdown_chart(
-            costs, reporting.label("Koszt nabycia w {currency}"), grouping, reporting
-        )
-    with value:
-        _show_breakdown_chart(values, reporting.label("Wartość w {currency}"), grouping, reporting)
-    with gain:
-        _show_breakdown_chart(
-            gains,
-            reporting.label("Wynik niezrealizowany w {currency}"),
-            grouping,
-            reporting,
-            signed=True,
-        )
 
 
 def _show_purchases(snapshot: SecuritiesSnapshot, holding: Holding) -> None:
@@ -528,7 +355,7 @@ def browse_securities(
     selected = event.selection.rows[0] if event.selection.rows else 0
     if 0 <= selected < len(groups):
         _show_details(snapshot, groups[selected], accounts)
-    _show_breakdown(holdings, exposures, reporting)
+    show_securities_breakdown(holdings, exposures, reporting)
 
 
 def import_securities(path: Path) -> None:
@@ -575,7 +402,7 @@ def import_securities(path: Path) -> None:
                         "Instrument": row.instrument_name,
                         "ISIN": row.isin,
                         tr("Typ"): _kind_label(row.instrument_type),
-                        tr("Ekspozycja"): _exposure_label(exposures[row.isin]),
+                        tr("Ekspozycja"): exposure_label(exposures[row.isin]),
                         tr("Konto"): _account_label(accounts[row.account_id]),
                         tr("Jednostki"): _number(row.quantity),
                         tr("Wartość"): row.market_value,

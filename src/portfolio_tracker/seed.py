@@ -48,10 +48,22 @@ class SeedHeader(BaseModel):
 
     schema_version: Annotated[int, Field(strict=True, ge=1, le=1)]
     as_of: ISODate
-    default_currency: Annotated[str, Field(pattern=r"^PLN$")]
+    default_currency: Annotated[str, Field(pattern=r"^PLN$")] = "PLN"
     source_workbook: NonEmpty
     fx_rates_pln_per_unit: dict[Currency, Rate | None] = Field(default_factory=dict)
     accounts: list[SeedAccount]
+
+    def rate_for(self, currency: str | None) -> Decimal | None:
+        """
+        Read the common valuation rate for a currency.
+
+        :param currency: The original currency, when specified.
+
+        :returns: PLN per unit, when known.
+        """
+        if currency is None:
+            return None
+        return Decimal(1) if currency == "PLN" else self.fx_rates_pln_per_unit.get(currency)
 
     @model_validator(mode="after")
     def check_header(self) -> Self:
@@ -64,6 +76,7 @@ class SeedHeader(BaseModel):
             raise ValueError("Plik zawiera powtórzone identyfikatory kont.")
         if self.fx_rates_pln_per_unit.get("PLN") not in (None, Decimal(1)):
             raise ValueError("Kurs PLN do PLN musi wynosić 1.")
+        self.fx_rates_pln_per_unit.pop("PLN", None)
         return self
 
 

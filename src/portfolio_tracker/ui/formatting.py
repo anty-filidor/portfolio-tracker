@@ -8,7 +8,8 @@ from decimal import Decimal
 import pandas as pd  # type: ignore[import-untyped]
 from pandas.io.formats.style import Styler  # type: ignore[import-untyped]
 
-from portfolio_tracker.i18n import is_english
+from portfolio_tracker.config import CONFIG
+from portfolio_tracker.ui.i18n import is_english, tr
 
 
 def date_label(day: date | None) -> str:
@@ -16,6 +17,26 @@ def date_label(day: date | None) -> str:
     if day is None:
         return "—"
     return day.isoformat() if is_english() else day.strftime("%d.%m.%Y")
+
+
+def month_label(year_month: str) -> str:
+    """Format a validated year and month with the localised month name."""
+    months = (
+        "styczeń",
+        "luty",
+        "marzec",
+        "kwiecień",
+        "maj",
+        "czerwiec",
+        "lipiec",
+        "sierpień",
+        "wrzesień",
+        "październik",
+        "listopad",
+        "grudzień",
+    )
+    year, month = year_month.split("-")
+    return f"{tr(months[int(month) - 1])} {year}"
 
 
 def decimal_text(amount: Decimal | None) -> str:
@@ -27,11 +48,25 @@ def decimal_text(amount: Decimal | None) -> str:
 
 
 def pln_text(amount: Decimal | None) -> str:
-    """Display a PLN value to two decimal places."""
+    """Display a monetary amount with the configured precision."""
     if amount is None:
         return "—"
-    text = f"{amount:,.2f}"
+    text = f"{amount:,.{CONFIG.display.money_fraction_digits}f}"
     return text if is_english() else text.translate(str.maketrans(",.", "\u202f,"))
+
+
+def percent_text(share: Decimal, *, signed: bool = False) -> str:
+    """
+    Display a fraction as a localised percentage.
+
+    :param share: The fraction where one represents 100 percent.
+    :param signed: Whether to prefix a positive percentage with a plus sign.
+
+    :returns: The percentage at the configured display precision.
+    """
+    sign = "+" if signed and share > 0 else ""
+    text = f"{sign}{share * 100:.{CONFIG.display.chart_percent_fraction_digits}f}%"
+    return text if is_english() else text.replace(".", ",")
 
 
 def table_date_format() -> str:
@@ -51,7 +86,7 @@ def financial_table(
 
     :param rows: Table records containing numeric amounts and dates.
     :param decimals: Columns that display the full decimal precision.
-    :param pln: Columns that display PLN amounts to two decimal places.
+    :param pln: Columns that display money with the configured precision.
     :param currencies: Currency codes by row for amount columns with mixed currencies.
 
     :returns: The formatted dataframe as a Styler.
@@ -76,4 +111,36 @@ def wrapper_label(wrapper: str | None) -> str:
     """Return the stable application label for a wrapper code."""
     return {"ordinary": "Zwykłe", "none": "Bez osłony", None: "Brak oznaczenia"}.get(
         wrapper, wrapper or "Brak oznaczenia"
+    )
+
+
+def exposure_label(exposure: str | None) -> str:
+    """Translate a primary exposure code for the securities views."""
+    if exposure is None:
+        return tr("Nieokreślona")
+    return tr(
+        {
+            "bond": "Obligacje",
+            "equity": "Akcje",
+            "gold": "Kruszce · złoto",
+            "silver": "Kruszce · srebro",
+            "precious_metals": "Kruszce",
+            "developed_markets": "Rynki rozwinięte",
+            "emerging_markets": "Rynki wschodzące",
+            "global_equities": "Akcje globalne",
+            "us_equities": "Akcje USA",
+            "technology": "Technologia",
+            "financials": "Finanse",
+            "industrials": "Przemysł",
+            "health_care": "Ochrona zdrowia",
+            "consumer_discretionary": "Dobra uznaniowe",
+            "consumer_staples": "Dobra podstawowe",
+            "communication_services": "Komunikacja",
+            "energy": "Energia",
+            "materials": "Materiały",
+            "metals_mining": "Metale i górnictwo",
+            "automotive": "Motoryzacja",
+            "utilities": "Usługi komunalne",
+            "real_estate": "Nieruchomości",
+        }.get(exposure, exposure)
     )

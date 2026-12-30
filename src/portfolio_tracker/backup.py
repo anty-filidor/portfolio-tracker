@@ -4,15 +4,16 @@ import argparse
 import sqlite3
 from pathlib import Path
 
-from portfolio_tracker.portfolio import export_backup, preview_backup, restore_backup
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.seed import SeedImportError
-from portfolio_tracker.storage import SnapshotConflict
+from portfolio_tracker.storage.portfolio import export_backup, preview_backup, restore_backup
+from portfolio_tracker.storage.snapshots import SnapshotConflict
 
 
 def main() -> None:
     """Handle a local backup command without displaying financial values."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database", type=Path, default=Path("private/portfolio.sqlite3"))
+    parser.add_argument("--database", type=Path, default=CONFIG.database_path)
     actions = parser.add_subparsers(dest="action", required=True)
     export = actions.add_parser("export", help="Write a new JSON backup file.")
     export.add_argument("file", type=Path)

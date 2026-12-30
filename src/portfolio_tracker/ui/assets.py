@@ -1,22 +1,35 @@
 """Render retail bonds, property and retirement valuations."""
 
 import json
+from collections import Counter
 from collections.abc import Callable
 from decimal import Decimal
 
 import streamlit as st
 
-from portfolio_tracker.assets import AssetDetails, RetailBond
-from portfolio_tracker.formatting import date_label, financial_table, table_date_format
-from portfolio_tracker.i18n import tr, widget_label
+from portfolio_tracker.assets import AssetDetails, PropertyValuation, RetailBond
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.portfolio import PortfolioSnapshot
-from portfolio_tracker.reporting import ReportingCurrency
+from portfolio_tracker.ui.formatting import (
+    date_label,
+    financial_table,
+    month_label,
+    percent_text,
+    pln_text,
+    table_date_format,
+)
+from portfolio_tracker.ui.i18n import tr, widget_label
+from portfolio_tracker.ui.reporting import ReportingCurrency
+from portfolio_tracker.ui.valuation import show_later_ppk_dates, show_valuation_metrics
 from portfolio_tracker.valuation import (
+    PropertyResult,
     bond_maturities_by_quarter,
     bond_pln,
     bond_values_by_type,
-    portfolio_totals,
+    property_price_comparison,
     property_results,
+    property_totals,
+    retirement_totals,
 )
 
 
@@ -42,8 +55,6 @@ def browse_asset(
         st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
         return
     display(snapshot.details, reporting)
-    if title == "Emerytura":
-        _show_ikze(snapshot, reporting)
 
 
 def show_bonds(details: AssetDetails, reporting: ReportingCurrency = ReportingCurrency()) -> None:
@@ -116,7 +127,7 @@ def show_bonds(details: AssetDetails, reporting: ReportingCurrency = ReportingCu
         "type": "nominal",
         "scale": {
             "domain": sorted({_bond_type_label(row.series_type) for row in lots}),
-            "scheme": "tableau10",
+            "scheme": CONFIG.display.bond_colour_scheme,
         },
     }
     _show_bond_values(selected, details, color, reporting)
@@ -179,7 +190,7 @@ def _show_bond_values(
             for key, (value, converted) in sorted(positive.items())
         ],
         spec={
-            "height": 235,
+            "height": CONFIG.display.bond_value_height_px,
             "mark": {"type": "arc"},
             "encoding": {
                 "theta": {"field": "value", "type": "quantitative"},
@@ -228,7 +239,7 @@ def _show_bond_maturities(lots: list[RetailBond], color: dict[str, object]) -> N
     st.vega_lite_chart(
         rows,
         spec={
-            "height": 240,
+            "height": CONFIG.display.bond_maturities_height_px,
             "autosize": {"type": "fit-x", "contains": "padding"},
             "mark": {"type": "bar"},
             "encoding": {
@@ -283,6 +294,87 @@ def _show_amounts(rows: list[tuple[str, Decimal | None]], reporting: ReportingCu
     )
 
 
+def _show_property_amounts(
+    record: PropertyValuation, result: PropertyResult, reporting: ReportingCurrency
+) -> None:
+    total_label = tr("Łączne wydatki")
+    gain_label = tr("Wynik po kosztach")
+    if result.gain_rate is not None:
+        gain_label = f"{gain_label} ({percent_text(result.gain_rate, signed=True)})"
+    amounts = [
+        (tr("Cena zakupu"), record.purchase_price_pln),
+        (tr("Wykończenie i koszty kredytu"), result.additional_costs),
+        (total_label, result.total_cost),
+        (tr("Szacunkowa cena sprzedaży"), record.estimated_market_value_pln),
+        (gain_label, result.gain),
+    ]
+    if result.inflation_adjusted_gain is not None:
+        amounts.append((tr("Wynik po inflacji"), result.inflation_adjusted_gain))
+
+    row_indices = {label: index for index, (label, _) in enumerate(amounts)}
+    gain_row = row_indices[gain_label]
+    sum_rows = [row_indices[total_label], gain_row]
+    table = financial_table(
+        [
+            {
+                tr("Pozycja"): label,
+                reporting.code: reporting.convert(amount),
+            }
+            for label, amount in amounts
+        ],
+        pln=(reporting.code,),
+    )
+    table.format(
+        lambda amount: f"+{pln_text(amount)}" if amount > 0 else pln_text(amount),
+        subset=([gain_row], [reporting.code]),
+        na_rep="—",
+    )
+    table.set_properties(subset=(sum_rows, slice(None)), **{"font-weight": "bold"})
+    if result.gain:
+        colours = CONFIG.display.securities_chart
+        colour = colours.gain_colour if result.gain > 0 else colours.loss_colour
+        table.set_properties(subset=([gain_row], [reporting.code]), color=colour)
+    st.dataframe(
+        table,
+        column_config={reporting.code: st.column_config.NumberColumn(alignment="right")},
+        hide_index=True,
+        width="stretch",
+    )
+    st.caption(tr("Wynik przed podatkiem i kosztami sprzedaży."))
+    if record.cpi is not None and result.inflation_adjusted_gain is not None:
+        st.caption(
+            tr(
+                "Korekta CPI · {start}–{end} · {source}",
+                start=record.cpi.from_month,
+                end=record.cpi.to_month,
+                source=record.cpi.source,
+            ),
+            help=tr("Korekta o inflację przelicza cały koszt od miesiąca zakupu."),
+        )
+
+
+def _show_property_market(record: PropertyValuation) -> None:
+    st.subheader(tr("Ceny podobnych mieszkań w okolicy"))
+    comparison = property_price_comparison(record)
+    if comparison is None:
+        st.caption(tr("Brak porównania cen w tej wycenie."))
+    else:
+        st.markdown(
+            tr(
+                "**{rate}** · zmiana mediany cen transakcyjnych · {start}–{end}",
+                rate=percent_text(comparison.change, signed=True),
+                start=date_label(comparison.period_start),
+                end=date_label(comparison.period_end),
+            )
+        )
+    st.link_button(
+        tr("Geoportal · ceny transakcyjne"),
+        str(CONFIG.display.geoportal_rcn_url),
+        icon=":material/open_in_new:",
+        type="tertiary",
+    )
+
+
 def show_property(
     details: AssetDetails, reporting: ReportingCurrency = ReportingCurrency()
 ) -> None:
@@ -299,78 +391,58 @@ def show_property(
     if not properties:
         st.info(tr("W tej wycenie zapisano brak nieruchomości."))
         return
-    labels = {
-        row.id: ", ".join(part for part in (row.city, row.district) if part) or row.id
+    by_id = {row.id: row for row in properties}
+    names = {
+        row.id: row.name or ", ".join(part for part in (row.city, row.district) if part) or row.id
         for row in properties
     }
-    by_id = {row.id: row for row in properties}
+    counts = Counter(names.values())
+    labels = {
+        property_id: f"{name} · {property_id}" if counts[name] > 1 else name
+        for property_id, name in names.items()
+    }
+    key = "property-record"
+    previous = st.session_state.get(key)
+    if previous is not None and previous not in by_id:
+        st.session_state[key] = properties[0].id
     selected = st.selectbox(
         tr("Nieruchomość"),
         list(by_id),
         format_func=labels.__getitem__,
-        key="property-record",
+        key=key,
         filter_mode=None,
     )
     if selected is None:
         return
     record = by_id[selected]
-    purchase_day = (
-        date_label(record.purchase_date) if record.purchase_date else record.purchase_period
-    )
-    overview = [
-        {
-            tr("Okres zakupu"): purchase_day or "—",
-            tr("Powierzchnia (m²)"): record.area_m2,
-            tr("Miejsca postojowe"): record.parking_garage_spaces,
-            tr("Parking w cenie"): {True: tr("Tak"), False: tr("Nie"), None: "—"}[
-                record.parking_included_in_purchase_price
-            ],
-            tr("Data wyceny"): record.valuation_date,
-            tr("Szacunek"): tr("Tak") if record.approximate else tr("Nie"),
-        }
-    ]
-    st.dataframe(
-        financial_table(overview, decimals=(tr("Powierzchnia (m²)"),)),
-        column_config={tr("Data wyceny"): st.column_config.DateColumn(format=table_date_format())},
-        hide_index=True,
-        width="stretch",
-    )
-    equity, acquisition_gain, all_cost_gain = property_results(record)
-    _show_amounts(
+    if len(properties) > 1:
+        st.caption(tr("Łącznie dla wszystkich nieruchomości w tej wycenie."))
+    market, equity = property_totals(properties)
+    show_valuation_metrics(
         [
-            (tr("Wartość rynkowa"), record.estimated_market_value_pln),
-            (tr("Saldo kredytu"), record.mortgage_debt_pln),
-            (tr("Wartość netto"), equity),
-            (tr("Cena zakupu"), record.purchase_price_pln),
-            (tr("Wykończenie i nakłady"), record.fit_out_pln),
-            (tr("Ubezpieczenie kredytu"), record.loan_insurance_pln),
-            (tr("Zapłacone odsetki"), record.loan_interest_paid_pln),
-            (tr("Udokumentowany koszt łączny"), record.documented_total_cost_pln),
-            (tr("Wzrost względem ceny zakupu"), acquisition_gain),
-            (tr("Wzrost względem wszystkich kosztów"), all_cost_gain),
+            (tr("Wartość rynkowa"), market),
+            (tr("Po odjęciu kredytów"), equity),
         ],
         reporting,
+        show_estimate_status=False,
     )
-    if record.valuation_basis:
-        with st.expander(tr("Podstawa wyceny")):
-            fields = {
-                "method": tr("Metoda"),
-                "source": tr("Źródło"),
-                "transactions": tr("Liczba transakcji"),
-                "radius_m": tr("Promień (m)"),
-                "market": tr("Rynek"),
-                "period_start": tr("Początek okresu"),
-                "period_end": tr("Koniec okresu"),
-            }
-            st.dataframe(
-                [
-                    {tr("Parametr"): label, tr("Wartość"): str(record.valuation_basis[key])}
-                    for key, label in fields.items()
-                    if record.valuation_basis.get(key) is not None
-                ],
-                hide_index=True,
-                width="stretch",
-            )
+    date_notes: list[str] = []
+    if record.purchase_date is not None:
+        date_notes.append(tr("Zakup {day}", day=date_label(record.purchase_date)))
+    elif record.price_agreed_month is not None:
+        date_notes.append(
+            tr("Cena ustalona ({month})", month=month_label(record.price_agreed_month))
+        )
+    elif record.purchase_period:
+        date_notes.append(tr("Zakup w okresie {period}", period=record.purchase_period))
+    valuation_day = (
+        tr("Wycena na {day}", day=date_label(record.valuation_date))
+        if record.valuation_date is not None
+        else tr("Brak daty wyceny")
+    )
+    st.caption(" · ".join([*date_notes, valuation_day]))
+    _show_property_amounts(record, property_results(record), reporting)
+    _show_property_market(record)
 
 
 def show_retirement(
@@ -382,8 +454,14 @@ def show_retirement(
     :param details: Saved details for the selected date.
     :param reporting: The reporting currency and rate for this valuation.
     """
-    st.subheader("ZUS")
     records = details.retirement
+    if records is not None:
+        zus_total, ppk_total = retirement_totals(records)
+        show_valuation_metrics(
+            [(tr("ZUS łącznie"), zus_total), (tr("PPK łącznie"), ppk_total)], reporting
+        )
+        show_later_ppk_dates(records, details.as_of)
+    st.subheader("ZUS")
     pension = records.zus if records is not None else None
     if pension is None:
         st.info(tr("Brak zapisu ZUS w tej wycenie."))
@@ -408,33 +486,28 @@ def show_retirement(
         st.info(tr("W tej wycenie zapisano brak kont PPK."))
     else:
         st.caption(tr("Środki emerytalne z zasadami wypłaty właściwymi dla PPK."))
+        value_column = reporting.label("Wartość w {currency}")
+        gain_column = reporting.label("Wynik finansowy w {currency}")
         st.dataframe(
             financial_table(
                 [
                     {
                         tr("Konto"): row.name or row.id or "PPK",
-                        reporting.code: reporting.convert(row.market_value_pln),
+                        value_column: reporting.convert(row.market_value_pln),
+                        gain_column: reporting.convert(row.gain_pln),
                         tr("Stan na"): row.observation_date,
-                        "Status": row.status or "—",
                     }
                     for row in ppk
                 ],
-                pln=(reporting.code,),
+                pln=(value_column, gain_column),
             ),
             column_config={
-                reporting.code: st.column_config.NumberColumn(alignment="right"),
+                value_column: st.column_config.NumberColumn(alignment="right"),
+                gain_column: st.column_config.NumberColumn(
+                    alignment="right", help=tr("Wynik podany przez instytucję PPK.")
+                ),
                 tr("Stan na"): st.column_config.DateColumn(format=table_date_format()),
             },
             hide_index=True,
             width="stretch",
         )
-
-
-def _show_ikze(snapshot: PortfolioSnapshot, reporting: ReportingCurrency) -> None:
-    total = portfolio_totals(snapshot).ikze
-    st.subheader("IKZE")
-    st.caption(tr("Gotówka i papiery wartościowe na kontach przeznaczonych na emeryturę."))
-    st.metric(
-        tr("Znana wartość IKZE") if total.partial else tr("Wartość IKZE"),
-        reporting.money(total.amount),
-    )

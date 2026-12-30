@@ -32,9 +32,24 @@ Use `uv` for all Python commands and commit `uv.lock`. Tool settings live in `.p
 ## Git workflow
 
 1. Use `git mv` for tracked renames.
-2. Before each commit, run `uv run pre-commit run --files <changed-files>`. Review any fixes and
+2. Before each commit, refresh the data model as described below.
+3. Before each commit, run `uv run pre-commit run --files <changed-files>`. Review any fixes and
    rerun the checks. For a full sweep, use `uv run pre-commit run --all-files`.
-3. Commit coherent changes as soon as checks pass. Use one short imperative subject line.
+4. Commit coherent changes as soon as checks pass. Use one short imperative subject line.
+
+## Data model
+
+For each change, check [data-model.drawio](docs/data-model.drawio) against the SQLite schema and the
+portfolio records. Update the affected pages and re-export the first page to
+[data-model.png](docs/data-model.png), which the README embeds. Commit any changed diagram files
+with the change they document. An identical export needs no PNG diff.
+
+To re-export on macOS, run:
+
+```bash
+"/Applications/draw.io.app/Contents/MacOS/draw.io" --export --format png --scale 1.5 \
+  --output docs/data-model.png docs/data-model.drawio
+```
 
 ## Validation and tests
 

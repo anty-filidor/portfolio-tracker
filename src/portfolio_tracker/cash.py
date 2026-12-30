@@ -4,9 +4,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, localcontext
-from typing import Annotated, Self
+from typing import Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, model_validator
 
 from portfolio_tracker.seed import (
     Amount,
@@ -32,7 +32,7 @@ class SeedBalance(BaseModel):
 class SeedCash(SeedHeader):
     """Read the version-one cash and FX fields from a seed JSON document."""
 
-    cash_balances: Annotated[list[SeedBalance], Field(min_length=1)]
+    cash_balances: list[SeedBalance]
 
     @model_validator(mode="after")
     def check_references(self) -> Self:
@@ -121,11 +121,6 @@ def preview_cash_seed(content: bytes) -> CashSnapshot:
     positions = []
     for balance in sorted(seed.cash_balances, key=lambda row: (row.account_id, row.currency)):
         account = accounts[balance.account_id]
-        rate = (
-            Decimal(1)
-            if balance.currency == "PLN"
-            else seed.fx_rates_pln_per_unit.get(balance.currency)
-        )
         positions.append(
             CashPosition(
                 account_id=account.id,
@@ -135,7 +130,7 @@ def preview_cash_seed(content: bytes) -> CashSnapshot:
                 purpose=account.purpose,
                 currency=balance.currency,
                 amount=balance.amount,
-                fx_to_pln=rate,
+                fx_to_pln=seed.rate_for(balance.currency),
                 source=balance.source,
             )
         )

@@ -10,6 +10,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
+from portfolio_tracker.config import CONFIG
 from portfolio_tracker.seed import (
     Amount,
     Currency,
@@ -31,61 +32,20 @@ _TRADE_DETAILS = re.compile(
     r"(?P<currency>[A-Z]{3})\s+nr\s+(?P<order>[A-Z0-9/-]+)\s*$",
     re.IGNORECASE,
 )
-_GICS_EXPOSURES = {
-    "10": "energy",
-    "15": "materials",
-    "20": "industrials",
-    "25": "consumer_discretionary",
-    "30": "consumer_staples",
-    "35": "health_care",
-    "40": "financials",
-    "45": "technology",
-    "50": "communication_services",
-    "55": "utilities",
-    "60": "real_estate",
-    "151040": "metals_mining",
-    "2510": "automotive",
-}
-_EXPOSURE_NAMES = {
-    **{code: code for code in _GICS_EXPOSURES.values()},
-    "information_technology": "technology",
-    "automobiles": "automotive",
-    "automobiles_and_components": "automotive",
-    "metals_and_mining": "metals_mining",
-    "equity": "equity",
-}
-_FUND_EXPOSURES = (
-    ("bond", re.compile(r"\b(?:bonds?|fixed income|treasur(?:y|ies))\b", re.IGNORECASE)),
-    (
-        "technology",
-        re.compile(r"\b(?:technology|artificial intelligence|ai|semiconductors?)\b", re.IGNORECASE),
-    ),
-    ("financials", re.compile(r"\b(?:financials|financial sector|banking)\b", re.IGNORECASE)),
-    ("health_care", re.compile(r"\bhealth\s*care\b", re.IGNORECASE)),
-    ("automotive", re.compile(r"\b(?:automotive|automobiles)\b", re.IGNORECASE)),
-    ("metals_mining", re.compile(r"\bmetals\s+(?:&|and)\s+mining\b", re.IGNORECASE)),
-    ("industrials", re.compile(r"\bindustrials\b", re.IGNORECASE)),
-    ("energy", re.compile(r"\benergy\b", re.IGNORECASE)),
-    ("global_equities", re.compile(r"\b(?:acwi|all[ -]world)\b", re.IGNORECASE)),
-    ("emerging_markets", re.compile(r"\b(?:emerging markets|msci em)\b", re.IGNORECASE)),
-    ("us_equities", re.compile(r"\b(?:s\s*&\s*p\s*500|msci usa)\b", re.IGNORECASE)),
-    (
-        "developed_markets",
-        re.compile(r"\b(?:msci world|developed (?:markets|world))\b", re.IGNORECASE),
-    ),
-)
 
 
 def _normalise_exposure(exposure: str | None) -> str | None:
     if not exposure or not (value := exposure.strip()):
         return None
     if re.fullmatch(r"(?:[0-9]{2}){1,4}", value):
-        for length in (6, 4, 2):
-            if code := _GICS_EXPOSURES.get(value[:length]):
+        for length in range(len(value), 0, -2):
+            if code := CONFIG.securities.gics_exposures.get(value[:length]):
                 return code
         return None
     name = "_".join(value.casefold().replace("&", "and").split())
-    return _EXPOSURE_NAMES.get(name, value)
+    if name in CONFIG.securities.gics_exposures.values():
+        return name
+    return CONFIG.securities.exposure_aliases.get(name, value)
 
 
 class Holding(BaseModel):
@@ -119,9 +79,9 @@ class Holding(BaseModel):
         if self.instrument_type != "ETF" or exposure not in (None, "equity"):
             return exposure
         name = self.instrument_name
-        for category, pattern in _FUND_EXPOSURES:
-            if pattern.search(name):
-                return category
+        for rule in CONFIG.securities.fund_exposures:
+            if rule.pattern.search(name):
+                return rule.exposure
         return exposure
 
     @property
@@ -303,13 +263,12 @@ def preview_securities_seed(content: bytes) -> SecuritiesSnapshot:
     """
     seed = read_seed(content, SeedSecurities)
     operations = {row.source_key: row for row in seed.broker_operations}
-    rates = {**seed.fx_rates_pln_per_unit, "PLN": Decimal(1)}
     holdings = [
         row.model_copy(
             update={
-                "valuation_fx_pln": row.valuation_fx_pln or rates.get(row.currency),
+                "valuation_fx_pln": row.valuation_fx_pln or seed.rate_for(row.currency),
                 "cost_fx_pln_at_valuation": row.cost_fx_pln_at_valuation
-                or rates.get(row.cost_currency or ""),
+                or seed.rate_for(row.cost_currency),
             }
         )
         for row in seed.exchange_positions

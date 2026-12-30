@@ -1,110 +1,87 @@
 # Portfolio Tracker
 
-Lokalna aplikacja do ewidencji gotówki, papierów wartościowych, obligacji detalicznych,
-nieruchomości i oszczędności emerytalnych. Pokazuje wyceny w PLN, udokumentowane zakupy i historię
-zapisanych wycen.
+A local, single-user portfolio tracker for cash, securities, Polish retail government bonds,
+physical precious metals, property and retirement savings. Streamlit serves the dashboard and SQLite
+stores dated valuations.
 
-## Uruchomienie lokalne
+## Run locally
 
-W katalogu repozytorium uruchom:
-
-```bash
-uv sync --locked
-uv run streamlit run app.py
-```
-
-Otwórz <http://127.0.0.1:8501>. W **Ustawieniach** na pasku bocznym wybierz wspólną datę wyceny i
-walutę prezentacji. Domyślna waluta to PLN. Pozostałe waluty korzystają z kursów zapisanych w
-wycenie z danego dnia. Znak „—” oznacza, że nie ma podstawy do pokazania kwoty, np. brakuje kursu.
-Salda i operacje źródłowe zachowują swoje waluty. Podgląd importu pokazuje sumy kontrolne w PLN.
-
-Język wybierzesz z listy na dole ustawień. Historia pojawia się po zapisaniu dwóch lub więcej dat.
-Zapis emerytalny ZUS oraz PPK są prezentowane osobno od majątku netto. Gotówka i inwestycje bez IKZE
-są pokazane jako osobne podsumowanie.
-
-## Import i korekty
-
-1. W sekcji **Dane** otwórz **Import wyceny**, wybierz **Cały portfel** i wskaż `private/seed.json`
-   lub nowy plik z datą wyceny.
-2. Sprawdź kategorię, kwoty i datę w podglądzie, a następnie kliknij **Zapisz wycenę portfela**.
-3. W **Papierach wartościowych** wyszukaj pozycję po nazwie, ISIN lub koncie. Wybierz wiersz, aby
-   zobaczyć koszt nabycia, średnią cenę i udokumentowane zakupy. Widok **Według instrumentu** łączy
-   pozycje o tym samym ISIN i pozwala wybrać konto w szczegółach. Daty zakupów pochodzą z rozliczeń.
-
-Kolumna **Typ** pokazuje ETF, ETC albo akcje. **Ekspozycja** pokazuje główny rynek, branżę lub klasę
-aktywów. Przy imporcie skorzystaj z pola `exposure`, np. `developed_markets`, `emerging_markets`,
-`global_equities`, `us_equities`, `technology`, `bond`, `gold` lub `silver`. Jeśli ETF ma ogólną
-etykietę `equity` albo brak etykiety, dashboard próbuje rozpoznać rynek lub temat na podstawie nazwy
-funduszu.
-
-W przypadku spółek wpisz w `exposure` sektor albo branżę, np. `technology`, `automotive`,
-`metals_mining` lub odpowiadający im kod GICS w postaci tekstu. Zapisane wyceny mogą też korzystać z
-lokalnego `private/stock-sectors.json` z mapą ISIN → kod sektora lub branży. Etykieta z wyceny ma
-pierwszeństwo. Podsumowanie grupuje koszt nabycia, aktualną wartość i niezrealizowany wynik obecnych
-pozycji w walucie prezentacji według głównej ekspozycji albo waluty notowania. Widok walut pokazuje
-też udziały procentowe. Dla wyniku udział odnosi się do sumy bezwzględnych wyników dla
-poszczególnych walut.
-
-Kolejne pliki JSON przygotuj na podstawie źródłowych wyciągów i eksportów. W pliku podaj właściwą
-datę wyceny. Brak danych oznacz `null`, a potwierdzony brak pozycji pustą listą. Pole
-`brokerage_cash_flow_complete` ustaw na `true`, gdy plik ma pełną historię przepływów maklerskich od
-początku inwestowania. Gotowe potwierdzenie podglądu zapisuje dane w `private/portfolio.sqlite3`.
-
-Dla obligacji detalicznych podaj oznaczenie emisji w polu `series`, np. `COI0129`, oraz datę zakupu
-w `purchase_date`. To samo pole przyjmuje datę wynikającą z terminu wykupu i okresu obligacji.
-
-Aby skorygować istniejącą datę, pobierz jej edytowalną wycenę z widoku **Kopie zapasowe**, zmień
-JSON i użyj **Import wyceny**. Zapis korekty wymaga zaznaczenia potwierdzenia. Poprzednia wersja
-jest zapisywana w archiwum i trafia do kopii zapasowej.
-
-## Kopia zapasowa
-
-W widoku **Kopie zapasowe** pobierz cały portfel jako JSON. Możesz też wyeksportować kopię z
-terminala i sprawdzić, jakie zawiera daty:
-
-```bash
-uv run python -m portfolio_tracker.backup export private/portfolio-backup.json
-uv run python -m portfolio_tracker.backup restore private/portfolio-backup.json
-```
-
-Aby odtworzyć sprawdzoną kopię, użyj:
-
-```bash
-uv run python -m portfolio_tracker.backup restore private/portfolio-backup.json --commit
-```
-
-Odtwarzanie dodaje lub uzupełnia wyceny i przerywa operację przy konflikcie. Przechowuj kopie
-portfela poza Gitem.
-
-## Środowisko deweloperskie
-
-Wymagany jest `uv`. Projekt używa Pythona 3.12 domyślnie. Na macOS `uv` można zainstalować
-poleceniem `brew install uv`.
-
-Ustawienia Ruff, mypy i Prettier są w `.pc_config/`. Plik `.pre-commit-config.yaml` definiuje hooki,
-a `pyproject.toml` deklaruje zależności Pythona.
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12 or later.
 
 ```bash
 uv sync --locked
-uv run pre-commit install
-uv run pre-commit run --all-files
+uv run --locked streamlit run app.py
 ```
 
-Testy uruchamiaj poleceniem `uv run pytest`.
+Open <http://127.0.0.1:8501>. The app starts in Polish. Choose English at the bottom of the sidebar
+settings, where you can also set the shared valuation date and display currency.
 
-## Materiały startowe
+## Import and back up
 
-- [Założenia projektu](docs/project-brief.md) obejmują zakres MVP, wymagania i reguły obliczeń.
-- [Plan wdrożenia](docs/implementation-plan.md) opisuje kolejność prac i podział commitów.
-- [AGENTS.md](AGENTS.md) zawiera instrukcje dla agentów pracujących w repozytorium.
-- `private/context.md` opisuje dane bazowe, przyjęte uproszczenia i rzeczy pozostające do
-  uzupełnienia.
-- `private/seed.json` zawiera dane do pierwszego lokalnego importu.
-- `private/sources/` zawiera arkusz i wyciągi źródłowe. Zachowaj je w oryginalnej postaci.
+- Use **Import valuation** (_Import wyceny_) to preview and save a dated JSON file. Import the whole
+  portfolio or update cash or securities separately. Copy the
+  [synthetic portfolio template](examples/portfolio.json) to `private/` to prepare a new valuation.
+  Keep unknown amounts as `null` and use an empty list for a section confirmed to have no positions.
+  Enter shared FX rates once and omit the implied PLN rate. Use either a bond's total nominal value
+  or its unit nominal value and quantity. Keep reported overrides when they differ from the
+  calculated amounts.
+- To correct a saved date, download its editable JSON from **Backups** (_Kopie zapasowe_), edit it
+  and confirm the correction during import. The previous version is archived.
+- **Backups** also exports the complete portfolio with its correction history. From the terminal,
+  run the export and preview commands below. Add `--commit` to apply the restore.
 
-## Dane prywatne
+```bash
+uv run --locked python -m portfolio_tracker.backup export private/portfolio-backup.json
+uv run --locked python -m portfolio_tracker.backup restore private/portfolio-backup.json
+```
 
-Przechowuj rzeczywiste dane, bazy i eksporty w `private/`. Przed pierwszym commitem sprawdź
-`git status --ignored --short` oraz `git diff --cached --name-only`. Jeśli powstanie repozytorium na
-GitHubie, ustaw jego widoczność na prywatną. Przechowuj kopie zapasowe danych finansowych poza
-repozytorium.
+The default database is `private/portfolio.sqlite3`. Keep source files, valuation inputs and exports
+in the Git-ignored `private/` directory and store backup copies outside the repository.
+
+## Data model
+
+[![SQLite tables, primary keys and relationships](docs/data-model.png)](docs/data-model.png)
+
+The [editable draw.io model](docs/data-model.drawio) includes the SQLite schema and a second page
+showing how source data forms a portfolio valuation.
+
+- Each snapshot is keyed by `as_of` and may have separate cash, securities and asset detail imports.
+  Balances are keyed by date, account and currency. Security positions are keyed by date, account
+  and ISIN. Statement operations are stored once and linked to the relevant snapshots.
+- Asset details include validated JSON for holdings such as property, retail bonds and physical
+  metals. Exchange rates and retirement records belong to the dated valuation. Financial values are
+  stored as decimal text and read as `Decimal`.
+- Net worth uses property equity after mortgage debt. **Include IKZE** applies to both headline
+  values, their history and the net worth breakdown. ZUS, PPK and IKZE balances are shown separately
+  in **Retirement and IKZE**.
+
+## Repository layout
+
+```text
+.
+├── app.py                       Streamlit entry point and shared settings
+├── src/portfolio_tracker/       Domain records and JSON validation
+│   ├── ui/                      Views, charts, translations and display formatting
+│   ├── storage/                 SQLite schema, imports, queries and revisions
+│   ├── valuation.py             Portfolio totals and financial calculations
+│   ├── config.json              App defaults and display rules
+│   └── backup.py                Backup command-line interface
+├── tests/                       Synthetic fixtures and application tests
+├── examples/                    Import-ready synthetic JSON template
+├── docs/                        Data model and project brief
+├── .pc_config/                  Linting, typing, formatting and test configuration
+├── .pre-commit-config.yaml       Checks run by Git hooks
+├── pyproject.toml               Package metadata and dependencies
+├── uv.lock                      Locked dependency versions
+└── private/                     Local data and source documents (Git-ignored)
+```
+
+## Development
+
+```bash
+uv run --locked pre-commit install
+uv run --locked pre-commit run --all-files
+```
+
+See the [project brief](docs/project-brief.md) for calculation rules and [AGENTS.md](AGENTS.md) for
+the development workflow.

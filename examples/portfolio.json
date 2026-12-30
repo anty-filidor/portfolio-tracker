@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "as_of": "2025-06-30",
+  "source_workbook": "fictional-quarterly-statements",
+  "fx_rates_pln_per_unit": {
+    "EUR": "4.25"
+  },
+  "accounts": [
+    { "id": "example-reserve", "name": "Example reserve", "category": "cash" },
+    {
+      "id": "example-broker",
+      "name": "Example brokerage",
+      "category": "exchange_traded",
+      "wrapper": "IKZE"
+    },
+    {
+      "id": "example-bonds",
+      "name": "Example savings bonds",
+      "category": "retail_bonds",
+      "wrapper": "IKE"
+    }
+  ],
+  "cash_balances": [
+    {
+      "account_id": "example-broker",
+      "currency": "PLN",
+      "amount": "33.25",
+      "source": "example-broker.pdf"
+    },
+    {
+      "account_id": "example-reserve",
+      "currency": "EUR",
+      "amount": "190.40",
+      "source": "example-bank.pdf"
+    },
+    {
+      "account_id": "example-reserve",
+      "currency": "PLN",
+      "amount": "2700",
+      "source": "example-bank.pdf"
+    }
+  ],
+  "exchange_positions": [
+    {
+      "account_id": "example-broker",
+      "isin": "ZZ0000000029",
+      "instrument_name": "Example Robotics ETF",
+      "instrument_type": "ETF",
+      "exposure": "technology",
+      "quantity": "8",
+      "currency": "EUR",
+      "market_value": "262.40",
+      "mean_purchase_price": "28.50",
+      "cost_basis": "229.00",
+      "source": "example-broker.pdf"
+    }
+  ],
+  "broker_operations": [
+    {
+      "account_id": "example-broker",
+      "operation_date": "2025-06-10",
+      "title": "Rozliczenie transakcji KUPNA:",
+      "details": "Example Robotics ETF (ZZ0000000029) 8 x 28,50 EUR nr EXAMPLE1",
+      "currency": "EUR",
+      "amount": "-229.00",
+      "fee": "1.00",
+      "source_file": "example-broker.csv",
+      "source_row": 2
+    }
+  ],
+  "retail_bond_lots": [
+    {
+      "account_id": "example-bonds",
+      "series": "COI0629",
+      "quantity": 3,
+      "purchase_date": "2025-06-03",
+      "maturity_date": "2029-06-03",
+      "currency": "PLN",
+      "nominal_unit_price": "100",
+      "market_value": "301.14",
+      "source": "example-retail-bonds.pdf"
+    }
+  ],
+  "properties": [
+    {
+      "id": "example-flat",
+      "name": "Example flat",
+      "purchase_date": "2022-05-12",
+      "purchase_price_pln": "380000",
+      "fit_out_and_financing_costs_pln": "42000",
+      "mortgage_debt_pln": "81000",
+      "estimated_market_value_pln": "477000",
+      "valuation_date": "2025-06-27",
+      "valuation_basis": {
+        "source": "Fictional comparison of local transactions",
+        "period_start": "2022-05-01",
+        "period_end": "2025-06-24",
+        "first_median_pln": "386000",
+        "last_median_pln": "472500"
+      }
+    }
+  ],
+  "physical_metals": [
+    {
+      "id": "example-silver-coin",
+      "metal": "silver",
+      "kind": "coin",
+      "name": "Example silver coin",
+      "weight_g": "31.1",
+      "purchase_period": "2024-02",
+      "purchase_price_pln": "110",
+      "market_value_pln": "132",
+      "valuation_date": "2025-06-27",
+      "valuation_source": "example-metal-quotes.pdf",
+      "source": "example-coin-receipt.pdf"
+    }
+  ],
+  "retirement": {
+    "zus": {
+      "observation_date": "2025-06-15",
+      "main_account_pln": "32500",
+      "subaccount_pln": "6900",
+      "initial_capital_pln": "0"
+    },
+    "ppk": [
+      {
+        "id": "example-ppk",
+        "name": "Example employer PPK",
+        "observation_date": "2025-06-25",
+        "market_value_pln": "1730",
+        "gain_pln": "96",
+        "source": "example-ppk-statement.pdf"
+      }
+    ]
+  }
+}

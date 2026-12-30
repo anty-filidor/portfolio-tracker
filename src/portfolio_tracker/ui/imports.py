@@ -1,36 +1,33 @@
 """Render local import previews, explicit corrections and JSON backups."""
 
-from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 
 import streamlit as st
 
-from portfolio_tracker.formatting import date_label, pln_text, table_date_format
-from portfolio_tracker.i18n import diagnostic_text, tr, widget_label
-from portfolio_tracker.overview_ui import show_category_totals
-from portfolio_tracker.portfolio import (
-    PortfolioSnapshot,
+from portfolio_tracker.config import CONFIG
+from portfolio_tracker.portfolio import PortfolioSnapshot, export_seed, preview_portfolio
+from portfolio_tracker.seed import SeedImportError
+from portfolio_tracker.storage.portfolio import (
     export_backup,
-    export_seed,
     list_portfolios,
     preview_backup,
-    preview_portfolio,
     read_portfolio,
     restore_backup,
     save_portfolio,
 )
-from portfolio_tracker.seed import SeedImportError
-from portfolio_tracker.storage import SnapshotConflict
-from portfolio_tracker.valuation import brokerage_result, portfolio_totals
+from portfolio_tracker.storage.snapshots import SnapshotConflict
+from portfolio_tracker.ui.formatting import date_label, decimal_text, pln_text, table_date_format
+from portfolio_tracker.ui.i18n import diagnostic_text, tr, widget_label
+from portfolio_tracker.ui.valuation import show_valuation_table
+from portfolio_tracker.valuation import PortfolioTotals, brokerage_result, portfolio_totals
 
 
-def _show_checks(snapshot: PortfolioSnapshot) -> None:
+def _show_checks(snapshot: PortfolioSnapshot, totals: PortfolioTotals) -> None:
     """Show concise exceptions when supplied control totals disagree."""
     if snapshot.details is None:
         return
     reference = snapshot.details.reconciliation_reference
-    totals = portfolio_totals(snapshot)
     result = brokerage_result(snapshot)
     checks = (
         (tr("Obligacje"), totals.bonds.amount, "bonds_total_pln"),
@@ -48,18 +45,24 @@ def _show_checks(snapshot: PortfolioSnapshot) -> None:
     )
     mismatched = []
     checked = 0
+    tolerance = CONFIG.reconciliation.import_tolerance_pln
     for label, amount, key in checks:
         baseline = reference.get(key)
         if baseline is not None and amount is not None:
             checked += 1
-            if abs(amount - baseline) > Decimal("0.02"):
+            if abs(amount - baseline) > tolerance:
                 mismatched.append(label)
     if mismatched:
         st.warning(
             tr("Sprawdź różnice względem sum odniesienia: {items}.", items=", ".join(mismatched))
         )
     elif checked:
-        st.caption(tr("Dostępne sumy kontrolne są zgodne z zestawieniem w granicy 0,02 PLN."))
+        st.caption(
+            tr(
+                "Dostępne sumy kontrolne są zgodne z zestawieniem w granicy {tolerance} PLN.",
+                tolerance=decimal_text(tolerance),
+            )
+        )
 
 
 def import_portfolio(path: Path) -> None:
@@ -91,8 +94,17 @@ def import_portfolio(path: Path) -> None:
 
     st.subheader(tr("Podgląd wyceny na {day}", day=date_label(snapshot.as_of)))
     totals = portfolio_totals(snapshot)
-    show_category_totals(totals)
-    _show_checks(snapshot)
+    rows = [
+        (tr("Gotówka"), totals.cash),
+        (tr("Obligacje detaliczne"), totals.bonds),
+        (tr("Papiery wartościowe"), totals.securities),
+        (tr("Nieruchomości (wartość rynkowa)"), totals.property_market),
+    ]
+    if totals.physical_metals is not None:
+        rows.append((tr("Kruszce fizyczne"), totals.physical_metals))
+    rows.append((tr("Emerytura (PPK)"), totals.ppk))
+    show_valuation_table(rows)
+    _show_checks(snapshot, totals)
     if correction and previous is not None:
         previous_totals = portfolio_totals(previous)
         st.warning(

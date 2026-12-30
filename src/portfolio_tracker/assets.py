@@ -1,12 +1,13 @@
-"""Validate retail bonds, property, retirement records and brokerage flows."""
+"""Validate additional assets, retirement records and brokerage flows."""
 
 import re
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, StrictBool, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StrictBool, model_validator
 
+from portfolio_tracker.physical_metals import PhysicalMetalHolding
 from portfolio_tracker.seed import Amount, Currency, ISODate, NonEmpty, Rate, SeedHeader
 
 
@@ -64,14 +65,45 @@ class RetailBond(BaseModel):
         return self.market_value - nominal
 
 
+def _validate_month(value: str) -> str:
+    """Validate a year and month against the calendar."""
+    date.fromisoformat(f"{value}-01")
+    return value
+
+
+_YearMonth = Annotated[
+    str, Field(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$"), AfterValidator(_validate_month)
+]
+
+
+class PropertyCpi(BaseModel):
+    """The documented cumulative price index for a property's valuation period."""
+
+    from_month: _YearMonth
+    to_month: _YearMonth
+    factor: Rate
+    source: NonEmpty
+
+    @model_validator(mode="after")
+    def check_period(self) -> Self:
+        """Validate the chronological order of the CPI months."""
+        if self.from_month > self.to_month:
+            raise ValueError("Podaj poprawny okres CPI od miesiąca zakupu do miesiąca wyceny.")
+        if self.from_month == self.to_month and self.factor != 1:
+            raise ValueError("Współczynnik CPI dla tego samego miesiąca musi wynosić 1.")
+        return self
+
+
 class PropertyValuation(BaseModel):
     """A property's reported area, costs and indicative market value."""
 
     id: NonEmpty
+    name: NonEmpty | None = None
     city: str | None = None
     district: str | None = None
     purchase_period: str | None = None
     purchase_date: ISODate | None = None
+    price_agreed_month: _YearMonth | None = None
     area_m2: Amount | None = None
     parking_garage_spaces: Annotated[int, Field(strict=True, ge=0)] | None = None
     parking_included_in_purchase_price: StrictBool | None = None
@@ -79,12 +111,40 @@ class PropertyValuation(BaseModel):
     fit_out_pln: Amount | None = None
     loan_insurance_pln: Amount | None = None
     loan_interest_paid_pln: Amount | None = None
+    fit_out_and_financing_costs_pln: Amount | None = None
     documented_total_cost_pln: Amount | None = None
     mortgage_debt_pln: Amount | None = None
     valuation_date: ISODate | None = None
     estimated_market_value_pln: Amount | None = None
     valuation_basis: dict[str, str | int | None] = Field(default_factory=dict)
     approximate: StrictBool = True
+    cpi: PropertyCpi | None = None
+
+    @model_validator(mode="after")
+    def check_costs_and_cpi(self) -> Self:
+        """Keep aggregate costs and the CPI period consistent with the valuation."""
+        if (
+            self.fit_out_and_financing_costs_pln is not None
+            and self.documented_total_cost_pln is not None
+            and self.purchase_price_pln is not None
+            and self.documented_total_cost_pln
+            != self.purchase_price_pln + self.fit_out_and_financing_costs_pln
+        ):
+            raise ValueError("Łączny koszt musi zgadzać się z ceną zakupu i dodatkowymi kosztami.")
+        if self.cpi is not None:
+            if (
+                self.valuation_date is None
+                or self.valuation_date.isoformat()[:7] != self.cpi.to_month
+            ):
+                raise ValueError(
+                    "Końcowy miesiąc CPI musi zgadzać się z datą wyceny nieruchomości."
+                )
+            if (
+                self.purchase_date is not None
+                and self.purchase_date.isoformat()[:7] != self.cpi.from_month
+            ):
+                raise ValueError("Początkowy miesiąc CPI musi zgadzać się z datą zakupu.")
+        return self
 
 
 class ZusRecord(BaseModel):
@@ -108,12 +168,15 @@ class ZusRecord(BaseModel):
 
 
 class PpkRecord(BaseModel):
-    """A separate PPK account and its dated value when available."""
+    """A separate PPK account and its dated values from the provider."""
 
     id: str | None = None
     name: str | None = None
     observation_date: ISODate | None = None
     market_value_pln: Amount | None = None
+    gain_pln: Amount | None = None
+    source: NonEmpty | None = None
+    include_later_observation: StrictBool = False
     status: str | None = None
 
 
@@ -164,6 +227,7 @@ class AssetDetails(SeedHeader):
     retail_bond_lots: list[RetailBond] | None = None
     single_property: PropertyValuation | None = Field(default=None, alias="property")
     properties: list[PropertyValuation] | None = None
+    physical_metals: list[PhysicalMetalHolding] | None = None
     retirement: RetirementRecords | None = None
     brokerage_cash_flow_benchmark_rows: list[BrokerageFlow] | None = None
     brokerage_cash_flow_complete: StrictBool | None = None
@@ -205,11 +269,20 @@ class AssetDetails(SeedHeader):
         properties = self.properties_reported or []
         if len({row.id for row in properties}) != len(properties):
             raise ValueError("Plik zawiera powtórzoną nieruchomość.")
+        metals = self.physical_metals or []
+        if len({row.id for row in metals}) != len(metals):
+            raise ValueError("Plik zawiera powtórzoną pozycję kruszcu fizycznego.")
         dates: list[date] = [row.date for row in self.brokerage_cash_flow_benchmark_rows or []]
         dates.extend(row.valuation_date for row in properties if row.valuation_date is not None)
+        dates.extend(row.valuation_date for row in metals if row.valuation_date is not None)
+        dates.extend(day for row in metals if (day := row.purchase_period_start) is not None)
         if self.retirement is not None:
             accounts_ppk = self.retirement.ppk_accounts or []
-            dates.extend(row.observation_date for row in accounts_ppk if row.observation_date)
+            dates.extend(
+                row.observation_date
+                for row in accounts_ppk
+                if row.observation_date is not None and not row.include_later_observation
+            )
             ids = [row.id for row in accounts_ppk if row.id is not None]
             if len(set(ids)) != len(ids):
                 raise ValueError("Plik zawiera powtórzone konto PPK.")

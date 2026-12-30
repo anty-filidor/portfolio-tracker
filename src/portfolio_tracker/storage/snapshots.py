@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS snapshot_accounts (
     purpose TEXT,
     PRIMARY KEY (as_of, account_id)
 );
+CREATE TABLE IF NOT EXISTS cash_imports (
+    as_of TEXT PRIMARY KEY NOT NULL REFERENCES snapshots(as_of),
+    source_workbook TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS cash_balances (
     as_of TEXT NOT NULL,
     account_id TEXT NOT NULL,
@@ -34,6 +38,10 @@ CREATE TABLE IF NOT EXISTS cash_balances (
     PRIMARY KEY (as_of, account_id, currency),
     FOREIGN KEY (as_of, account_id) REFERENCES snapshot_accounts(as_of, account_id)
 );
+INSERT INTO cash_imports (as_of, source_workbook)
+SELECT as_of, source_workbook FROM snapshots
+WHERE EXISTS (SELECT 1 FROM cash_balances WHERE cash_balances.as_of = snapshots.as_of)
+ON CONFLICT(as_of) DO NOTHING;
 COMMIT;
 """
 
@@ -63,6 +71,23 @@ def initialise_snapshots(connection: sqlite3.Connection) -> None:
     :param connection: A connection without an in-progress write.
     """
     connection.executescript(_SCHEMA)
+
+
+def table_exists(connection: sqlite3.Connection, name: str) -> bool:
+    """
+    Check whether a table exists in the current database schema.
+
+    :param connection: The current SQLite connection.
+    :param name: The table name.
+
+    :returns: Whether the table exists.
+    """
+    return (
+        connection.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?", (name,)
+        ).fetchone()
+        is not None
+    )
 
 
 def ensure_snapshot(connection: sqlite3.Connection, as_of: str, source_workbook: str) -> None:
@@ -115,16 +140,24 @@ def list_cash_snapshots(path: Path) -> list[date]:
     if not path.exists():
         return []
     with closing(connect_database(path)) as connection:
-        rows = connection.execute(
-            "SELECT DISTINCT as_of FROM cash_balances ORDER BY as_of DESC"
-        ).fetchall()
+        if table_exists(connection, "cash_imports"):
+            rows = connection.execute(
+                "SELECT as_of FROM cash_imports ORDER BY as_of DESC"
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                "SELECT DISTINCT as_of FROM cash_balances ORDER BY as_of DESC"
+            ).fetchall()
     return [date.fromisoformat(row["as_of"]) for row in rows]
 
 
 def read_cash_section(connection: sqlite3.Connection, as_of: date) -> CashSnapshot | None:
     """Load the cash section in the supplied connection."""
+    key = (as_of.isoformat(),)
+    with_imports = table_exists(connection, "cash_imports")
+    headers = "cash_imports" if with_imports else "snapshots"
     header = connection.execute(
-        "SELECT source_workbook FROM snapshots WHERE as_of = ?", (as_of.isoformat(),)
+        f"SELECT source_workbook FROM {headers} WHERE as_of = ?", key
     ).fetchone()
     if header is None:
         return None
@@ -137,7 +170,7 @@ def read_cash_section(connection: sqlite3.Connection, as_of: date) -> CashSnapsh
         WHERE b.as_of = ?
         ORDER BY b.account_id, b.currency
         """,
-        (as_of.isoformat(),),
+        key,
     )
     positions = tuple(
         CashPosition(
@@ -153,7 +186,7 @@ def read_cash_section(connection: sqlite3.Connection, as_of: date) -> CashSnapsh
         )
         for row in rows
     )
-    if not positions:
+    if not with_imports and not positions:
         return None
     return CashSnapshot(as_of, header["source_workbook"], positions)
 
@@ -169,7 +202,8 @@ def read_cash_snapshot(path: Path, as_of: date) -> CashSnapshot | None:
     """
     if not path.exists():
         return None
-    with closing(connect_database(path)) as connection:
+    with closing(connect_database(path)) as connection, connection:
+        connection.execute("BEGIN")
         return read_cash_section(connection, as_of)
 
 
@@ -197,8 +231,6 @@ def write_cash_section(connection: sqlite3.Connection, snapshot: CashSnapshot) -
 
     :returns: Whether new rows were saved.
     """
-    if not snapshot.positions:
-        raise ValueError("A cash snapshot must contain at least one balance.")
     as_of = snapshot.as_of.isoformat()
     accounts = {position.account_id: position for position in snapshot.positions}
 
@@ -209,10 +241,9 @@ def write_cash_section(connection: sqlite3.Connection, snapshot: CashSnapshot) -
             return False
         raise SnapshotConflict("Dla tej daty zapisano już inną wycenę gotówki.")
 
-    # A securities-only snapshot retains its own source separately.
     connection.execute(
-        "UPDATE snapshots SET source_workbook = ? WHERE as_of = ?",
-        (snapshot.source_workbook, as_of),
+        "INSERT INTO cash_imports (as_of, source_workbook) VALUES (?, ?)",
+        (as_of, snapshot.source_workbook),
     )
     for account_id, position in accounts.items():
         ensure_account(
