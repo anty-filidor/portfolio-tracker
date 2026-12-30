@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from portfolio_tracker.cash import preview_cash_seed
-from portfolio_tracker.securities import preview_securities_seed, purchases_for
+from portfolio_tracker.securities import Holding, preview_securities_seed, purchases_for
 from portfolio_tracker.securities_storage import (
     list_securities_snapshots,
     read_securities_snapshot,
@@ -16,6 +16,45 @@ from portfolio_tracker.securities_storage import (
 )
 from portfolio_tracker.seed import SeedImportError
 from portfolio_tracker.storage import SnapshotConflict, read_cash_snapshot, save_cash_snapshot
+
+
+@pytest.mark.parametrize(
+    ("kind", "name", "exposure", "expected"),
+    [
+        ("ETF", "Example MSCI World ETF", "equity", "developed_markets"),
+        ("ETF", "Example MSCI EM ETF", "equity", "emerging_markets"),
+        ("ETF", "Example FTSE All-World ETF", None, "global_equities"),
+        ("ETF", "Example MSCI World AI ETF", "equity", "technology"),
+        ("ETF", "Example Emerging Markets Bond ETF", None, "bond"),
+        ("ETF", "Example MSCI World ETF", "technology", "technology"),
+        ("ETF", "Example Unlabelled ETF", None, None),
+        ("ETC", "Example Gold ETC", "gold", "gold"),
+        ("stock", "Example Technology Company", "equity", None),
+        ("stock", "Example Technology Company", "technology", "technology"),
+        ("stock", "Example Automotive Company", "25102010", "automotive"),
+        ("stock", "Example Mining Company", "151040", "metals_mining"),
+        ("stock", "Example Technology Company", "Information Technology", "technology"),
+        ("ETF", "Example Global Automobiles ETF", "equity", "automotive"),
+    ],
+)
+def test_exposure_category(
+    securities_seed: dict[str, Any],
+    kind: str,
+    name: str,
+    exposure: str | None,
+    expected: str | None,
+) -> None:
+    holding = Holding.model_validate(
+        dict(
+            securities_seed["exchange_positions"][0],
+            instrument_type=kind,
+            instrument_name=name,
+            exposure=exposure,
+        )
+    )
+
+    assert holding.exposure_category == expected
+    assert holding.model_dump()["exposure"] == exposure
 
 
 def test_purchases_use_explicit_settlements_and_keep_account_identity(
@@ -51,6 +90,7 @@ def test_gain_requires_same_reported_currency(securities_seed: dict[str, Any]) -
     securities_seed["exchange_positions"][0]["cost_currency"] = "EUR"
     snapshot = preview_securities_seed(json.dumps(securities_seed).encode())
     assert snapshot.holdings[0].gain is None
+    assert snapshot.holdings[0].gain_pln is None
     assert snapshot.holdings[0].cost_basis == Decimal("48.02")
 
 
@@ -60,14 +100,20 @@ def test_documented_valuation_fx_and_fee_round_trip(
 ) -> None:
     securities_seed["fx_rates_pln_per_unit"].update(USD="4", EUR="5")
     securities_seed["exchange_positions"][0]["cost_currency"] = "EUR"
-    securities_seed["broker_operations"][0].update(fee="0.25", fee_currency="USD")
+    operations = securities_seed["broker_operations"]
+    operations.append(
+        dict(operations[0], source_file="synthetic-with-fees.csv", fee="0.25", fee_currency="USD")
+    )
     snapshot = preview_securities_seed(json.dumps(securities_seed).encode())
     path = tmp_path / "portfolio.sqlite3"
     assert save_securities_snapshot(path, snapshot)
     stored = read_securities_snapshot(path, snapshot.as_of)
     assert stored is not None
     assert stored.holdings[0].gain == Decimal("-4.525")
+    assert stored.holdings[0].cost_pln == Decimal("240.10")
+    assert stored.holdings[0].gain_pln == Decimal("-18.10")
     purchases = purchases_for(stored, stored.holdings[0])
+    assert len(purchases) == 1
     assert purchases[0].fee == Decimal("0.25")
     assert purchases[0].fee_currency == "USD"
 

@@ -3,56 +3,55 @@
 import json
 from collections.abc import Callable
 from decimal import Decimal
-from pathlib import Path
 
 import streamlit as st
 
 from portfolio_tracker.assets import AssetDetails, RetailBond
-from portfolio_tracker.formatting import date_label, decimal_text, pln_text
+from portfolio_tracker.formatting import date_label, financial_table, table_date_format
 from portfolio_tracker.i18n import tr, widget_label
-from portfolio_tracker.portfolio import PortfolioSnapshot, list_portfolios
+from portfolio_tracker.portfolio import PortfolioSnapshot
+from portfolio_tracker.reporting import ReportingCurrency
 from portfolio_tracker.valuation import (
     bond_maturities_by_quarter,
+    bond_pln,
     bond_values_by_type,
     portfolio_totals,
     property_results,
 )
 
 
-def browse_asset(path: Path, title: str, display: Callable[[AssetDetails], None]) -> None:
+def browse_asset(
+    snapshot: PortfolioSnapshot | None,
+    title: str,
+    display: Callable[[AssetDetails, ReportingCurrency], None],
+    reporting: ReportingCurrency,
+) -> None:
     """
-    Select a dated valuation and display its requested asset category.
+    Display the requested asset category for the shared valuation date.
 
-    :param path: Path to the local database.
+    :param snapshot: The selected valuation, when saved.
     :param title: The category title and widget identity.
     :param display: The function for the category's saved details.
+    :param reporting: The reporting currency and rate for this valuation.
     """
     st.title(tr(title))
-    snapshots = {snapshot.as_of: snapshot for snapshot in list_portfolios(path)}
-    if not snapshots:
+    if snapshot is None:
         st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny."))
         return
-    day = st.selectbox(
-        tr("Data wyceny"),
-        list(snapshots),
-        format_func=widget_label(date_label),
-        key=f"date-{title}",
-    )
-    if day is None or snapshots[day].details is None:
+    if snapshot.details is None:
         st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
         return
-    details = snapshots[day].details
-    if details is not None:
-        display(details)
+    display(snapshot.details, reporting)
     if title == "Emerytura":
-        _show_ikze(snapshots[day])
+        _show_ikze(snapshot, reporting)
 
 
-def show_bonds(details: AssetDetails) -> None:
+def show_bonds(details: AssetDetails, reporting: ReportingCurrency = ReportingCurrency()) -> None:
     """
     Show government bond holdings, nominal surplus and redemption dates.
 
     :param details: Saved details for the selected date.
+    :param reporting: The reporting currency and rate for this valuation.
     """
     lots = details.retail_bond_lots
     if lots is None:
@@ -71,27 +70,44 @@ def show_bonds(details: AssetDetails) -> None:
         ["Wszystkie", *sorted(set(labels.values()))],
         format_func=widget_label(tr),
         key="bond-account",
+        filter_mode=None,
     )
     selected = [
         row for row in lots if wrappers == "Wszystkie" or labels[row.account_id] == wrappers
     ]
     selected.sort(key=lambda row: (labels[row.account_id], row.series))
+    _show_bond_summary(selected, details, reporting)
     st.caption(tr("Nadwyżka ponad nominał przed podatkiem i opłatami. Dotyczy obecnych obligacji."))
+    amount_columns = (tr("Nominał"), tr("Wartość"), tr("Nadwyżka ponad nominał"))
     st.dataframe(
-        [
-            {
-                tr("Rachunek"): tr(labels[row.account_id]),
-                tr("Seria"): row.series,
-                tr("Jednostki"): row.quantity,
-                tr("Data zakupu"): date_label(row.purchase_date),
-                tr("Termin wykupu"): date_label(row.maturity_date),
-                tr("Waluta"): row.currency,
-                tr("Nominał"): decimal_text(row.nominal_total),
-                tr("Wartość"): decimal_text(row.market_value),
-                tr("Nadwyżka ponad nominał"): decimal_text(row.surplus),
-            }
-            for row in selected
-        ],
+        financial_table(
+            [
+                {
+                    tr("Rachunek"): tr(labels[row.account_id]),
+                    tr("Seria"): row.series,
+                    tr("Jednostki"): row.quantity,
+                    tr("Data zakupu"): row.purchase_date,
+                    tr("Termin wykupu"): row.maturity_date,
+                    tr("Waluta"): reporting.code,
+                    tr("Nominał"): reporting.convert(
+                        bond_pln(row.nominal_total, row.currency, details)
+                    ),
+                    tr("Wartość"): reporting.convert(
+                        bond_pln(row.market_value, row.currency, details)
+                    ),
+                    tr("Nadwyżka ponad nominał"): reporting.convert(
+                        bond_pln(row.surplus, row.currency, details)
+                    ),
+                }
+                for row in selected
+            ],
+            pln=amount_columns,
+        ),
+        column_config={
+            tr("Data zakupu"): st.column_config.DateColumn(format=table_date_format()),
+            tr("Termin wykupu"): st.column_config.DateColumn(format=table_date_format()),
+            **{name: st.column_config.NumberColumn(alignment="right") for name in amount_columns},
+        },
         hide_index=True,
         width="stretch",
     )
@@ -103,8 +119,34 @@ def show_bonds(details: AssetDetails) -> None:
             "scheme": "tableau10",
         },
     }
-    _show_bond_values(selected, details, color)
+    _show_bond_values(selected, details, color, reporting)
     _show_bond_maturities(selected, color)
+
+
+def _show_bond_summary(
+    lots: list[RetailBond], details: AssetDetails, reporting: ReportingCurrency
+) -> None:
+    current, nominal = st.columns(2)
+    for column, values, complete, partial in (
+        (
+            current,
+            [bond_pln(row.market_value, row.currency, details) for row in lots],
+            "Wartość aktualna",
+            "Znana wartość aktualna",
+        ),
+        (
+            nominal,
+            [bond_pln(row.nominal_total, row.currency, details) for row in lots],
+            "Wartość nominalna",
+            "Znana wartość nominalna",
+        ),
+    ):
+        known = [value for value in values if value is not None]
+        column.metric(
+            tr(complete if len(known) == len(lots) else partial),
+            reporting.money(sum(known, Decimal(0)) if known else None),
+            border=True,
+        )
 
 
 def _bond_type_label(series_type: str | None) -> str:
@@ -112,22 +154,29 @@ def _bond_type_label(series_type: str | None) -> str:
 
 
 def _show_bond_values(
-    lots: list[RetailBond], details: AssetDetails, color: dict[str, object]
+    lots: list[RetailBond],
+    details: AssetDetails,
+    color: dict[str, object],
+    reporting: ReportingCurrency,
 ) -> None:
     st.subheader(tr("Wartość obligacji według typu"))
     values, missing = bond_values_by_type(lots, details)
-    positive = {_bond_type_label(key): value for key, value in values.items() if value > 0}
+    positive = {
+        _bond_type_label(key): (value, converted)
+        for key, value in values.items()
+        if value > 0 and (converted := reporting.convert(value)) is not None
+    }
     if not positive:
         st.info(tr("Brak wycenionych obligacji dla wybranego rachunku."))
         return
     if missing:
-        st.warning(tr("Wykres obejmuje tylko pozycje z dostępną wyceną w PLN."))
+        st.warning(reporting.label("Wykres obejmuje tylko pozycje z dostępną wyceną w {currency}."))
 
-    labels = {key: f"{key} · {pln_text(value)} PLN" for key, value in positive.items()}
+    labels = {key: f"{key} · {reporting.money(value)}" for key, (value, _) in positive.items()}
     st.vega_lite_chart(
         [
-            {"type": key, "value": float(value), "pln": pln_text(value)}
-            for key, value in sorted(positive.items())
+            {"type": key, "value": float(converted), "display_value": reporting.money(value)}
+            for key, (value, converted) in sorted(positive.items())
         ],
         spec={
             "height": 235,
@@ -145,7 +194,7 @@ def _show_bond_values(
                 },
                 "tooltip": [
                     {"field": "type", "title": tr("Typ obligacji")},
-                    {"field": "pln", "title": tr("Wartość w PLN")},
+                    {"field": "display_value", "title": reporting.label("Wartość w {currency}")},
                 ],
             },
         },
@@ -219,19 +268,29 @@ def _show_bond_maturities(lots: list[RetailBond], color: dict[str, object]) -> N
     )
 
 
-def _pln_rows(rows: list[tuple[str, Decimal | None]]) -> None:
+def _show_amounts(rows: list[tuple[str, Decimal | None]], reporting: ReportingCurrency) -> None:
     st.dataframe(
-        [{tr("Pozycja"): label, "PLN": pln_text(value)} for label, value in rows],
+        financial_table(
+            [
+                {tr("Pozycja"): label, reporting.code: reporting.convert(value)}
+                for label, value in rows
+            ],
+            pln=(reporting.code,),
+        ),
+        column_config={reporting.code: st.column_config.NumberColumn(alignment="right")},
         hide_index=True,
         width="stretch",
     )
 
 
-def show_property(details: AssetDetails) -> None:
+def show_property(
+    details: AssetDetails, reporting: ReportingCurrency = ReportingCurrency()
+) -> None:
     """
     Show acquisition, financing costs and a dated property estimate.
 
     :param details: Saved details for the selected date.
+    :param reporting: The reporting currency and rate for this valuation.
     """
     properties = details.properties_reported
     if properties is None:
@@ -246,7 +305,11 @@ def show_property(details: AssetDetails) -> None:
     }
     by_id = {row.id: row for row in properties}
     selected = st.selectbox(
-        tr("Nieruchomość"), list(by_id), format_func=labels.__getitem__, key="property-record"
+        tr("Nieruchomość"),
+        list(by_id),
+        format_func=labels.__getitem__,
+        key="property-record",
+        filter_mode=None,
     )
     if selected is None:
         return
@@ -257,18 +320,23 @@ def show_property(details: AssetDetails) -> None:
     overview = [
         {
             tr("Okres zakupu"): purchase_day or "—",
-            tr("Powierzchnia (m²)"): decimal_text(record.area_m2),
+            tr("Powierzchnia (m²)"): record.area_m2,
             tr("Miejsca postojowe"): record.parking_garage_spaces,
             tr("Parking w cenie"): {True: tr("Tak"), False: tr("Nie"), None: "—"}[
                 record.parking_included_in_purchase_price
             ],
-            tr("Data wyceny"): date_label(record.valuation_date) if record.valuation_date else "—",
+            tr("Data wyceny"): record.valuation_date,
             tr("Szacunek"): tr("Tak") if record.approximate else tr("Nie"),
         }
     ]
-    st.dataframe(overview, hide_index=True, width="stretch")
+    st.dataframe(
+        financial_table(overview, decimals=(tr("Powierzchnia (m²)"),)),
+        column_config={tr("Data wyceny"): st.column_config.DateColumn(format=table_date_format())},
+        hide_index=True,
+        width="stretch",
+    )
     equity, acquisition_gain, all_cost_gain = property_results(record)
-    _pln_rows(
+    _show_amounts(
         [
             (tr("Wartość rynkowa"), record.estimated_market_value_pln),
             (tr("Saldo kredytu"), record.mortgage_debt_pln),
@@ -280,7 +348,8 @@ def show_property(details: AssetDetails) -> None:
             (tr("Udokumentowany koszt łączny"), record.documented_total_cost_pln),
             (tr("Wzrost względem ceny zakupu"), acquisition_gain),
             (tr("Wzrost względem wszystkich kosztów"), all_cost_gain),
-        ]
+        ],
+        reporting,
     )
     if record.valuation_basis:
         with st.expander(tr("Podstawa wyceny")):
@@ -304,11 +373,14 @@ def show_property(details: AssetDetails) -> None:
             )
 
 
-def show_retirement(details: AssetDetails) -> None:
+def show_retirement(
+    details: AssetDetails, reporting: ReportingCurrency = ReportingCurrency()
+) -> None:
     """
     Show separately reported components of ZUS and PPK account values.
 
     :param details: Saved details for the selected date.
+    :param reporting: The reporting currency and rate for this valuation.
     """
     st.subheader("ZUS")
     records = details.retirement
@@ -319,13 +391,14 @@ def show_retirement(details: AssetDetails) -> None:
         st.caption(tr("Zapis emerytalny. Kwoty nie są dostępne do wypłaty jak oszczędności."))
         if pension.observation_date:
             st.caption(tr("Stan na {day}", day=date_label(pension.observation_date)))
-        _pln_rows(
+        _show_amounts(
             [
                 (tr("Konto główne"), pension.main_account_pln),
                 (tr("Subkonto"), pension.subaccount_pln),
                 (tr("Kapitał początkowy"), pension.initial_capital_pln),
                 (tr("ZUS łącznie"), pension.total),
-            ]
+            ],
+            reporting,
         )
     st.subheader("PPK")
     ppk = records.ppk_accounts if records is not None else None
@@ -336,27 +409,32 @@ def show_retirement(details: AssetDetails) -> None:
     else:
         st.caption(tr("Środki emerytalne z zasadami wypłaty właściwymi dla PPK."))
         st.dataframe(
-            [
-                {
-                    tr("Konto"): row.name or row.id or "PPK",
-                    "PLN": pln_text(row.market_value_pln),
-                    tr("Stan na"): date_label(row.observation_date)
-                    if row.observation_date
-                    else "—",
-                    "Status": row.status or "—",
-                }
-                for row in ppk
-            ],
+            financial_table(
+                [
+                    {
+                        tr("Konto"): row.name or row.id or "PPK",
+                        reporting.code: reporting.convert(row.market_value_pln),
+                        tr("Stan na"): row.observation_date,
+                        "Status": row.status or "—",
+                    }
+                    for row in ppk
+                ],
+                pln=(reporting.code,),
+            ),
+            column_config={
+                reporting.code: st.column_config.NumberColumn(alignment="right"),
+                tr("Stan na"): st.column_config.DateColumn(format=table_date_format()),
+            },
             hide_index=True,
             width="stretch",
         )
 
 
-def _show_ikze(snapshot: PortfolioSnapshot) -> None:
+def _show_ikze(snapshot: PortfolioSnapshot, reporting: ReportingCurrency) -> None:
     total = portfolio_totals(snapshot).ikze
     st.subheader("IKZE")
     st.caption(tr("Gotówka i papiery wartościowe na kontach przeznaczonych na emeryturę."))
     st.metric(
         tr("Znana wartość IKZE") if total.partial else tr("Wartość IKZE"),
-        pln_text(total.amount) + " PLN",
+        reporting.money(total.amount),
     )

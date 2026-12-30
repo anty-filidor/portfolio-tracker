@@ -13,7 +13,12 @@ from portfolio_tracker.cash import (
     cash_by_currency,
     preview_cash_seed,
 )
-from portfolio_tracker.formatting import date_label, decimal_text, pln_text, wrapper_label
+from portfolio_tracker.formatting import (
+    date_label,
+    decimal_text,
+    financial_table,
+    wrapper_label,
+)
 from portfolio_tracker.i18n import (
     LANGUAGE_NAMES,
     Language,
@@ -24,47 +29,61 @@ from portfolio_tracker.i18n import (
 )
 from portfolio_tracker.import_ui import import_portfolio, manage_backups
 from portfolio_tracker.overview_ui import browse_overview
-from portfolio_tracker.securities_ui import browse_securities, import_securities
-from portfolio_tracker.storage import (
-    SnapshotConflict,
-    list_cash_snapshots,
-    read_cash_snapshot,
-    save_cash_snapshot,
+from portfolio_tracker.portfolio import (
+    PortfolioSnapshot,
+    list_portfolio_dates,
+    list_portfolios,
+    read_portfolio,
 )
+from portfolio_tracker.reporting import ReportingCurrency, valuation_rates
+from portfolio_tracker.securities_ui import browse_securities, import_securities
+from portfolio_tracker.storage import SnapshotConflict, save_cash_snapshot
 
 _DATABASE = Path("private/portfolio.sqlite3")
 
 
-def _show_cash(snapshot: CashSnapshot) -> None:
+def _show_cash(snapshot: CashSnapshot, reporting: ReportingCurrency = ReportingCurrency()) -> None:
     """Show balances and their PLN values for a saved or proposed date."""
     positions = snapshot.positions
     fx_values = [position.value_pln for position in positions]
     known_values = [amount for amount in fx_values if amount is not None]
+    value_column = reporting.label("Wartość w {currency}")
     missing_count = len(positions) - len(known_values)
     if known_values:
         label = tr("Znana wartość gotówki") if missing_count else tr("Wartość gotówki")
-        st.metric(label, f"{pln_text(sum(known_values, Decimal(0)))} PLN")
+        st.metric(label, reporting.money(sum(known_values, Decimal(0))))
     if missing_count:
-        st.warning(tr("Liczba pozycji bez wyceny w PLN: {count}.", count=missing_count))
+        st.warning(
+            reporting.label("Liczba pozycji bez wyceny w {currency}: {count}.", count=missing_count)
+        )
     st.dataframe(
-        [
-            {
-                tr("Konto"): position.account_name,
-                tr("Typ konta"): tr(wrapper_label(position.wrapper)) if position.wrapper else "—",
-                tr("Waluta"): position.currency,
-                tr("Saldo"): decimal_text(position.amount),
-                tr("Kurs do PLN"): decimal_text(position.fx_to_pln),
-                tr("Wartość w PLN"): pln_text(value),
-                tr("Źródło"): position.source,
-            }
-            for position, value in zip(positions, fx_values, strict=True)
-        ],
+        financial_table(
+            [
+                {
+                    tr("Konto"): position.account_name,
+                    tr("Typ konta"): tr(wrapper_label(position.wrapper))
+                    if position.wrapper
+                    else "—",
+                    tr("Waluta"): position.currency,
+                    tr("Saldo"): position.amount,
+                    tr("Kurs do PLN"): position.fx_to_pln,
+                    value_column: reporting.convert(value),
+                }
+                for position, value in zip(positions, fx_values, strict=True)
+            ],
+            decimals=(tr("Saldo"), tr("Kurs do PLN")),
+            pln=(value_column,),
+        ),
+        column_config={
+            label: st.column_config.NumberColumn(alignment="right")
+            for label in (tr("Saldo"), tr("Kurs do PLN"), value_column)
+        },
         hide_index=True,
         width="stretch",
     )
 
 
-def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
+def _show_reserve_breakdown(snapshot: CashSnapshot, reporting: ReportingCurrency) -> None:
     """Show the currency weights across the accounts in the cash table."""
     st.subheader(tr("Udział walut w rezerwie gotówkowej"))
     balances, missing = cash_by_currency(snapshot)
@@ -72,9 +91,9 @@ def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
         st.info(tr("Brak dodatnich, wycenionych sald gotówki w tej wycenie."))
         return
 
-    st.caption(tr("Salda osobiste i maklerskie według wartości w PLN."))
+    st.caption(reporting.label("Salda osobiste i maklerskie według wartości w {currency}."))
     if missing:
-        st.warning(tr("Udziały obejmują tylko salda z dostępną wyceną w PLN."))
+        st.warning(tr("Udziały obejmują tylko salda z dostępną wyceną."))
 
     total = sum(balances.values(), Decimal(0))
     rows = []
@@ -85,7 +104,7 @@ def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
                 "currency": currency,
                 "share": float(share),  # Only the chart coordinate needs a float.
                 "percent": f"{decimal_text((share * 100).quantize(Decimal('0.1')))}%",
-                "value_pln": pln_text(balance),
+                "value": reporting.money(balance),
             }
         )
 
@@ -106,7 +125,7 @@ def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
                 "tooltip": [
                     {"field": "currency", "title": tr("Waluta")},
                     {"field": "percent", "title": tr("Udział w rezerwie")},
-                    {"field": "value_pln", "title": tr("Wartość w PLN")},
+                    {"field": "value", "title": reporting.label("Wartość w {currency}")},
                 ],
             },
             "layer": [
@@ -145,23 +164,17 @@ def _show_reserve_breakdown(snapshot: CashSnapshot) -> None:
     )
 
 
-def _browse_cash() -> None:
-    """Display a saved snapshot, or guide the user to the first import."""
+def _browse_cash(portfolio: PortfolioSnapshot | None, reporting: ReportingCurrency) -> None:
+    """Display cash for the shared valuation date."""
     st.title(tr("Gotówka"))
-    dates = list_cash_snapshots(_DATABASE)
-    if not dates:
+    if portfolio is None:
         st.info(tr("Brak zapisanych wycen. Otwórz Import wyceny i wybierz plik JSON."))
         return
-
-    as_of = st.selectbox(
-        tr("Data wyceny"), dates, format_func=widget_label(date_label), key="cash-date"
-    )
-    if as_of is None:
+    if portfolio.cash is None:
+        st.info(tr("Brak danych z tej kategorii dla wybranej daty."))
         return
-    snapshot = read_cash_snapshot(_DATABASE, as_of)
-    if snapshot is not None:
-        _show_cash(snapshot)
-        _show_reserve_breakdown(snapshot)
+    _show_cash(portfolio.cash, reporting)
+    _show_reserve_breakdown(portfolio.cash, reporting)
 
 
 def _import_cash() -> None:
@@ -200,6 +213,7 @@ def _show_import() -> None:
         ["Cały portfel", "Gotówka", "Papiery wartościowe"],
         key="import-scope",
         format_func=widget_label(tr),
+        filter_mode=None,
     )
     if scope == "Gotówka":
         _import_cash()
@@ -207,6 +221,35 @@ def _show_import() -> None:
         import_securities(_DATABASE)
     else:
         import_portfolio(_DATABASE)
+
+
+def _select_reporting_currency(snapshot: PortfolioSnapshot | None) -> ReportingCurrency:
+    rates = valuation_rates(snapshot)
+    previous = st.session_state.get("dashboard-currency") or "PLN"
+    options = ["PLN", *sorted((set(rates) | {previous}) - {"PLN"})]
+    code = (
+        st.sidebar.selectbox(
+            tr("Waluta prezentacji"), options, key="dashboard-currency", filter_mode=None
+        )
+        or "PLN"
+    )
+    rate = rates.get(code)
+    if snapshot is not None and rate is None:
+        st.sidebar.warning(tr("Brak kursu {currency} dla wybranej daty.", currency=code))
+    elif code != "PLN":
+        st.sidebar.caption(tr("1 {currency} = {rate} PLN", currency=code, rate=decimal_text(rate)))
+    return ReportingCurrency(code, rate)
+
+
+def _clear_navigation(key: str) -> None:
+    st.session_state[key] = None
+
+
+def _refresh_translated_selections() -> None:
+    # Streamlit sends the formatted option back from the browser, so publish the new labels.
+    for key in ("dashboard-view", "dashboard-data-view", "dashboard-date"):
+        if key in st.session_state:
+            st.session_state[key] = st.session_state[key]
 
 
 def _show_dashboard(language: Language) -> None:
@@ -218,42 +261,79 @@ def _show_dashboard(language: Language) -> None:
         "Nieruchomości": show_property,
         "Emerytura": show_retirement,
     }
-    view = st.sidebar.radio(
+    portfolio_view = st.sidebar.radio(
         tr("Widok"),
         [
             "Podsumowanie",
             "Gotówka",
             "Papiery wartościowe",
             *assets,
-            "Import wyceny",
-            "Kopie zapasowe",
         ],
         format_func=widget_label(tr),
         key="dashboard-view",
+        on_change=_clear_navigation,
+        args=("dashboard-data-view",),
         label_visibility="collapsed",
     )
-    st.sidebar.selectbox(
-        "Język / Language",
-        list(LANGUAGE_NAMES),
-        index=1 if language == "en" else 0,
-        format_func=LANGUAGE_NAMES.__getitem__,
-        key="dashboard-language",
+    st.sidebar.subheader(tr("Dane"))
+    data_view = st.sidebar.radio(
+        tr("Dane"),
+        ["Import wyceny", "Kopie zapasowe"],
+        index=None,
+        format_func=widget_label(tr),
+        key="dashboard-data-view",
+        on_change=_clear_navigation,
+        args=("dashboard-view",),
+        label_visibility="collapsed",
     )
+    view = data_view or portfolio_view or "Podsumowanie"
+    st.sidebar.subheader(tr("Ustawienia"))
     try:
         if view == "Import wyceny":
             _show_import()
         elif view == "Kopie zapasowe":
             manage_backups(_DATABASE)
-        elif view == "Papiery wartościowe":
-            browse_securities(_DATABASE)
-        elif view == "Gotówka":
-            _browse_cash()
-        elif view in assets:
-            browse_asset(_DATABASE, view, assets[view])
+
+        dates = list_portfolio_dates(_DATABASE)
+        if dates and st.session_state.get("dashboard-date") not in dates:
+            st.session_state["dashboard-date"] = dates[0]
+        as_of = st.sidebar.selectbox(
+            tr("Data wyceny"),
+            dates,
+            format_func=widget_label(date_label),
+            key="dashboard-date",
+            filter_mode=None,
+        )
+        history = []
+        if view == "Podsumowanie" and as_of is not None:
+            history = list_portfolios(_DATABASE)
+            snapshot = next((row for row in history if row.as_of == as_of), None)
         else:
-            browse_overview(_DATABASE)
+            snapshot = read_portfolio(_DATABASE, as_of) if as_of is not None else None
+        reporting = _select_reporting_currency(snapshot)
+
+        if view in ("Import wyceny", "Kopie zapasowe"):
+            return
+        if view == "Podsumowanie":
+            browse_overview(snapshot, history, reporting)
+        elif view == "Papiery wartościowe":
+            browse_securities(_DATABASE, snapshot, reporting)
+        elif view == "Gotówka":
+            _browse_cash(snapshot, reporting)
+        elif view in assets:
+            browse_asset(snapshot, view, assets[view], reporting)
     except (OSError, sqlite3.Error):
         st.error(tr("Nie udało się otworzyć lub zapisać lokalnej bazy danych."))
+    finally:
+        st.sidebar.selectbox(
+            "Język / Language",
+            list(LANGUAGE_NAMES),
+            index=1 if language == "en" else 0,
+            format_func=LANGUAGE_NAMES.__getitem__,
+            key="dashboard-language",
+            filter_mode=None,
+            on_change=_refresh_translated_selections,
+        )
 
 
 def main() -> None:

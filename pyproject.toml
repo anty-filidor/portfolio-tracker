@@ -1,10 +1,12 @@
 [project]
 name = "portfolio-tracker"
-version = "0.0.3"
+version = "0.0.4"
 description = "A local personal portfolio tracker."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "jinja2>=3.1,<4",
+    "pandas>=2.2,<4",
     "pydantic>=2,<3",
     "streamlit>=1.69,<2",
 ]

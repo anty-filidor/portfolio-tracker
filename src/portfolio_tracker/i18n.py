@@ -13,6 +13,8 @@ _LANGUAGE: ContextVar[Language] = ContextVar("dashboard_language", default="pl")
 _ENGLISH = {
     # Navigation and shared labels.
     "Portfel": "Portfolio",
+    "Dane": "Data",
+    "Ustawienia": "Settings",
     "Widok": "View",
     "Podsumowanie": "Overview",
     "Podsumowanie portfela": "Portfolio overview",
@@ -24,6 +26,12 @@ _ENGLISH = {
     "Import wyceny": "Import valuation",
     "Kopie zapasowe": "Backups",
     "Data wyceny": "Valuation date",
+    "Waluta prezentacji": "Display currency",
+    "Brak kursu": "Missing exchange rate",
+    "Brak kursu {currency} dla wybranej daty.": "No {currency} rate for the selected date.",
+    "Każda wycena korzysta z kursu zapisanego dla jej daty.": (
+        "Each valuation uses the exchange rate saved for its date."
+    ),
     "Zakres": "Scope",
     "Cały portfel": "Entire portfolio",
     "Kategoria": "Category",
@@ -37,6 +45,7 @@ _ENGLISH = {
     "Waluta": "Currency",
     "Kurs do PLN": "PLN per currency unit",
     "Wartość w PLN": "Value in PLN",
+    "Wartość w {currency}": "Value in {currency}",
     "Źródło": "Source",
     "Szacunek": "Estimate",
     "Tak": "Yes",
@@ -78,10 +87,12 @@ _ENGLISH = {
         "Gain before tax relief and future exit costs."
     ),
     "Historia wycen": "Valuation history",
-    "Majątek netto (PLN)": "Net worth (PLN)",
+    "Majątek netto ({currency})": "Net worth ({currency})",
     "Status wyceny": "Valuation status",
-    "Gotówka i inwestycje bez IKZE (PLN)": "Cash and investments excluding IKZE (PLN)",
-    "Wynik maklerski (PLN)": "Brokerage gain (PLN)",
+    "Gotówka i inwestycje bez IKZE ({currency})": (
+        "Cash and investments excluding IKZE ({currency})"
+    ),
+    "Wynik maklerski ({currency})": "Brokerage gain ({currency})",
     "Majątek netto obejmuje gotówkę, inwestycje i wartość nieruchomości po odjęciu kredytów. "
     "ZUS i PPK są prezentowane osobno.": (
         "Net worth includes cash, investments and property equity after mortgage debt. "
@@ -92,18 +103,20 @@ _ENGLISH = {
     # Cash and securities.
     "Wartość gotówki": "Cash value",
     "Znana wartość gotówki": "Known cash value",
-    "Liczba pozycji bez wyceny w PLN: {count}.": "Positions without a PLN valuation: {count}.",
+    "Liczba pozycji bez wyceny w {currency}: {count}.": (
+        "Positions without a valuation in {currency}: {count}."
+    ),
     "Saldo": "Balance",
     "Udział walut w rezerwie gotówkowej": "Currency mix of the cash reserve",
-    "Salda osobiste i maklerskie według wartości w PLN.": (
-        "Personal and brokerage cash balances by PLN value."
+    "Salda osobiste i maklerskie według wartości w {currency}.": (
+        "Personal and brokerage cash balances by value in {currency}."
     ),
     "Udział w rezerwie": "Share of reserve",
     "Brak dodatnich, wycenionych sald gotówki w tej wycenie.": (
         "This valuation has no positive cash balances with a known value."
     ),
-    "Udziały obejmują tylko salda z dostępną wyceną w PLN.": (
-        "Shares cover balances with a known PLN value."
+    "Udziały obejmują tylko salda z dostępną wyceną.": (
+        "Shares cover balances with a known value."
     ),
     "Import gotówki": "Import cash",
     "Zapisz wycenę gotówki": "Save cash valuation",
@@ -111,6 +124,73 @@ _ENGLISH = {
         "Valuation saved. You can reopen it in Cash."
     ),
     "Akcje": "Shares",
+    "Złoto": "Gold",
+    "Srebro": "Silver",
+    "Ekspozycja": "Exposure",
+    "Kruszce": "Precious metals",
+    "Kruszce · złoto": "Precious metals · gold",
+    "Kruszce · srebro": "Precious metals · silver",
+    "Rynki rozwinięte": "Developed markets",
+    "Rynki wschodzące": "Emerging markets",
+    "Akcje globalne": "Global equities",
+    "Akcje USA": "US equities",
+    "Technologia": "Technology",
+    "Nieokreślona": "Unclassified",
+    "Finanse": "Financials",
+    "Przemysł": "Industrials",
+    "Ochrona zdrowia": "Health care",
+    "Dobra uznaniowe": "Consumer discretionary",
+    "Dobra podstawowe": "Consumer staples",
+    "Komunikacja": "Communication services",
+    "Energia": "Energy",
+    "Materiały": "Materials",
+    "Metale i górnictwo": "Metals & mining",
+    "Motoryzacja": "Automotive",
+    "Usługi komunalne": "Utilities",
+    "Podsumowanie według ekspozycji": "Exposure breakdown",
+    "Podsumowanie według waluty notowania": "Quotation currency breakdown",
+    "Waluta notowania": "Quotation currency",
+    "Grupowanie podsumowania": "Breakdown grouping",
+    "Wybrane pozycje według waluty notowania, w {currency} na dzień wyceny.": (
+        "Selected positions by quotation currency, in {currency} on the valuation date."
+    ),
+    "Udział liczony od sumy bezwzględnych kwot dla poszczególnych walut.": (
+        "Shares use the sum of absolute amounts across currencies."
+    ),
+    "Wybrane pozycje według głównej ekspozycji instrumentu, w {currency} na dzień wyceny.": (
+        "Selected positions by primary instrument exposure, in {currency} on the valuation date."
+    ),
+    "Koszt nabycia w {currency}": "Acquisition cost in {currency}",
+    "Brak kwot w {currency} dla wybranych pozycji.": (
+        "No amounts in {currency} are available for these positions."
+    ),
+    "Słupki obejmują kwoty dostępne w {currency}.": "Bars cover available amounts in {currency}.",
+    "Sprawdź format lokalnego pliku stock-sectors.json.": (
+        "Check the format of the local stock-sectors.json file."
+    ),
+    "Instrumenty": "Instruments",
+    "Udział": "Weight",
+    "Wynik w {currency}": "Gain in {currency}",
+    "Wynik niezrealizowany w {currency}": "Unrealised gain in {currency}",
+    "Różnica między wartością posiadanych pozycji a kosztem ich nabycia, "
+    "w {currency} według kursów z dnia wyceny.": (
+        "The difference between the value of current holdings and their acquisition cost, "
+        "in {currency} using exchange rates on the valuation date."
+    ),
+    "Znany wynik niezrealizowany": "Known unrealised gain",
+    "Znana wartość w {currency}": "Known value in {currency}",
+    "Brak kursu z dnia wyceny do przeliczenia kosztu nabycia na PLN.": (
+        "The exchange rate on the valuation date is missing for the acquisition cost in PLN."
+    ),
+    "Szukaj pozycji": "Find a position",
+    "Nazwa, ISIN lub konto": "Name, ISIN or account",
+    "Żadna pozycja nie pasuje do filtrów.": "No positions match these filters.",
+    "Wybierz wiersz, aby otworzyć szczegóły i historię zakupów.": (
+        "Select a row to open its details and purchase history."
+    ),
+    "Szczegóły pozycji": "Position details",
+    "Konto pozycji": "Position account",
+    "Wartość w walucie": "Value in original currency",
     "Osłona": "Wrapper",
     "Osłona konta": "Account wrapper",
     "Waluta wyceny": "Valuation currency",
@@ -167,8 +247,8 @@ _ENGLISH = {
     "Brak wycenionych obligacji dla wybranego rachunku.": (
         "The selected account has no valued bond positions."
     ),
-    "Wykres obejmuje tylko pozycje z dostępną wyceną w PLN.": (
-        "The chart covers positions with a known PLN value."
+    "Wykres obejmuje tylko pozycje z dostępną wyceną w {currency}.": (
+        "The chart covers positions with a known value in {currency}."
     ),
     "Wykupy obligacji według kwartału": "Bond redemptions by quarter",
     "Brak obligacji z podanym terminem wykupu i liczbą jednostek.": (
@@ -226,6 +306,10 @@ _ENGLISH = {
     ),
     "Znana wartość IKZE": "Known IKZE value",
     "Wartość IKZE": "IKZE value",
+    "Wartość aktualna": "Current value",
+    "Znana wartość aktualna": "Known current value",
+    "Wartość nominalna": "Nominal value",
+    "Znana wartość nominalna": "Known nominal value",
     # Imports, corrections and backups.
     "Obligacje": "Bonds",
     "Wynik maklerski": "Brokerage gain",

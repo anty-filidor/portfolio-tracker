@@ -1,13 +1,17 @@
 import json
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
+from pyarrow import ipc  # type: ignore[import-untyped]
 from streamlit.testing.v1 import AppTest
 
 from portfolio_tracker.cash import preview_cash_seed
 from portfolio_tracker.portfolio import preview_portfolio, save_portfolio
+from portfolio_tracker.securities import preview_securities_seed
+from portfolio_tracker.securities_storage import save_securities_snapshot
 from portfolio_tracker.storage import save_cash_snapshot
 
 _APP = Path(__file__).resolve().parents[1] / "app.py"
@@ -25,11 +29,11 @@ def test_preview_requires_confirmation_before_persisting(
     assert "Brak zapisanych wycen" in app.info[0].value
     assert not database.exists()
 
-    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.selectbox(key="import-scope").set_value("Gotówka").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(seed).encode()).run()
     assert not app.exception
-    assert app.subheader[-1].value == "Podgląd wyceny na 20.02.2025"
+    assert app.main.subheader[-1].value == "Podgląd wyceny na 20.02.2025"
     assert app.metric[0].value == "47,00 PLN"
     assert not database.exists()
 
@@ -39,7 +43,7 @@ def test_preview_requires_confirmation_before_persisting(
 
     app.sidebar.radio[0].set_value("Gotówka").run()
     assert not app.exception
-    assert app.selectbox[0].value == date(2025, 2, 20)
+    assert app.sidebar.selectbox(key="dashboard-date").value == date(2025, 2, 20)
     assert len(app.dataframe) == 1
     assert app.metric[0].value == "47,00 PLN"
 
@@ -50,7 +54,7 @@ def test_invalid_file_shows_an_error_and_leaves_no_database(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     app = AppTest.from_file(_APP, default_timeout=10).run()
-    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.selectbox(key="import-scope").set_value("Gotówka").run()
     app.file_uploader[0].upload("synthetic.json", b"{invalid").run()
 
@@ -72,6 +76,17 @@ def test_cash_pane_shows_reserve_currency_chart_without_estimate_column(
     app.sidebar.radio(key="dashboard-view").set_value("Gotówka").run()
     assert not app.exception
     assert "Szacunek" not in app.dataframe[0].value.columns
+    assert "Źródło" not in app.dataframe[0].value.columns
+    columns = json.loads(app.dataframe[0].proto.columns)
+    assert all(columns[name]["alignment"] == "right" for name in ("Saldo", "Wartość w PLN"))
+    balances = app.dataframe[0].value["Saldo"].tolist()
+    assert sorted(value for value in balances if value is not None) == [
+        Decimal("10"),
+        Decimal("12.014"),
+        Decimal("20"),
+        Decimal("60"),
+    ]
+    assert None in balances
     assert app.subheader[0].value == "Udział walut w rezerwie gotówkowej"
     assert app.caption[0].value == "Salda osobiste i maklerskie według wartości w PLN."
     charts = app.get("vega_lite_chart")
@@ -100,6 +115,7 @@ def test_securities_import_and_purchase_panel(
         dict(account, id="synthetic-ikze", wrapper="IKZE", name="Konto testowe IKZE")
     )
     holding = securities_seed["exchange_positions"][0]
+    holding.update(instrument_name="Syntetyczny MSCI Emerging Markets ETF", exposure="equity")
     securities_seed["exchange_positions"].append(dict(holding, account_id="synthetic-ikze"))
     operation = securities_seed["broker_operations"][0]
     securities_seed["broker_operations"].append(
@@ -111,10 +127,13 @@ def test_securities_import_and_purchase_panel(
     )
 
     app = AppTest.from_file(_APP, default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.selectbox(key="import-scope").set_value("Papiery wartościowe").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(securities_seed).encode()).run()
     assert not app.exception
+    assert app.dataframe[0].value["Typ"].tolist() == ["ETF", "ETF"]
+    assert app.dataframe[0].value["Ekspozycja"].tolist() == ["Rynki wschodzące"] * 2
+    assert app.dataframe[0].value["Koszt nabycia"].tolist() == [Decimal("48.02")] * 2
     assert "Podgląd wyceny na 20.02.2025" in app.markdown[0].value
     assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
 
@@ -122,16 +141,29 @@ def test_securities_import_and_purchase_panel(
     assert "Wycena zapisana" in app.success[0].value
     app.sidebar.radio[0].set_value("Papiery wartościowe").run()
     assert len(app.dataframe[0].value) == 2
+    assert app.dataframe[0].value["Wartość w PLN"].dtype.kind == "f"
 
     app.session_state["holdings-2025-02-20-Wszystkie"] = {"selection": {"rows": [1]}}
     app.run()
     assert not app.exception
-    assert app.subheader[0].value == "Historia zakupów"
-    assert app.dataframe[1].value["Jednostki"].tolist() == ["3"]
+    assert any(heading.value == "Historia zakupów" for heading in app.subheader)
+    assert app.dataframe[1].value["Jednostki"].tolist() == [3]
 
-    app.radio(key="securities-grouping").set_value("Według instrumentu").run()
-    assert app.dataframe[0].value["Jednostki"].tolist() == ["8"]
+    app.segmented_control(key="securities-grouping").set_value("Według instrumentu").run()
+    assert app.dataframe[0].value["Jednostki"].tolist() == [8]
     assert app.dataframe[0].value["Konta"].tolist() == [2]
+    assert app.dataframe[0].value["Ekspozycja"].tolist() == ["Rynki wschodzące"]
+    app.selectbox(key="security-detail-2025-02-20-ZZ0000000011").set_value("synthetic-ikze").run()
+    assert app.dataframe[1].value["Jednostki"].tolist() == [3]
+
+    app.selectbox(key="securities-wrapper").set_value("IKZE").run()
+    assert app.dataframe[0].value["Konta"].tolist() == [1]
+    assert app.dataframe[1].value["Jednostki"].tolist() == [3]
+    app.text_input(key="securities-search").set_value(" zz0000000011 ").run()
+    assert app.dataframe[0].value["Jednostki"].tolist() == [4]
+    app.text_input(key="securities-search").set_value("no matches").run()
+    assert not app.exception
+    assert not app.dataframe
 
 
 def test_complete_dashboard_and_history(
@@ -141,7 +173,7 @@ def test_complete_dashboard_and_history(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     app = AppTest.from_file(_APP, default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(portfolio_seed).encode()).run()
     assert not app.exception
     assert not (tmp_path / "private" / "portfolio.sqlite3").exists()
@@ -158,14 +190,18 @@ def test_complete_dashboard_and_history(
         assert app.title[0].value == section
         assert app.dataframe
         if section == "Obligacje detaliczne":
+            assert [(metric.label, metric.value) for metric in app.metric] == [
+                ("Wartość aktualna", "210,00 PLN"),
+                ("Wartość nominalna", "200,00 PLN"),
+            ]
             assert len(app.dataframe) == 1
             assert "Seria" in app.dataframe[0].value.columns
             assert "Typ" not in app.dataframe[0].value.columns
             assert "Partia" not in app.dataframe[0].value.columns
             assert "Data wyprowadzona" not in app.dataframe[0].value.columns
             assert "Koszt" not in app.dataframe[0].value.columns
-            assert app.dataframe[0].value["Data zakupu"].tolist() == ["20.01.2025"]
-            assert app.dataframe[0].value["Termin wykupu"].tolist() == ["20.01.2029"]
+            assert app.dataframe[0].value["Data zakupu"].tolist() == [date(2025, 1, 20)]
+            assert app.dataframe[0].value["Termin wykupu"].tolist() == [date(2029, 1, 20)]
             charts = app.get("vega_lite_chart")
             assert len(charts) == 2
             pie, timeline = [json.loads(getattr(chart, "proto").spec) for chart in charts]
@@ -174,13 +210,95 @@ def test_complete_dashboard_and_history(
             assert timeline["encoding"]["y"]["field"] == "units"
 
     portfolio_seed["as_of"] = "2025-03-20"
-    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.file_uploader[0].upload("synthetic-later.json", json.dumps(portfolio_seed).encode()).run()
     app.button[0].click().run()
     app.sidebar.radio[0].set_value("Podsumowanie").run()
     assert not app.exception
     assert any(heading.value == "Historia wycen" for heading in app.subheader)
     assert len(app.dataframe[-1].value) == 2
+
+
+def test_exposure_charts_combine_stocks_and_funds(
+    securities_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    private = tmp_path / "private"
+    private.mkdir()
+    (private / "stock-sectors.json").write_text('{"ZZ0000000022": "45"}', encoding="utf-8")
+    securities_seed["fx_rates_pln_per_unit"].update(USD="4", EUR="5")
+    fund = securities_seed["exchange_positions"][0]
+    fund.update(exposure="technology", currency="PLN", cost_basis="100", market_value="125")
+    securities_seed["exchange_positions"].extend(
+        [
+            dict(
+                fund,
+                isin="ZZ0000000022",
+                instrument_type="stock",
+                exposure="equity",
+                currency="USD",
+                market_value="22.50",
+                cost_currency="EUR",
+                cost_basis="20",
+            ),
+            dict(
+                fund,
+                isin="ZZ0000000033",
+                instrument_type="stock",
+                exposure="equity",
+                cost_basis=None,
+            ),
+            dict(
+                fund,
+                isin="ZZ0000000044",
+                instrument_type="stock",
+                exposure="financials",
+                currency="EUR",
+                market_value="14",
+                cost_basis="20",
+            ),
+        ]
+    )
+    save_securities_snapshot(
+        private / "portfolio.sqlite3", preview_securities_seed(json.dumps(securities_seed).encode())
+    )
+
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.radio(key="dashboard-view").set_value("Papiery wartościowe").run()
+    assert not app.exception
+    table = app.dataframe[0].value
+    assert set(table.loc[table["Typ"] == "Akcje", "Ekspozycja"]) == {
+        "Technologia",
+        "Nieokreślona",
+        "Finanse",
+    }
+    cost, value, gain = [
+        {
+            row["category"]: row["amount"]
+            for row in ipc.open_stream(chart.proto.data.data).read_all().to_pylist()
+        }
+        for chart in app.get("vega_lite_chart")
+    ]
+    assert cost == {"Technologia": 200, "Finanse": 100}
+    assert value == {"Technologia": 215, "Nieokreślona": 125, "Finanse": 70}
+    assert gain == {"Technologia": 15, "Finanse": -30}
+    assert any("kwoty dostępne w PLN" in caption.value for caption in app.caption)
+
+    app.segmented_control(key="securities-breakdown").set_value("Waluta notowania").run()
+    assert not app.exception
+    assert any(h.value == "Podsumowanie według waluty notowania" for h in app.subheader)
+    currency_cost, currency_value, currency_gain = [
+        {
+            row["category"]: (row["amount"], row["share"])
+            for row in ipc.open_stream(chart.proto.data.data).read_all().to_pylist()
+        }
+        for chart in app.get("vega_lite_chart")
+    ]
+    assert currency_cost == {code: (100, "33,3%") for code in ("PLN", "USD", "EUR")}
+    assert currency_value == {"PLN": (250, "61,0%"), "USD": (90, "22,0%"), "EUR": (70, "17,1%")}
+    assert currency_gain == {"PLN": (25, "38,5%"), "USD": (-10, "15,4%"), "EUR": (-30, "46,2%")}
 
 
 def test_correction_requires_separate_confirmation(
@@ -190,7 +308,7 @@ def test_correction_requires_separate_confirmation(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     app = AppTest.from_file(_APP, default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Import wyceny").run()
+    app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.file_uploader[0].upload("synthetic.json", json.dumps(portfolio_seed).encode()).run()
     app.button[0].click().run()
     portfolio_seed["property"]["estimated_market_value_pln"] = "610"
@@ -213,21 +331,24 @@ def test_language_switch_preserves_date_and_translates_dashboard(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     database = tmp_path / "private" / "portfolio.sqlite3"
+    portfolio_seed["exchange_positions"][0]["exposure"] = "technology"
     save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
     portfolio_seed["as_of"] = "2025-03-20"
     save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
 
     app = AppTest.from_file(_APP, default_timeout=30).run()
     selected_date = date(2025, 2, 20)
-    app.selectbox(key="overview-date").set_value(selected_date).run()
+    app.sidebar.selectbox(key="dashboard-date").set_value(selected_date).run()
+    assert app.sidebar.selectbox(key="dashboard-language").options == ["Polski", "English"]
     app.sidebar.selectbox(key="dashboard-language").set_value("en").run()
     assert not app.exception
     assert app.title[0].value == "Portfolio overview"
-    assert app.selectbox(key="overview-date").value == selected_date
-    assert "2025-02-20" in app.selectbox(key="overview-date").options
+    assert app.sidebar.selectbox(key="dashboard-date").value == selected_date
+    assert "2025-02-20" in app.sidebar.selectbox(key="dashboard-date").options
     assert app.metric[0].value == "960.00 PLN"
     assert "Category" in app.dataframe[0].value.columns
     assert any(heading.value == "Valuation history" for heading in app.subheader)
+    assert app.sidebar.radio(key="dashboard-data-view").options == ["Import valuation", "Backups"]
 
     for pane, title in (
         ("Gotówka", "Cash"),
@@ -237,18 +358,91 @@ def test_language_switch_preserves_date_and_translates_dashboard(
         ("Kopie zapasowe", "Backups and corrections"),
         ("Papiery wartościowe", "Securities"),
     ):
-        app.sidebar.radio(key="dashboard-view").set_value(pane).run()
+        admin = pane == "Kopie zapasowe"
+        current = "dashboard-data-view" if admin else "dashboard-view"
+        inactive = "dashboard-view" if admin else "dashboard-data-view"
+        app.sidebar.radio(key=current).set_value(pane).run()
         assert not app.exception
+        assert app.sidebar.radio(key=inactive).value is None
         assert app.title[0].value == title
+        assert app.sidebar.selectbox(key="dashboard-date").value == selected_date
+        assert all(widget.label != "Valuation date" for widget in app.main.selectbox)
 
     assert app.dataframe[0].value["Instrument"].tolist() == ["Syntetyczny ETF"]
-    app.session_state["holdings-2025-03-20-Wszystkie"] = {"selection": {"rows": [0]}}
+    assert app.dataframe[0].value["Type"].tolist() == ["ETF"]
+    assert app.dataframe[0].value["Exposure"].tolist() == ["Technology"]
+    app.session_state["holdings-2025-02-20-Wszystkie"] = {"selection": {"rows": [0]}}
     app.run()
-    assert app.subheader[0].value == "Purchase history"
-    assert app.dataframe[1].value["Settlement date"].tolist() == ["2025-02-15"]
+    assert any(heading.value == "Purchase history" for heading in app.subheader)
+    assert app.dataframe[1].value["Settlement date"].tolist() == [date(2025, 2, 15)]
     app.sidebar.selectbox(key="dashboard-language").set_value("pl").run()
     assert app.title[0].value == "Papiery wartościowe"
-    assert app.subheader[0].value == "Historia zakupów"
+    assert any(heading.value == "Historia zakupów" for heading in app.subheader)
+
+
+def test_shared_date_keeps_partially_imported_valuations_separate(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    database = tmp_path / "private" / "portfolio.sqlite3"
+    save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+    portfolio_seed["as_of"] = "2025-03-20"
+    save_cash_snapshot(database, preview_cash_seed(json.dumps(portfolio_seed).encode()))
+
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.radio(key="dashboard-view").set_value("Papiery wartościowe").run()
+    assert app.sidebar.selectbox(key="dashboard-date").value == date(2025, 3, 20)
+    assert app.info[0].value == "Brak danych z tej kategorii dla wybranej daty."
+
+    app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 2, 20)).run()
+    assert app.dataframe[0].value["Instrument"].tolist() == ["Syntetyczny ETF"]
+    app.sidebar.radio(key="dashboard-view").set_value("Gotówka").run()
+    assert not app.exception
+    assert app.sidebar.selectbox(key="dashboard-date").value == date(2025, 2, 20)
+    assert app.metric[0].value == "100,00 PLN"
+
+
+def test_reporting_currency_is_shared_and_history_uses_each_dates_rate(
+    portfolio_seed: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    database = tmp_path / "private" / "portfolio.sqlite3"
+    portfolio_seed["fx_rates_pln_per_unit"]["EUR"] = "4"
+    save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+    portfolio_seed["as_of"] = "2025-03-20"
+    portfolio_seed["fx_rates_pln_per_unit"]["EUR"] = "5"
+    save_portfolio(database, preview_portfolio(json.dumps(portfolio_seed).encode()))
+
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.selectbox(key="dashboard-currency").set_value("EUR").run()
+    assert not app.exception
+    assert app.metric[0].value == "192,00 EUR"
+    assert app.dataframe[-1].value["Majątek netto (EUR)"].tolist() == [Decimal(192), Decimal(240)]
+
+    for pane, total in (
+        ("Gotówka", "20,00 EUR"),
+        ("Obligacje detaliczne", "42,00 EUR"),
+        ("Papiery wartościowe", "30,00 EUR"),
+    ):
+        app.sidebar.radio(key="dashboard-view").set_value(pane).run()
+        assert not app.exception
+        assert app.metric[0].value == total
+        assert app.sidebar.selectbox(key="dashboard-currency").value == "EUR"
+    assert app.dataframe[1].value["Waluta"].tolist() == ["USD"]
+
+    portfolio_seed["as_of"] = "2025-04-20"
+    save_cash_snapshot(database, preview_cash_seed(json.dumps(portfolio_seed).encode()))
+    app.run()
+    app.sidebar.radio(key="dashboard-view").set_value("Gotówka").run()
+    app.sidebar.selectbox(key="dashboard-date").set_value(date(2025, 4, 20)).run()
+    assert not app.exception
+    assert app.sidebar.selectbox(key="dashboard-currency").value == "EUR"
+    assert "Brak kursu EUR dla wybranej daty." in [warning.value for warning in app.sidebar.warning]
+    assert app.metric[0].value == "—"
 
 
 def test_english_preference_in_link_translates_import_errors(
@@ -260,7 +454,7 @@ def test_english_preference_in_link_translates_import_errors(
     app.query_params["lang"] = "en"
     app.run()
     assert app.title[0].value == "Portfolio overview"
-    app.sidebar.radio(key="dashboard-view").set_value("Import wyceny").run()
+    app.sidebar.radio(key="dashboard-data-view").set_value("Import wyceny").run()
     app.file_uploader(key="portfolio-upload").upload("sample.json", b"{invalid").run()
     assert not app.exception
     assert app.title[0].value == "Import valuation"

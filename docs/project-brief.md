@@ -48,12 +48,13 @@ copy the spreadsheet layout or its complex formulas into the interface.
 
 ## UI
 
-A clear main dashboard with category totals in PLN, investable assets distinct from the estimated
-total private net worth, and restricted retirement amounts separately visible. At most five main
-asset sections. Select a security to see transaction lots below the holdings table. Include a
-historical value/performance view once there are multiple actual valuation snapshots. Show an
-obvious valuation date, currency and missing/estimate status. Polish labels initially; code and
-schema identifiers in English.
+A clear main dashboard with category totals defaulting to PLN, investable assets distinct from the
+estimated total private net worth, and restricted retirement amounts separately visible. At most
+five main asset sections. Select a security to see transaction lots below the holdings table.
+Include a historical value/performance view once there are multiple actual valuation snapshots. Show
+an obvious valuation date, currency and missing/estimate status. The valuation date and display
+currency are shared across sections. Display conversion uses saved rates from each valuation date.
+Polish labels initially; code and schema identifiers in English.
 
 The owner asked to remove technical control sheets and excessive forecasting. Validations should run
 during import and be conveyed only as helpful errors or a concise import summary. No forecast,
