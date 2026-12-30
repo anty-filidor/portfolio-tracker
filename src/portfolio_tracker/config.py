@@ -31,7 +31,6 @@ class _FundExposure(_Config):
 
 
 class _Securities(_Config):
-    stock_sectors_filename: Annotated[str, Field(pattern=r"^[^/\\]+\.json$")]
     gics_exposures: dict[Annotated[str, Field(pattern=r"^([0-9]{2}){1,4}$")], _Name]
     exposure_aliases: dict[_Name, _Name]
     fund_exposures: tuple[_FundExposure, ...]

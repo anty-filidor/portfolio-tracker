@@ -460,8 +460,6 @@ def test_exposure_charts_combine_stocks_and_funds(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     private = tmp_path / "private"
-    private.mkdir()
-    (private / "stock-sectors.json").write_text('{"ZZ0000000022": "45"}', encoding="utf-8")
     securities_seed["fx_rates_pln_per_unit"].update(USD="4", EUR="5")
     fund = securities_seed["exchange_positions"][0]
     fund.update(exposure="technology", currency="PLN", cost_basis="100", market_value="125")
@@ -471,7 +469,7 @@ def test_exposure_charts_combine_stocks_and_funds(
                 fund,
                 isin="ZZ0000000022",
                 instrument_type="stock",
-                exposure="equity",
+                exposure="45",
                 currency="USD",
                 market_value="22.50",
                 cost_currency="EUR",

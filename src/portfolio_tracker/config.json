@@ -6,7 +6,6 @@
     "brokerage_account_categories": ["exchange_traded", "brokerage"]
   },
   "securities": {
-    "stock_sectors_filename": "stock-sectors.json",
     "gics_exposures": {
       "10": "energy",
       "15": "materials",

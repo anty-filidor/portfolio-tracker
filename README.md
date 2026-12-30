@@ -25,6 +25,8 @@ settings, where you can also set the shared valuation date and display currency.
   positions. Enter shared FX rates once and omit the implied PLN rate. Use either a bond's total
   nominal value or its unit nominal value and quantity. Keep reported overrides when they differ
   from the calculated amounts.
+- Set a stock's `exposure` in its `exchange_positions` entry. Use a sector or industry name such as
+  `technology` or `automotive`, or a GICS code as a string.
 - To correct a saved date, download its editable JSON from **Backups** (_Kopie zapasowe_), edit it
   and confirm the correction during import. The previous version is archived.
 - **Backups** also exports the complete portfolio with its correction history. From the terminal,

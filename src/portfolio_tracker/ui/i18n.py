@@ -165,7 +165,6 @@ _ENGLISH = {
         "No amounts in {currency} are available for these positions."
     ),
     "Słupki obejmują kwoty dostępne w {currency}.": "Bars cover available amounts in {currency}.",
-    "Sprawdź format lokalnego pliku {name}.": ("Check the format of the local {name} file."),
     "Instrumenty": "Instruments",
     "Udział": "Weight",
     "Wynik w {currency}": "Gain in {currency}",

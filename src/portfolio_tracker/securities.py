@@ -5,10 +5,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from portfolio_tracker.config import CONFIG
 from portfolio_tracker.seed import (
@@ -23,7 +22,6 @@ from portfolio_tracker.seed import (
 )
 
 ISIN = Annotated[str, Field(pattern=r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")]
-_STOCK_SECTORS = TypeAdapter(dict[ISIN, NonEmpty])
 _PURCHASE_TITLE = re.compile(r"\s*rozliczenie\s+transakcji\s+kupna\s*:\s*", re.IGNORECASE)
 _TRADE_DETAILS = re.compile(
     r"\((?P<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\)\s+"
@@ -131,49 +129,26 @@ class Holding(BaseModel):
         return market_value - cost if market_value is not None and cost is not None else None
 
 
-def read_stock_sectors(path: Path) -> dict[str, str]:
-    """
-    Read an optional local reference keyed by ISIN.
-
-    :param path: Path to the local JSON with sector names or codes.
-
-    :returns: The available sector reference.
-    """
-    try:
-        return _STOCK_SECTORS.validate_json(path.read_bytes())
-    except FileNotFoundError:
-        return {}
-
-
-def exposures_by_isin(
-    holdings: tuple[Holding, ...], stock_sectors: dict[str, str]
-) -> dict[str, str | None]:
+def exposures_by_isin(holdings: tuple[Holding, ...]) -> dict[str, str | None]:
     """
     Resolve one primary exposure for each instrument across its accounts.
 
     :param holdings: The holdings reported at the valuation date.
-    :param stock_sectors: Additional local sector evidence for shares.
 
     :returns: A category by ISIN, with unresolved conflicts marked unknown.
     """
     by_isin: dict[str, set[str]] = defaultdict(set)
-    stocks = set()
     for row in holdings:
         categories = by_isin[row.isin]
         exposure = row.exposure_category
         if exposure is not None:
             categories.add(exposure)
-        if row.instrument_type == "stock":
-            stocks.add(row.isin)
 
     result = {}
     for isin, categories in by_isin.items():
         specific = categories - {"equity"}
         best = specific or categories
-        if best:
-            result[isin] = next(iter(best)) if len(best) == 1 else None
-        else:
-            result[isin] = _normalise_exposure(stock_sectors.get(isin)) if isin in stocks else None
+        result[isin] = next(iter(best)) if len(best) == 1 else None
     return result
 
 

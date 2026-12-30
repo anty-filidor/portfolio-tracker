@@ -199,7 +199,7 @@ def _show_dashboard(language: Language) -> None:
         if view == "Podsumowanie":
             browse_overview(snapshot, history, reporting)
         elif view == "Papiery wartościowe":
-            browse_securities(_DATABASE, snapshot, reporting)
+            browse_securities(snapshot, reporting)
         elif view == "Gotówka":
             browse_cash(snapshot, reporting)
         elif view in assets:
