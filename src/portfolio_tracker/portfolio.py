@@ -338,7 +338,6 @@ def export_seed(snapshot: PortfolioSnapshot) -> bytes:
             "account_id": row.account_id,
             "currency": row.currency,
             "amount": str(row.amount) if row.amount is not None else None,
-            "estimate": row.estimate,
             "source": row.source,
         }
         for row in snapshot.cash.positions

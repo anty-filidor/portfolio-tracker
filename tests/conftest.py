@@ -25,11 +25,28 @@ def seed() -> dict[str, Any]:
                 "account_id": "synthetic-broker",
                 "currency": "USD",
                 "amount": "12.014",
-                "estimate": True,
                 "source": "synthetic-statement.pdf",
             },
         ],
     }
+
+
+@pytest.fixture
+def seed_with_reserve(seed: dict[str, Any]) -> dict[str, Any]:
+    seed["accounts"].extend(
+        {"id": f"reserve-{suffix}", "name": f"Rezerwa {suffix}", "category": "cash"}
+        for suffix in ("one", "two")
+    )
+    seed["fx_rates_pln_per_unit"]["USD"] = "4"
+    seed["cash_balances"].extend(
+        {"account_id": account, "currency": currency, "amount": amount, "source": "synthetic"}
+        for account, currency, amount in (
+            ("reserve-one", "PLN", "60"),
+            ("reserve-two", "PLN", "20"),
+            ("reserve-one", "USD", "10"),
+        )
+    )
+    return seed
 
 
 @pytest.fixture

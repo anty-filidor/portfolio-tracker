@@ -128,9 +128,7 @@ def portfolio_totals(snapshot: PortfolioSnapshot) -> PortfolioTotals:
 
         def balances(ikze: bool | None) -> Value:
             rows = [p for p in positions if ikze is None or (p.wrapper == "IKZE") == ikze]
-            return _value(
-                (p.value_pln for p in rows), estimate=any(p.estimate is True for p in rows)
-            )
+            return _value(p.value_pln for p in rows)
 
         cash, investable_cash, ikze_cash = balances(None), balances(False), balances(True)
     securities = investable_securities = ikze_securities = unavailable

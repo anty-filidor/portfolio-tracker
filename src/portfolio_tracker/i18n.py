@@ -93,8 +93,18 @@ _ENGLISH = {
     "Wartość gotówki": "Cash value",
     "Znana wartość gotówki": "Known cash value",
     "Liczba pozycji bez wyceny w PLN: {count}.": "Positions without a PLN valuation: {count}.",
-    "Zestawienie zawiera wartości szacunkowe.": "Some balances are estimates.",
     "Saldo": "Balance",
+    "Udział walut w rezerwie gotówkowej": "Currency mix of the cash reserve",
+    "Salda osobiste i maklerskie według wartości w PLN.": (
+        "Personal and brokerage cash balances by PLN value."
+    ),
+    "Udział w rezerwie": "Share of reserve",
+    "Brak dodatnich, wycenionych sald gotówki w tej wycenie.": (
+        "This valuation has no positive cash balances with a known value."
+    ),
+    "Udziały obejmują tylko salda z dostępną wyceną w PLN.": (
+        "Shares cover balances with a known PLN value."
+    ),
     "Import gotówki": "Import cash",
     "Zapisz wycenę gotówki": "Save cash valuation",
     "Wycena zapisana. Możesz ją otworzyć w widoku Gotówka.": (

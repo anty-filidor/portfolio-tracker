@@ -6,7 +6,9 @@ from typing import Any
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from portfolio_tracker.cash import preview_cash_seed
 from portfolio_tracker.portfolio import preview_portfolio, save_portfolio
+from portfolio_tracker.storage import save_cash_snapshot
 
 _APP = Path(__file__).resolve().parents[1] / "app.py"
 
@@ -56,6 +58,35 @@ def test_invalid_file_shows_an_error_and_leaves_no_database(
     assert len(app.error) == 1
     assert not app.button
     assert not (tmp_path / "private").exists()
+
+
+def test_cash_pane_shows_reserve_currency_chart_without_estimate_column(
+    seed_with_reserve: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    snapshot = preview_cash_seed(json.dumps(seed_with_reserve).encode())
+    save_cash_snapshot(tmp_path / "private" / "portfolio.sqlite3", snapshot)
+    app = AppTest.from_file(_APP, default_timeout=30).run()
+    app.sidebar.radio(key="dashboard-view").set_value("Gotówka").run()
+    assert not app.exception
+    assert "Szacunek" not in app.dataframe[0].value.columns
+    assert app.subheader[0].value == "Udział walut w rezerwie gotówkowej"
+    assert app.caption[0].value == "Salda osobiste i maklerskie według wartości w PLN."
+    charts = app.get("vega_lite_chart")
+    assert len(charts) == 1
+    spec = json.loads(getattr(charts[0], "proto").spec)
+    assert spec["autosize"]["type"] == "fit-x"
+    assert 0 < spec["layer"][0]["mark"]["height"]["band"] < 1
+    colors = spec["layer"][0]["encoding"]["color"]
+    assert colors["field"] == "currency"
+    assert len(set(colors["scale"]["range"])) > 1
+
+    app.sidebar.selectbox(key="dashboard-language").set_value("en").run()
+    assert not app.exception
+    assert "Estimate" not in app.dataframe[0].value.columns
+    assert app.subheader[0].value == "Currency mix of the cash reserve"
 
 
 def test_securities_import_and_purchase_panel(
