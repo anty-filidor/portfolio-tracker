@@ -1,16 +1,22 @@
 """Render retail bonds, property and retirement valuations."""
 
+import json
 from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 
 import streamlit as st
 
-from portfolio_tracker.assets import AssetDetails
+from portfolio_tracker.assets import AssetDetails, RetailBond
 from portfolio_tracker.formatting import date_label, decimal_text, pln_text
 from portfolio_tracker.i18n import tr, widget_label
 from portfolio_tracker.portfolio import PortfolioSnapshot, list_portfolios
-from portfolio_tracker.valuation import portfolio_totals, property_results
+from portfolio_tracker.valuation import (
+    bond_maturities_by_quarter,
+    bond_values_by_type,
+    portfolio_totals,
+    property_results,
+)
 
 
 def browse_asset(path: Path, title: str, display: Callable[[AssetDetails], None]) -> None:
@@ -44,7 +50,7 @@ def browse_asset(path: Path, title: str, display: Callable[[AssetDetails], None]
 
 def show_bonds(details: AssetDetails) -> None:
     """
-    Show the current nominal surplus and evidence for government bond lots.
+    Show government bond holdings, nominal surplus and redemption dates.
 
     :param details: Saved details for the selected date.
     """
@@ -76,18 +82,11 @@ def show_bonds(details: AssetDetails) -> None:
             {
                 tr("Rachunek"): tr(labels[row.account_id]),
                 tr("Seria"): row.series,
-                tr("Typ"): row.bond_type or "—",
-                tr("Partia"): row.issue_lot or "—",
                 tr("Jednostki"): row.quantity,
-                tr("Data zakupu"): date_label(row.purchase_date or row.purchase_date_inferred)
-                if row.purchase_date or row.purchase_date_inferred
-                else "—",
-                tr("Data wyprowadzona"): tr("Tak")
-                if row.purchase_date is None and row.purchase_date_inferred
-                else "—",
+                tr("Data zakupu"): date_label(row.purchase_date),
+                tr("Termin wykupu"): date_label(row.maturity_date),
                 tr("Waluta"): row.currency,
                 tr("Nominał"): decimal_text(row.nominal_total),
-                tr("Koszt"): decimal_text(row.acquisition_cost),
                 tr("Wartość"): decimal_text(row.market_value),
                 tr("Nadwyżka ponad nominał"): decimal_text(row.surplus),
             }
@@ -96,23 +95,128 @@ def show_bonds(details: AssetDetails) -> None:
         hide_index=True,
         width="stretch",
     )
-    with st.expander(tr("Terminy wykupu i źródła")):
-        st.dataframe(
-            [
-                {
-                    tr("Rachunek"): account_map[row.account_id].name,
-                    tr("Seria"): row.series,
-                    tr("Termin wykupu"): date_label(row.maturity_date)
-                    if row.maturity_date
-                    else "—",
-                    tr("Założenie kosztu"): row.acquisition_cost_assumption or "—",
-                    tr("Źródło"): row.source,
-                }
-                for row in selected
-            ],
-            hide_index=True,
-            width="stretch",
+    color: dict[str, object] = {
+        "field": "type",
+        "type": "nominal",
+        "scale": {
+            "domain": sorted({_bond_type_label(row.series_type) for row in lots}),
+            "scheme": "tableau10",
+        },
+    }
+    _show_bond_values(selected, details, color)
+    _show_bond_maturities(selected, color)
+
+
+def _bond_type_label(series_type: str | None) -> str:
+    return series_type if series_type is not None else tr("Nieznany typ")
+
+
+def _show_bond_values(
+    lots: list[RetailBond], details: AssetDetails, color: dict[str, object]
+) -> None:
+    st.subheader(tr("Wartość obligacji według typu"))
+    values, missing = bond_values_by_type(lots, details)
+    positive = {_bond_type_label(key): value for key, value in values.items() if value > 0}
+    if not positive:
+        st.info(tr("Brak wycenionych obligacji dla wybranego rachunku."))
+        return
+    if missing:
+        st.warning(tr("Wykres obejmuje tylko pozycje z dostępną wyceną w PLN."))
+
+    labels = {key: f"{key} · {pln_text(value)} PLN" for key, value in positive.items()}
+    st.vega_lite_chart(
+        [
+            {"type": key, "value": float(value), "pln": pln_text(value)}
+            for key, value in sorted(positive.items())
+        ],
+        spec={
+            "height": 235,
+            "mark": {"type": "arc"},
+            "encoding": {
+                "theta": {"field": "value", "type": "quantitative"},
+                "color": {
+                    **color,
+                    "legend": {
+                        "title": None,
+                        "orient": "bottom",
+                        "values": sorted(positive),
+                        "labelExpr": f"({json.dumps(labels)})[datum.label]",
+                    },
+                },
+                "tooltip": [
+                    {"field": "type", "title": tr("Typ obligacji")},
+                    {"field": "pln", "title": tr("Wartość w PLN")},
+                ],
+            },
+        },
+        alt=tr("Wartość obligacji według typu"),
+        width="stretch",
+    )
+
+
+def _show_bond_maturities(lots: list[RetailBond], color: dict[str, object]) -> None:
+    st.subheader(tr("Wykupy obligacji według kwartału"))
+    quantities, missing = bond_maturities_by_quarter(lots)
+    if not quantities:
+        st.info(tr("Brak obligacji z podanym terminem wykupu i liczbą jednostek."))
+        return
+    if missing:
+        st.warning(
+            tr("Wykres obejmuje tylko pozycje z podanym terminem wykupu i liczbą jednostek.")
         )
+
+    types = {row.series: _bond_type_label(row.series_type) for row in lots}
+    rows = [
+        {
+            "date": day.isoformat(),
+            "quarter": tr("{year} K{quarter}", year=day.year, quarter=(day.month - 1) // 3 + 1),
+            "series": series,
+            "type": types[series],
+            "units": units,
+        }
+        for (day, series), units in sorted(quantities.items())
+    ]
+    st.vega_lite_chart(
+        rows,
+        spec={
+            "height": 240,
+            "autosize": {"type": "fit-x", "contains": "padding"},
+            "mark": {"type": "bar"},
+            "encoding": {
+                "x": {
+                    "field": "date",
+                    "type": "temporal",
+                    "timeUnit": "utcyearquarter",
+                    "axis": {"format": tr("%Y K%q"), "labelOverlap": "greedy"},
+                    "title": tr("Kwartał wykupu"),
+                },
+                "y": {
+                    "field": "units",
+                    "type": "quantitative",
+                    "stack": "zero",
+                    "axis": {"tickMinStep": 1},
+                    "title": tr("Liczba obligacji"),
+                },
+                "color": {
+                    **color,
+                    "legend": {
+                        "title": tr("Typ obligacji"),
+                        "orient": "bottom",
+                        "values": sorted({types[series] for _, series in quantities}),
+                    },
+                },
+                "detail": {"field": "series", "type": "nominal"},
+                "order": {"field": "series", "type": "nominal"},
+                "tooltip": [
+                    {"field": "quarter", "title": tr("Kwartał wykupu")},
+                    {"field": "series", "title": tr("Seria")},
+                    {"field": "units", "title": tr("Liczba obligacji")},
+                ],
+            },
+        },
+        alt=tr("Wykupy obligacji według kwartału"),
+        width="stretch",
+    )
 
 
 def _pln_rows(rows: list[tuple[str, Decimal | None]]) -> None:

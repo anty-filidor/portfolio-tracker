@@ -1,10 +1,12 @@
 """Compute dated portfolio values from documented amounts and FX rates."""
 
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
-from portfolio_tracker.assets import AssetDetails, BrokerageFlow, PropertyValuation
+from portfolio_tracker.assets import AssetDetails, BrokerageFlow, PropertyValuation, RetailBond
 from portfolio_tracker.portfolio import PortfolioSnapshot
 
 
@@ -80,6 +82,50 @@ def bond_pln(amount: Decimal | None, currency: str, details: AssetDetails) -> De
         return amount
     rate = details.fx_rates_pln_per_unit.get(currency)
     return amount * rate if rate is not None else None
+
+
+def bond_values_by_type(
+    lots: Iterable[RetailBond], details: AssetDetails
+) -> tuple[dict[str | None, Decimal], bool]:
+    """
+    Add the current PLN values of selected lots by their series type.
+
+    :param lots: The government bond lots in scope.
+    :param details: Dated valuation context with FX rates.
+
+    :returns: The known values by type and whether valuation data is missing.
+    """
+    values: defaultdict[str | None, Decimal] = defaultdict(Decimal)
+    missing = False
+    for row in lots:
+        amount = bond_pln(row.market_value, row.currency, details)
+        if amount is None:
+            missing = True
+        else:
+            values[row.series_type] += amount
+    return dict(values), missing
+
+
+def bond_maturities_by_quarter(
+    lots: Iterable[RetailBond],
+) -> tuple[dict[tuple[date, str], int], bool]:
+    """
+    Sum scheduled redemption units for each calendar quarter and bond series.
+
+    :param lots: The government bond lots in scope.
+
+    :returns: Units by quarter start and series, and whether redemption data is missing.
+    """
+    quantities: defaultdict[tuple[date, str], int] = defaultdict(int)
+    missing = False
+    for row in lots:
+        day = row.maturity_date
+        if day is None or row.quantity is None:
+            missing = True
+        elif row.quantity > 0:
+            quarter_start = date(day.year, ((day.month - 1) // 3) * 3 + 1, 1)
+            quantities[quarter_start, row.series] += row.quantity
+    return dict(quantities), missing
 
 
 def property_results(

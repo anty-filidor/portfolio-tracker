@@ -100,13 +100,12 @@ def portfolio_seed(securities_seed: dict[str, Any]) -> dict[str, Any]:
     seed["retail_bond_lots"] = [
         {
             "account_id": "synthetic-bonds",
-            "series": "TEST-SERIES",
-            "bond_type": "COI",
+            "series": "COI0129",
             "quantity": 2,
             "currency": "PLN",
             "nominal_unit_price": "100",
             "market_value": "210",
-            "purchase_date_inferred": "2025-01-20",
+            "purchase_date": "2025-01-20",
             "maturity_date": "2029-01-20",
             "source": "synthetic-bonds.pdf",
         }

@@ -1,5 +1,6 @@
 """Validate retail bonds, property, retirement records and brokerage flows."""
 
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal, Self
@@ -14,20 +15,36 @@ class RetailBond(BaseModel):
 
     account_id: NonEmpty
     series: NonEmpty
-    bond_type: str | None = None
-    issue_lot: str | None = None
     quantity: Annotated[int, Field(strict=True, ge=0)] | None = None
     purchase_date: ISODate | None = None
-    purchase_date_inferred: ISODate | None = None
     maturity_date: ISODate | None = None
     term_years: int | None = None
     currency: Currency
     market_value: Amount | None = None
     nominal_unit_price: Amount | None = None
     nominal: Amount | None = None
-    acquisition_cost: Amount | None = None
-    acquisition_cost_assumption: str | None = None
     source: NonEmpty
+
+    @property
+    def series_type(self) -> str | None:
+        """Read the bond type from the letters preceding the series number."""
+        match = re.match(r"^([A-Z]+)\d", self.series.strip().upper())
+        return match[1] if match is not None else None
+
+    @model_validator(mode="before")
+    @classmethod
+    def read_legacy_purchase_date(cls, data: object) -> object:
+        """
+        Keep the known purchase date when reading source files and older exports.
+
+        :param data: The submitted bond record.
+
+        :returns: The record with a single date field for purchase.
+        """
+        if isinstance(data, dict) and data.get("purchase_date") is None:
+            if (inferred := data.get("purchase_date_inferred")) is not None:
+                return {**data, "purchase_date": inferred}
+        return data
 
     @property
     def nominal_total(self) -> Decimal | None:
@@ -176,8 +193,7 @@ class AssetDetails(SeedHeader):
             (
                 row.account_id,
                 row.series,
-                row.issue_lot,
-                row.purchase_date or row.purchase_date_inferred,
+                row.purchase_date,
                 row.maturity_date,
             )
             for row in bonds

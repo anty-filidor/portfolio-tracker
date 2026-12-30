@@ -157,6 +157,21 @@ def test_complete_dashboard_and_history(
         assert not app.exception
         assert app.title[0].value == section
         assert app.dataframe
+        if section == "Obligacje detaliczne":
+            assert len(app.dataframe) == 1
+            assert "Seria" in app.dataframe[0].value.columns
+            assert "Typ" not in app.dataframe[0].value.columns
+            assert "Partia" not in app.dataframe[0].value.columns
+            assert "Data wyprowadzona" not in app.dataframe[0].value.columns
+            assert "Koszt" not in app.dataframe[0].value.columns
+            assert app.dataframe[0].value["Data zakupu"].tolist() == ["20.01.2025"]
+            assert app.dataframe[0].value["Termin wykupu"].tolist() == ["20.01.2029"]
+            charts = app.get("vega_lite_chart")
+            assert len(charts) == 2
+            pie, timeline = [json.loads(getattr(chart, "proto").spec) for chart in charts]
+            assert pie["mark"]["type"] == "arc"
+            assert timeline["encoding"]["x"]["timeUnit"] == "utcyearquarter"
+            assert timeline["encoding"]["y"]["field"] == "units"
 
     portfolio_seed["as_of"] = "2025-03-20"
     app.sidebar.radio[0].set_value("Import wyceny").run()
