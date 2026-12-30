@@ -5,7 +5,6 @@ from decimal import Decimal
 from pathlib import Path
 
 import streamlit as st
-from pydantic import ValidationError
 from streamlit.elements.lib.column_types import ColumnConfig
 
 from portfolio_tracker.config import CONFIG
@@ -16,7 +15,6 @@ from portfolio_tracker.securities import (
     exposures_by_isin,
     preview_securities_seed,
     purchases_for,
-    read_stock_sectors,
 )
 from portfolio_tracker.seed import SeedAccount, SeedImportError
 from portfolio_tracker.storage.securities import save_securities_snapshot
@@ -42,16 +40,6 @@ _GAIN_HELP = (
 
 def _kind_label(kind: str) -> str:
     return tr("Akcje") if kind == "stock" else tr(kind)
-
-
-def _exposures(path: Path, snapshot: SecuritiesSnapshot) -> dict[str, str | None]:
-    name = CONFIG.securities.stock_sectors_filename
-    try:
-        stock_sectors = read_stock_sectors(path.with_name(name))
-    except (OSError, ValidationError):
-        st.warning(tr("Sprawdź format lokalnego pliku {name}.", name=name))
-        stock_sectors = {}
-    return exposures_by_isin(snapshot.holdings, stock_sectors)
 
 
 def _account_label(account: SeedAccount) -> str:
@@ -264,13 +252,10 @@ def _show_details(
         _show_purchases(snapshot, holding)
 
 
-def browse_securities(
-    path: Path, portfolio: PortfolioSnapshot | None, reporting: ReportingCurrency
-) -> None:
+def browse_securities(portfolio: PortfolioSnapshot | None, reporting: ReportingCurrency) -> None:
     """
     Browse a dated portfolio and inspect documented purchases in either grouping.
 
-    :param path: Path to the local database.
     :param portfolio: The selected valuation, when saved.
     :param reporting: The reporting currency and rate for this valuation.
     """
@@ -288,7 +273,7 @@ def browse_securities(
 
     account_col, kind_col, search_col = st.columns([1, 1, 1.6])
     accounts = {account.id: account for account in snapshot.accounts}
-    exposures = _exposures(path, snapshot)
+    exposures = exposures_by_isin(snapshot.holdings)
     wrappers = {wrapper_label(accounts[row.account_id].wrapper) for row in snapshot.holdings}
     wrapper = account_col.selectbox(
         tr("Typ konta"),
@@ -386,7 +371,7 @@ def import_securities(path: Path) -> None:
     )
     if preview.holdings:
         accounts = {account.id: account for account in preview.accounts}
-        exposures = _exposures(path, preview)
+        exposures = exposures_by_isin(preview.holdings)
         quote_currencies = [row.currency for row in preview.holdings]
         cost_currencies = [row.cost_currency or row.currency for row in preview.holdings]
         amount_currencies = {

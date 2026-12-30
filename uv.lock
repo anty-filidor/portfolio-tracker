@@ -873,7 +873,7 @@ wheels = [
 
 [[package]]
 name = "portfolio-tracker"
-version = "0.0.5"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "jinja2" },

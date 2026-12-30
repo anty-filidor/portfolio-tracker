@@ -357,7 +357,7 @@ def test_editable_export_omits_defaults_and_repeated_rates(
 
 
 def test_synthetic_portfolio_template_round_trips(tmp_path: Path) -> None:
-    example = Path(__file__).resolve().parents[1] / "examples" / "portfolio.json"
+    example = Path(__file__).resolve().parents[1] / "docs" / "portfolio.example.json"
     content = example.read_bytes()
     snapshot = preview_portfolio(content)
     assert snapshot.securities is not None
