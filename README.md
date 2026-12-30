@@ -20,11 +20,11 @@ settings, where you can also set the shared valuation date and display currency.
 
 - Use **Import valuation** (_Import wyceny_) to preview and save a dated JSON file. Import the whole
   portfolio or update cash or securities separately. Copy the
-  [synthetic portfolio template](examples/portfolio.json) to `private/` to prepare a new valuation.
-  Keep unknown amounts as `null` and use an empty list for a section confirmed to have no positions.
-  Enter shared FX rates once and omit the implied PLN rate. Use either a bond's total nominal value
-  or its unit nominal value and quantity. Keep reported overrides when they differ from the
-  calculated amounts.
+  [synthetic portfolio template](docs/portfolio.example.json) to `private/` to prepare a new
+  valuation. Keep unknown amounts as `null` and use an empty list for a section confirmed to have no
+  positions. Enter shared FX rates once and omit the implied PLN rate. Use either a bond's total
+  nominal value or its unit nominal value and quantity. Keep reported overrides when they differ
+  from the calculated amounts.
 - To correct a saved date, download its editable JSON from **Backups** (_Kopie zapasowe_), edit it
   and confirm the correction during import. The previous version is archived.
 - **Backups** also exports the complete portfolio with its correction history. From the terminal,
@@ -67,8 +67,7 @@ showing how source data forms a portfolio valuation.
 │   ├── config.json              App defaults and display rules
 │   └── backup.py                Backup command-line interface
 ├── tests/                       Synthetic fixtures and application tests
-├── examples/                    Import-ready synthetic JSON template
-├── docs/                        Data model and project brief
+├── docs/                        Data model, project brief and synthetic JSON template
 ├── .pc_config/                  Linting, typing, formatting and test configuration
 ├── .pre-commit-config.yaml       Checks run by Git hooks
 ├── pyproject.toml               Package metadata and dependencies
